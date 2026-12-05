@@ -70,6 +70,9 @@
       const targetId = 'modal' + cleanType.charAt(0).toUpperCase() + cleanType.slice(1) + 'Options';
       const targetModal = document.getElementById(targetId);
       if (targetModal) {
+        if (cleanType === 'accounts' && typeof syncActiveAccountModalUI === 'function') {
+          syncActiveAccountModalUI();
+        }
         targetModal.classList.add('open');
         toast('Opened ' + cleanType.charAt(0).toUpperCase() + cleanType.slice(1) + ' Options');
       } else {
@@ -119,6 +122,7 @@
     let activePropertyId = 'primary';
     let currentHomeAlertType = null;
 
+    // Strictly ONLY properties actually linked by the user (zero fake pre-seeded extra properties)
     let linkedProperties = [
       {
         id: 'primary',
@@ -131,20 +135,11 @@
         band: 'A',
         rate: 209.50,
         balance: 21000,
-        address: 'Plot 14 Admiralty Way, Lekki Phase 1, Lagos State'
-      },
-      {
-        id: 'beach',
-        label: 'Beach House Ilaje Epe',
-        holder: 'Ada Okafor',
-        first: 'Ada',
-        meterNo: '0184 7719 203',
-        discoCode: 'EKEDC',
-        discoName: 'Eko Electric',
-        band: 'B',
-        rate: 140.80,
-        balance: 14500,
-        address: 'Km 42 Epe Expressway, Ilaje Coastal Estate, Lagos'
+        address: 'Plot 14 Admiralty Way, Lekki Phase 1, Lagos State',
+        occupancyMode: 'owner-occupied', // 'owner-occupied' | 'landlord-tenant'
+        resident: null, // { name, phone, role } when tenant/occupant overrides display identity
+        members: [], // Real household members added by user (zero fake seeded members)
+        ownerPin: '2026'
       }
     ];
 
@@ -606,6 +601,309 @@
       toast('Token balance display set to ' + unit + ' (' + sample + ')');
     }
 
+    function getActiveProperty() {
+      let prop = linkedProperties.find(p => p.id === activePropertyId) || linkedProperties[0];
+      if (!prop) return null;
+      if (!prop.occupancyMode) prop.occupancyMode = 'owner-occupied';
+      if (!Array.isArray(prop.members)) prop.members = [];
+      if (!prop.ownerPin) prop.ownerPin = '2026';
+      return prop;
+    }
+
+    function getActiveResidentDisplay(prop) {
+      const p = prop || getActiveProperty();
+      if (!p) return { name: 'Ada Okafor', first: 'Ada', role: 'Owner & Master Admin', phone: '', isTenant: false };
+      if (p.resident && p.resident.name && p.resident.name.trim()) {
+        const cleanName = p.resident.name.trim();
+        return {
+          name: cleanName,
+          first: cleanName.split(/\s+/)[0] || cleanName,
+          role: p.resident.role || (p.occupancyMode === 'landlord-tenant' ? 'Tenant · Resident Manager' : 'Resident in Charge'),
+          phone: p.resident.phone || '',
+          isTenant: p.occupancyMode === 'landlord-tenant'
+        };
+      }
+      if (p.occupancyMode === 'landlord-tenant') {
+        return {
+          name: 'Unassigned Tenant',
+          first: 'Resident',
+          role: 'Tap Edit Details to enter occupant in charge',
+          phone: '',
+          isTenant: true,
+          unassigned: true
+        };
+      }
+      return {
+        name: p.holder || 'Ada Okafor',
+        first: p.first || (p.holder || 'Ada').split(/\s+/)[0],
+        role: 'Owner & Master Admin',
+        phone: '',
+        isTenant: false
+      };
+    }
+
+    function getInitialsFromName(nameStr) {
+      const clean = String(nameStr || 'AO').trim();
+      const parts = clean.split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return clean.slice(0, 2).toUpperCase();
+    }
+
+    function syncActiveAccountModalUI() {
+      const prop = getActiveProperty();
+      if (!prop) return;
+      const res = getActiveResidentDisplay(prop);
+
+      // 1. Always keep Top Verified DisCo Meter Card 100% synced with active property
+      const disp = document.getElementById('activeAccountMeterDisplay');
+      if (disp) disp.textContent = prop.meterNo;
+      const accHolder = document.getElementById('accountHolderCardName');
+      if (accHolder) accHolder.textContent = prop.holder;
+      const accAddr = document.getElementById('accountServiceAddress');
+      if (accAddr) accAddr.textContent = prop.address;
+      const accTag = document.getElementById('accountDisCoTag');
+      if (accTag) accTag.textContent = `${prop.discoCode} · Band ${prop.band}`;
+
+      // 2. Occupancy toggle & explanation
+      const isRented = prop.occupancyMode === 'landlord-tenant';
+      document.getElementById('btnOccOwner')?.classList.toggle('active', !isRented);
+      document.getElementById('btnOccTenant')?.classList.toggle('active', isRented);
+      const occBadge = document.getElementById('accountOccupancyBadge');
+      if (occBadge) occBadge.textContent = isRented ? 'Landlord & Tenant' : 'Owner-Occupied';
+      const occNote = document.getElementById('accountOccupancyNote');
+      if (occNote) {
+        occNote.textContent = isRented
+          ? `Meter stays registered to ${prop.holder} (Owner Master PIN). Current tenant enters their own details for daily control & can be reset on move-out.`
+          : 'Registered owner lives here and manages all devices, household members, and billing directly.';
+      }
+
+      // 3. Resident in Charge summary card
+      const resHeading = document.getElementById('residentSectionHeading');
+      if (resHeading) resHeading.textContent = isRented ? 'Active Tenant in Charge' : 'Resident in Charge';
+      const initEl = document.getElementById('accountMemberInitials');
+      if (initEl) initEl.textContent = res.unassigned ? '?' : getInitialsFromName(res.name);
+      const nameEl = document.getElementById('accountPrimaryMemberName');
+      if (nameEl) nameEl.textContent = res.name;
+      const metaEl = document.getElementById('accountPrimaryMemberMeta');
+      if (metaEl) metaEl.textContent = res.phone ? `${res.role} · ${res.phone}` : res.role;
+      const tagEl = document.getElementById('accountPrimaryAccessTag');
+      if (tagEl) tagEl.textContent = isRented ? (res.unassigned ? 'Pending' : 'Daily Control') : 'Master Admin';
+
+      // 4. Sync Home greeting, Profile headline & avatar initials to active Resident in Charge
+      const homeGreeting = document.getElementById('homeGreetingName');
+      if (homeGreeting) homeGreeting.textContent = `Hello, ${res.first}`;
+      const profHead = document.getElementById('profileHeadlineName');
+      if (profHead) {
+        const displayPerson = res.unassigned ? prop.holder : res.name;
+        const areaShort = (prop.label || prop.address || '').split(',')[0];
+        profHead.textContent = isRented && !res.unassigned
+          ? `${displayPerson} · Resident (${areaShort})`
+          : `${displayPerson} · ${areaShort}`;
+      }
+
+      // 5. Render real Household Members (zero fake seeded members)
+      renderHouseholdMembersList(prop);
+
+      // 6. Sync Linked Properties heading & list
+      const lpHead = document.getElementById('linkedPropertiesHeading');
+      if (lpHead) {
+        lpHead.textContent = linkedProperties.length === 1
+          ? 'Linked Property (1)'
+          : `Switch Linked Properties (${linkedProperties.length})`;
+      }
+      renderLinkedPropertiesList();
+
+      // 7. Sync DisCo hotline dynamically
+      const hlName = document.getElementById('accountHotlineName');
+      if (hlName) hlName.textContent = `${prop.discoName} Support Desk`;
+      const hlSub = document.getElementById('accountHotlineSub');
+      if (hlSub) hlSub.textContent = `${prop.discoCode} Priority Care · Meter ${prop.meterNo}`;
+
+      if (typeof renderAllUserAvatars === 'function') renderAllUserAvatars();
+    }
+
+    function renderHouseholdMembersList(prop) {
+      const p = prop || getActiveProperty();
+      const wrap = document.getElementById('householdMembersList');
+      const heading = document.getElementById('householdMembersHeading');
+      if (!wrap || !p) return;
+      const members = Array.isArray(p.members) ? p.members : [];
+      if (heading) heading.textContent = `Household Members (${members.length})`;
+      if (members.length === 0) {
+        wrap.innerHTML = '<div class="acc-empty-members">No extra household members added yet. Tap <strong>+ Add Member</strong> to grant scoped access to a spouse, family member, or flatmate.</div>';
+        return;
+      }
+      wrap.innerHTML = members.map((m, idx) => {
+        const esc = typeof escapeInsightsHtml === 'function' ? escapeInsightsHtml : (s => String(s || ''));
+        const init = getInitialsFromName(m.name);
+        const sub = m.phone ? `${esc(m.relation)} · ${esc(m.phone)}` : esc(m.relation);
+        return `
+          <div class="acc-member-card">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <div class="acc-avatar-dot member">${esc(init)}</div>
+              <div style="min-width:0;">
+                <div class="acc-member-name">${esc(m.name)}</div>
+                <div class="acc-member-meta">${sub} · ${esc(m.scope)}</div>
+              </div>
+            </div>
+            <button type="button" class="acc-remove-btn" onclick="removeHouseholdMember(${idx})">Remove</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setPropertyOccupancyMode(mode) {
+      const prop = getActiveProperty();
+      if (!prop) return;
+      prop.occupancyMode = mode === 'landlord-tenant' ? 'landlord-tenant' : 'owner-occupied';
+      syncActiveAccountModalUI();
+      if (typeof saveAppState === 'function') saveAppState();
+      toast(prop.occupancyMode === 'landlord-tenant'
+        ? 'Landlord & Tenant mode enabled · Resident can enter details below'
+        : 'Owner-Occupied mode active');
+    }
+
+    function toggleResidentEditDrawer(forceState) {
+      const d = document.getElementById('residentEditDrawer');
+      if (!d) return;
+      const open = typeof forceState === 'boolean' ? forceState : d.style.display === 'none';
+      d.style.display = open ? 'flex' : 'none';
+      if (open) {
+        const prop = getActiveProperty();
+        const cur = prop?.resident || {};
+        const nameIn = document.getElementById('inputResidentName');
+        const phoneIn = document.getElementById('inputResidentPhone');
+        const roleIn = document.getElementById('inputResidentRole');
+        if (nameIn) nameIn.value = cur.name || (prop?.occupancyMode === 'owner-occupied' ? prop.holder : '');
+        if (phoneIn) phoneIn.value = cur.phone || '';
+        if (roleIn && cur.role) roleIn.value = cur.role;
+        nameIn?.focus();
+      }
+    }
+
+    function saveActiveResidentProfile() {
+      const prop = getActiveProperty();
+      if (!prop) return;
+      const name = (document.getElementById('inputResidentName')?.value || '').trim();
+      const phone = (document.getElementById('inputResidentPhone')?.value || '').trim();
+      const role = document.getElementById('inputResidentRole')?.value || 'Tenant · Resident Manager';
+      if (name.length < 2) {
+        toast('Please enter the resident full name');
+        return;
+      }
+      prop.resident = { name, phone, role };
+      toggleResidentEditDrawer(false);
+      syncActiveAccountModalUI();
+      if (typeof saveAppState === 'function') saveAppState();
+      toast(`Resident in charge set to ${name}`);
+    }
+
+    function toggleAddMemberDrawer(forceState) {
+      const d = document.getElementById('addMemberDrawer');
+      if (!d) return;
+      const open = typeof forceState === 'boolean' ? forceState : d.style.display === 'none';
+      d.style.display = open ? 'flex' : 'none';
+      if (open) document.getElementById('inputNewMemberName')?.focus();
+    }
+
+    function submitNewHouseholdMember() {
+      const prop = getActiveProperty();
+      if (!prop) return;
+      const name = (document.getElementById('inputNewMemberName')?.value || '').trim();
+      const phone = (document.getElementById('inputNewMemberPhone')?.value || '').trim();
+      const relation = document.getElementById('inputNewMemberRelation')?.value || 'Family Member';
+      const scope = document.getElementById('inputNewMemberScope')?.value || 'Full Daily Control';
+      if (name.length < 2) {
+        toast('Enter member full name');
+        return;
+      }
+      prop.members.push({ name, phone, relation, scope });
+      document.getElementById('inputNewMemberName').value = '';
+      document.getElementById('inputNewMemberPhone').value = '';
+      toggleAddMemberDrawer(false);
+      renderHouseholdMembersList(prop);
+      if (typeof saveAppState === 'function') saveAppState();
+      toast(`${name} added (${scope})`);
+    }
+
+    function removeHouseholdMember(index) {
+      const prop = getActiveProperty();
+      if (!prop || !Array.isArray(prop.members)) return;
+      const removed = prop.members.splice(index, 1)[0];
+      renderHouseholdMembersList(prop);
+      if (typeof saveAppState === 'function') saveAppState();
+      if (removed) toast(`Removed ${removed.name} from household`);
+    }
+
+    function toggleOwnerPinDrawer(forceState) {
+      const d = document.getElementById('ownerPinDrawer');
+      const r = document.getElementById('tenantResetDrawer');
+      if (r) r.style.display = 'none';
+      if (!d) return;
+      const open = typeof forceState === 'boolean' ? forceState : d.style.display === 'none';
+      d.style.display = open ? 'flex' : 'none';
+      if (open) document.getElementById('inputNewOwnerPin')?.focus();
+    }
+
+    function saveOwnerMasterPin() {
+      const prop = getActiveProperty();
+      if (!prop) return;
+      const pin = (document.getElementById('inputNewOwnerPin')?.value || '').replace(/\D/g, '');
+      if (pin.length < 4 || pin.length > 6) {
+        toast('Owner PIN must be 4 to 6 digits');
+        return;
+      }
+      prop.ownerPin = pin;
+      document.getElementById('inputNewOwnerPin').value = '';
+      toggleOwnerPinDrawer(false);
+      if (typeof saveAppState === 'function') saveAppState();
+      toast('Owner Master PIN updated securely ✓');
+    }
+
+    function toggleTenantResetDrawer(forceState) {
+      const d = document.getElementById('tenantResetDrawer');
+      const p = document.getElementById('ownerPinDrawer');
+      if (p) p.style.display = 'none';
+      if (!d) return;
+      const open = typeof forceState === 'boolean' ? forceState : d.style.display === 'none';
+      d.style.display = open ? 'flex' : 'none';
+      if (open) document.getElementById('inputResetOwnerPin')?.focus();
+    }
+
+    function executeTenantMoveOutReset() {
+      const prop = getActiveProperty();
+      if (!prop) return;
+      const entered = (document.getElementById('inputResetOwnerPin')?.value || '').trim();
+      const expected = prop.ownerPin || '2026';
+      if (entered !== expected) {
+        toast('Incorrect Owner Master PIN. Access denied.');
+        return;
+      }
+      const prevTenant = prop.resident?.name || 'Previous tenant';
+      prop.resident = null;
+      prop.members = [];
+      prop.occupancyMode = 'landlord-tenant';
+      document.getElementById('inputResetOwnerPin').value = '';
+      toggleTenantResetDrawer(false);
+
+      // Reset outgoing tenant's personal avatar while keeping Owner's meter & paired hardware intact
+      try { localStorage.removeItem(AVATAR_STORAGE_KEY); } catch {}
+      currentUserAvatar = { type: 'preset', id: 'sage-mono', dataUrl: '' };
+
+      if (typeof recordActivityEvent === 'function') {
+        recordActivityEvent('ok', 'Tenant Move-Out Reset', `Owner revoked ${prevTenant} & cleared household members. Meter ${prop.meterNo} & sensors preserved.`);
+      }
+      syncActiveAccountModalUI();
+      if (typeof saveAppState === 'function') saveAppState();
+      toast('Property reset for new tenant · Meter & sensors preserved ✓');
+    }
+
+    function callActiveDisCoHotline() {
+      const prop = getActiveProperty();
+      const disco = prop ? `${prop.discoName} (${prop.discoCode})` : 'DisCo';
+      toast(`Dialing ${disco} Priority Support Desk...`);
+    }
+
     function renderLinkedPropertiesList() {
       const wrap = document.getElementById('linkedPropertiesList');
       if (!wrap) return;
@@ -615,13 +913,13 @@
         const safeMeter = typeof escapeInsightsHtml === 'function' ? escapeInsightsHtml(p.meterNo) : p.meterNo;
         const safeBand = typeof escapeInsightsHtml === 'function' ? escapeInsightsHtml(p.band) : p.band;
         const rightSpan = isAct
-          ? '<span style="font-size:12px; font-weight:800; color:#4F6958; display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Active</span>'
-          : '<span style="font-size:12px; color:#55625a; font-weight:700;">Switch</span>';
+          ? '<span style="font-size:12px; font-weight:700; color:#4F6958; display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Active</span>'
+          : '<span style="font-size:12px; color:#5C6862; font-weight:600;">Switch</span>';
         return `
-          <div class="property-link-row ${isAct ? 'active' : ''}" data-prop-id="${p.id}" onclick="switchActiveMeter('${safeLabel.replace(/'/g, "\\'")}', '${safeMeter.replace(/'/g, "\\'")}', this)" style="padding:10px 12px; border-radius:10px; border:${isAct ? '1.5px solid #4F6958' : '1px solid #e2ddd3'}; background:${isAct ? '#f4f7f2' : '#ffffff'}; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+          <div class="property-link-row ${isAct ? 'active' : ''}" data-prop-id="${p.id}" onclick="switchActiveMeter('${safeLabel.replace(/'/g, "\\'")}', '${safeMeter.replace(/'/g, "\\'")}', this)" style="padding:10px 12px; border-radius:12px; border:${isAct ? '1.5px solid #4F6958' : '1px solid rgba(23,35,31,0.12)'}; background:${isAct ? 'rgba(79,105,88,0.08)' : 'transparent'}; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
             <div>
-              <div style="font-size:13px; font-weight:${isAct ? '800' : '700'}; color:#17231F;">${safeLabel}</div>
-              <div style="font-size:12px; color:#55625a;">Meter: ${safeMeter} · Band ${safeBand}</div>
+              <div style="font-size:13px; font-weight:${isAct ? '600' : '500'};">${safeLabel}</div>
+              <div style="font-size:12px; color:#5C6862;">Meter: ${safeMeter} · Band ${safeBand}</div>
             </div>
             ${rightSpan}
           </div>
@@ -644,28 +942,17 @@
       currentMeterBal = targetProp.balance;
       currentTariffRate = targetProp.rate;
 
-      renderLinkedPropertiesList();
-
-      const disp = document.getElementById('activeAccountMeterDisplay');
-      if (disp) disp.textContent = targetProp.meterNo;
-      const accHolder = document.getElementById('accountHolderCardName');
-      if (accHolder) accHolder.textContent = targetProp.holder;
-      const accAddr = document.getElementById('accountServiceAddress');
-      if (accAddr) accAddr.textContent = targetProp.address;
-      const accTag = document.getElementById('accountDisCoTag');
-      if (accTag) accTag.textContent = `${targetProp.discoCode} 33kV`;
+      syncActiveAccountModalUI();
 
       const homeDisCoLogo = document.getElementById('homeDisCoLogo');
       if (homeDisCoLogo) homeDisCoLogo.textContent = targetProp.discoCode.slice(0, 2);
       const homeDisCoText = document.getElementById('homeDisCoMeterText');
-      if (homeDisCoText) homeDisCoText.textContent = `${targetProp.discoCode} Band ${targetProp.band} · Prepaid STS`;
+      if (homeDisCoText) homeDisCoText.textContent = `${targetProp.discoCode} Band ${targetProp.band} · ${isPostpaidMeter() ? 'Postpaid' : 'Prepaid STS'}`;
 
       const profTitle = document.querySelector('.disco-card-title');
       if (profTitle) profTitle.textContent = targetProp.discoName;
       const profSub = document.querySelector('.disco-card-subtitle');
-      if (profSub) profSub.textContent = `${targetProp.discoCode} · Band ${targetProp.band} · Prepaid STS`;
-      const profHead = document.getElementById('profileHeadlineName');
-      if (profHead) profHead.textContent = `${targetProp.holder} · ${targetProp.label}`;
+      if (profSub) profSub.textContent = `${targetProp.discoCode} · Band ${targetProp.band} · ${isPostpaidMeter() ? 'Postpaid' : 'Prepaid STS'}`;
 
       if (typeof vendingActiveMeter !== 'undefined') {
         vendingActiveMeter = {
@@ -686,12 +973,14 @@
       toast('Active Meter switched to: ' + targetProp.label);
     }
 
-    function promptLinkNewMeter() {
+    function promptLinkNewMeter(forceState) {
       const drawer = document.getElementById('accountLinkMeterDrawer');
       if (!drawer) return;
-      const isHidden = drawer.style.display === 'none' || !drawer.style.display;
-      drawer.style.display = isHidden ? 'block' : 'none';
-      if (isHidden) {
+      const shouldOpen = typeof forceState === 'boolean'
+        ? forceState
+        : (drawer.style.display === 'none' || !drawer.style.display);
+      drawer.style.display = shouldOpen ? 'flex' : 'none';
+      if (shouldOpen) {
         document.getElementById('inputAccountNewMeter')?.focus();
       }
     }
@@ -721,10 +1010,14 @@
         meterNo: formatted,
         discoCode: prof ? prof.disco.code : 'IKEDC',
         discoName: prof ? prof.disco.name : 'Ikeja Electric',
-        band: 'A',
-        rate: 209.50,
+        band: prof ? prof.band : 'A',
+        rate: prof ? prof.rate : 209.50,
         balance: prof ? prof.balance : 16500,
-        address: prof ? prof.address : 'Verified Nigerian DisCo Feeder'
+        address: prof ? prof.address : 'Verified Nigerian DisCo Feeder',
+        occupancyMode: 'owner-occupied',
+        resident: null,
+        members: [],
+        ownerPin: getActiveProperty()?.ownerPin || '2026'
       };
       linkedProperties.push(newProp);
       if (meterEl) meterEl.value = '';
@@ -909,8 +1202,16 @@
 
         if (s.theme === 'dark' || s.theme === 'light') setAppTheme(s.theme, true);
 
-        if (Array.isArray(s.linkedProperties) && s.linkedProperties.length > 0) linkedProperties = s.linkedProperties;
-        if (s.activePropertyId) activePropertyId = s.activePropertyId;
+        if (Array.isArray(s.linkedProperties) && s.linkedProperties.length > 0) {
+          // Strip legacy auto-seeded demo 'beach' property so only real linked properties remain
+          const cleaned = s.linkedProperties.filter(p => p && p.id !== 'beach');
+          if (cleaned.length > 0) linkedProperties = cleaned;
+        }
+        if (s.activePropertyId && linkedProperties.some(p => p.id === s.activePropertyId)) {
+          activePropertyId = s.activePropertyId;
+        } else {
+          activePropertyId = linkedProperties[0]?.id || 'primary';
+        }
         if (s.linkedMeterNumber) linkedMeterNumber = s.linkedMeterNumber;
         if (s.linkedDisCo) linkedDisCo = s.linkedDisCo;
         if (s.linkedDisCoCode) linkedDisCoCode = s.linkedDisCoCode;
@@ -947,6 +1248,7 @@
         const capEl = document.getElementById('dailySpendValueDisplay');
         if (capEl) capEl.textContent = '₦' + currentDailySpend.toLocaleString();
         renderLinkedPropertiesList();
+        syncActiveAccountModalUI();
         if (typeof syncPowerSetupControls === 'function') syncPowerSetupControls();
         return true;
       } catch (e) {
@@ -2044,12 +2346,13 @@
         if (typeof selectTariffBand === 'function') {
           selectTariffBand(profBand, currentTariffRate, document.getElementById('tariffBand' + profBand), true);
         }
-        renderLinkedPropertiesList();
+        syncActiveAccountModalUI();
         updateTokenBalanceDisplays();
         if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
         if (typeof syncProfileQuickSpecs === 'function') syncProfileQuickSpecs();
         if (typeof renderAiWelcomeState === 'function') renderAiWelcomeState();
-        if (typeof renderAllUserAvatars === 'function') renderAllUserAvatars();
+        if (typeof syncActiveAccountModalUI === 'function') syncActiveAccountModalUI();
+      if (typeof renderAllUserAvatars === 'function') renderAllUserAvatars();
         if (typeof saveAppState === 'function') saveAppState();
       }
 
@@ -5685,6 +5988,7 @@
         setTimeout(() => openAvatarPickerModal(), 60);
       }
       console.log('S.E.E. Real App Initialized in mode:', modeParam || 'phone', 'view:', initView, 'theme:', currentAppTheme, 'power:', getPowerSetupLabel());
+      if (typeof syncActiveAccountModalUI === 'function') syncActiveAccountModalUI();
       if (typeof renderAllUserAvatars === 'function') renderAllUserAvatars();
     });
 
@@ -5695,9 +5999,15 @@
     let currentUserAvatar = { type: 'preset', id: 'sage-mono', dataUrl: '' };
 
     function getUserInitials() {
-      const raw = (activeGeneratedProfile && activeGeneratedProfile.fullName)
-        ? activeGeneratedProfile.fullName.trim()
-        : ((typeof linkedHolderName === 'string' && linkedHolderName.trim()) ? linkedHolderName.trim() : 'Ada Okafor');
+      const prop = typeof getActiveProperty === 'function' ? getActiveProperty() : null;
+      if (prop && prop.resident && prop.resident.name && prop.resident.name.trim()) {
+        return getInitialsFromName(prop.resident.name);
+      }
+      const raw = (prop && prop.holder)
+        ? prop.holder.trim()
+        : ((activeGeneratedProfile && activeGeneratedProfile.fullName)
+          ? activeGeneratedProfile.fullName.trim()
+          : ((typeof linkedHolderName === 'string' && linkedHolderName.trim()) ? linkedHolderName.trim() : 'Ada Okafor'));
       const parts = raw.split(/\s+/).filter(Boolean);
       if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
       return raw.slice(0, 2).toUpperCase();

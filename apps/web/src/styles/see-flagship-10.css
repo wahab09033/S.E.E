@@ -1641,6 +1641,348 @@ body.fullscreen-native-app .phone-shell {
   animation: none !important;
   will-change: opacity, transform, filter;
 }
+
+/* ==========================================================================
+   ACCOUNTS & PROFILES — LANDLORD / TENANT / HOUSEHOLD OWNERSHIP ARCHITECTURE
+   ========================================================================== */
+.acc-meter-hero-card {
+  padding: 14px 16px;
+  background: #17231F;
+  color: #F8F7F2;
+  border-radius: 18px;
+  margin-bottom: 16px;
+}
+.acc-verified-pill {
+  font-size: 12px;
+  font-weight: 700;
+  background: #C6D568;
+  color: #17231F;
+  padding: 3px 9px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+.acc-hero-btn {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(234, 232, 220, 0.22);
+  background: rgba(255, 255, 255, 0.07);
+  color: #F8F7F2;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.acc-hero-btn.accent {
+  border-color: rgba(198, 213, 104, 0.35);
+  background: rgba(198, 213, 104, 0.12);
+  color: #C6D568;
+}
+.acc-section-block {
+  margin-bottom: 16px;
+}
+.acc-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.acc-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #5C6862;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+[data-theme="dark"] .acc-section-title { color: #A5AAA0; }
+.acc-role-badge,
+.acc-pin-pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(79, 105, 88, 0.12);
+  color: #4F6958;
+}
+[data-theme="dark"] .acc-role-badge,
+[data-theme="dark"] .acc-pin-pill {
+  background: rgba(198, 213, 104, 0.14);
+  color: #C6D568;
+}
+.acc-inline-link {
+  border: none;
+  background: transparent;
+  color: #4F6958;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+[data-theme="dark"] .acc-inline-link { color: #C6D568; }
+.acc-seg-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(23, 35, 31, 0.06);
+  margin-bottom: 6px;
+}
+[data-theme="dark"] .acc-seg-row { background: rgba(234, 232, 220, 0.07); }
+.acc-seg-btn {
+  border: none;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #5C6862;
+  cursor: pointer;
+}
+[data-theme="dark"] .acc-seg-btn { color: #A5AAA0; }
+.acc-seg-btn.active {
+  background: #F8F7F2;
+  color: #17231F;
+  font-weight: 600;
+}
+[data-theme="dark"] .acc-seg-btn.active {
+  background: #303936;
+  color: #C6D568;
+}
+.acc-helper-note {
+  font-size: 12px;
+  color: #5C6862;
+  line-height: 1.4;
+}
+[data-theme="dark"] .acc-helper-note { color: #A5AAA0; }
+.acc-member-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(23, 35, 31, 0.035);
+  border: 1px solid rgba(23, 35, 31, 0.08);
+}
+[data-theme="dark"] .acc-member-card {
+  background: rgba(234, 232, 220, 0.05);
+  border-color: rgba(234, 232, 220, 0.1);
+}
+.acc-avatar-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #4F6958;
+  color: #F8F7F2;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.acc-avatar-dot.member {
+  background: #C6D568;
+  color: #17231F;
+}
+.acc-member-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #17231F;
+}
+[data-theme="dark"] .acc-member-name { color: #F5F4EE; }
+.acc-member-meta {
+  font-size: 12px;
+  color: #5C6862;
+}
+[data-theme="dark"] .acc-member-meta { color: #A5AAA0; }
+.acc-access-tag {
+  font-size: 12px;
+  font-weight: 600;
+  color: #4F6958;
+  white-space: nowrap;
+}
+[data-theme="dark"] .acc-access-tag { color: #C6D568; }
+.acc-remove-btn {
+  border: none;
+  background: rgba(183, 127, 102, 0.14);
+  color: #8E4A30;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-theme="dark"] .acc-remove-btn { color: #E29B6D; }
+.acc-empty-members {
+  font-size: 12px;
+  color: #5C6862;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed rgba(23, 35, 31, 0.14);
+  text-align: center;
+}
+[data-theme="dark"] .acc-empty-members {
+  color: #A5AAA0;
+  border-color: rgba(234, 232, 220, 0.15);
+}
+.acc-inline-drawer {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(23, 35, 31, 0.12);
+  background: #EAE8DC;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+[data-theme="dark"] .acc-inline-drawer {
+  background: #17231F;
+  border-color: rgba(234, 232, 220, 0.14);
+}
+.acc-drawer-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #17231F;
+}
+[data-theme="dark"] .acc-drawer-title { color: #F5F4EE; }
+.acc-drawer-sub {
+  font-size: 12px;
+  color: #5C6862;
+  line-height: 1.4;
+}
+[data-theme="dark"] .acc-drawer-sub { color: #A5AAA0; }
+.acc-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(23, 35, 31, 0.16);
+  background: #F8F7F2;
+  color: #17231F;
+  font-size: 13px;
+  font-family: inherit;
+}
+[data-theme="dark"] .acc-input {
+  background: #202C28;
+  border-color: rgba(234, 232, 220, 0.16);
+  color: #F5F4EE;
+}
+.acc-btn-primary {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: none;
+  background: #17231F;
+  color: #EAE8DC;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-theme="dark"] .acc-btn-primary {
+  background: #C6D568;
+  color: #17231F;
+}
+.acc-btn-sec {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(23, 35, 31, 0.14);
+  background: #F8F7F2;
+  color: #17231F;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-theme="dark"] .acc-btn-sec {
+  background: #202C28;
+  border-color: rgba(234, 232, 220, 0.16);
+  color: #EAE8DC;
+}
+.acc-btn-copper {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(183, 127, 102, 0.45);
+  background: rgba(183, 127, 102, 0.14);
+  color: #8E4A30;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+[data-theme="dark"] .acc-btn-copper {
+  background: rgba(183, 127, 102, 0.2);
+  color: #E29B6D;
+}
+.acc-dashed-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px dashed rgba(79, 105, 88, 0.48);
+  background: transparent;
+  color: #4F6958;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+[data-theme="dark"] .acc-dashed-btn {
+  border-color: rgba(198, 213, 104, 0.35);
+  color: #C6D568;
+}
+.acc-owner-vault-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(23, 35, 31, 0.1);
+  background: rgba(23, 35, 31, 0.03);
+  margin-bottom: 14px;
+}
+[data-theme="dark"] .acc-owner-vault-card {
+  background: rgba(234, 232, 220, 0.04);
+  border-color: rgba(234, 232, 220, 0.1);
+}
+.acc-hotline-card {
+  padding: 12px 14px;
+  background: rgba(79, 105, 88, 0.08);
+  border-radius: 12px;
+  border: 1px solid rgba(79, 105, 88, 0.18);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+[data-theme="dark"] .acc-hotline-card {
+  background: rgba(198, 213, 104, 0.07);
+  border-color: rgba(198, 213, 104, 0.16);
+}
+[data-theme="dark"] #accountHotlineName { color: #F5F4EE !important; }
+[data-theme="dark"] #accountHotlineSub { color: #A5AAA0 !important; }
+.acc-call-btn {
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: #4F6958;
+  color: #F8F7F2;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+/* Keep modal sheets cleanly above the floating bottom dock */
+.app-modal-sheet {
+  z-index: 340 !important;
+}
 @media (min-width: 720px) {
   .see-connect-stage {
     width: 280px;

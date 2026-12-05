@@ -19,10 +19,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship17">
-<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship17">
-<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship17">
-<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship17">
+<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship18">
+<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship18">
+<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship18">
+<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship18">
 </head>
 <body>
 
@@ -1291,99 +1291,176 @@
                 <button class="modal-close-btn" onclick="closeFunctionalOptionModal('accounts')" aria-label="Close" style="display:flex; align-items:center; justify-content:center;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
               </div>
 
-              <!-- Primary Verified Meter Card -->
-              <div style="padding:12px 14px; background:#17231F; color:#ffffff; border-radius:16px; margin-bottom:16px;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                  <span style="font-size:10px; font-weight:800; background:#C6D568; color:#17231F; padding:2px 8px; border-radius:100px;">PRIMARY VERIFIED METER</span>
-                  <span style="font-size:11px; color:#C6D568;" id="accountDisCoTag">IKEDC 33kV</span>
+              <!-- Primary Verified Meter Card (Immutable DisCo Record) -->
+              <div class="acc-meter-hero-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px;">
+                  <span class="acc-verified-pill">DISCO REGISTERED OWNER</span>
+                  <span style="font-size:12px; color:#C6D568; font-weight:600;" id="accountDisCoTag">IKEDC · Band A</span>
                 </div>
-                <div style="font-size:15px; font-weight:800; margin-bottom:2px;" id="accountHolderCardName">Ada Okafor</div>
-                <div style="font-family:'SF Mono', monospace; font-size:14px; color:#C6D568; letter-spacing:1px; margin-bottom:8px;" id="activeAccountMeterDisplay">0142 8920 412</div>
-                <div style="font-size:10.5px; color:#a2b1a8; line-height:1.4; margin-bottom:10px;" id="accountServiceAddress">Plot 14 Admiralty Way, Lekki Phase 1, Lagos State</div>
-                
+                <div style="font-size:16px; font-weight:600; margin-bottom:2px; color:#F8F7F2;" id="accountHolderCardName">Ada Okafor</div>
+                <div style="font-size:14px; color:#C6D568; letter-spacing:0.6px; margin-bottom:6px; font-weight:600;" id="activeAccountMeterDisplay">0142 8920 412</div>
+                <div style="font-size:12px; color:#A5AAA0; line-height:1.4; margin-bottom:10px;" id="accountServiceAddress">Plot 14 Admiralty Way, Lekki Phase 1, Lagos State</div>
+
                 <div style="display:flex; gap:8px;">
-                  <button id="btnCopyActiveMeter" onclick="copyMeterId(linkedMeterNumber)" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.25); background:rgba(255,255,255,0.08); color:#ffffff; font-size:11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+                  <button id="btnCopyActiveMeter" onclick="copyMeterId(linkedMeterNumber)" class="acc-hero-btn">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                     <span>Copy Meter ID</span>
                   </button>
-                  <button onclick="toast('STS Key Revision: KRN 2 Verified')" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid rgba(198, 213, 104,0.35); background:rgba(198, 213, 104,0.12); color:#C6D568; font-size:11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+                  <button onclick="toast('STS Key Revision: KRN 2 Verified')" class="acc-hero-btn accent">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C6D568" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
                     <span>KRN 2 Certified</span>
                   </button>
                 </div>
               </div>
 
-              <!-- Switch Linked Properties -->
-              <div style="margin-bottom:16px;">
-                <div style="font-size:12px; font-weight:800; color:#55625a; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Switch Linked Properties</div>
-                <div id="linkedPropertiesList" style="display:flex; flex-direction:column; gap:6px;">
-                  <div class="property-link-row active" data-prop-id="primary" onclick="switchActiveMeter('Primary Villa', linkedMeterNumber, this)" style="padding:10px 12px; border-radius:10px; border:1.5px solid #4F6958; background:#f4f7f2; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
-                    <div>
-                      <div style="font-size:13px; font-weight:800; color:#17231F;" id="accountPropertyName">Lekki Main Villa</div>
-                      <div style="font-size:12px; color:#55625a;" id="accountPropertyMeta">Meter: 0142 8920 412 · Band A</div>
-                    </div>
-                    <span style="font-size:12px; font-weight:800; color:#4F6958; display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Active</span>
-                  </div>
+              <!-- Occupancy & Ownership Architecture (Owner-Occupied vs Landlord/Tenant) -->
+              <div class="acc-section-block">
+                <div class="acc-section-head">
+                  <span class="acc-section-title">Occupancy &amp; Access Mode</span>
+                  <span class="acc-role-badge" id="accountOccupancyBadge">Owner-Occupied</span>
+                </div>
+                <div class="acc-seg-row" role="group" aria-label="Property Occupancy Mode">
+                  <button type="button" class="acc-seg-btn active" id="btnOccOwner" onclick="setPropertyOccupancyMode('owner-occupied')">Owner-Occupied</button>
+                  <button type="button" class="acc-seg-btn" id="btnOccTenant" onclick="setPropertyOccupancyMode('landlord-tenant')">Landlord &amp; Tenant</button>
+                </div>
+                <div class="acc-helper-note" id="accountOccupancyNote">
+                  Registered owner lives here and manages all devices and billing directly.
+                </div>
+              </div>
 
-                  <div class="property-link-row" data-prop-id="beach" onclick="switchActiveMeter('Beach House Ilaje Epe', '0184 7719 203', this)" style="padding:10px 12px; border-radius:10px; border:1px solid #e2ddd3; background:#ffffff; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
-                    <div>
-                      <div style="font-size:13px; font-weight:700; color:#17231F;">Beach House Ilaje Epe</div>
-                      <div style="font-size:12px; color:#55625a;">Meter: 0184 7719 203 · Band B</div>
+              <!-- Active Resident in Charge (Editable — Separate from DisCo Meter Name) -->
+              <div class="acc-section-block">
+                <div class="acc-section-head">
+                  <span class="acc-section-title" id="residentSectionHeading">Resident in Charge</span>
+                  <button type="button" class="acc-inline-link" onclick="toggleResidentEditDrawer()">Edit Details</button>
+                </div>
+                <div class="acc-member-card primary" id="activeResidentSummaryCard">
+                  <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                    <div class="acc-avatar-dot" id="accountMemberInitials">AO</div>
+                    <div style="min-width:0;">
+                      <div class="acc-member-name" id="accountPrimaryMemberName">Ada Okafor</div>
+                      <div class="acc-member-meta" id="accountPrimaryMemberMeta">Owner &amp; Master Admin · Full Access</div>
                     </div>
-                    <span style="font-size:12px; color:#55625a; font-weight:700;">Switch</span>
+                  </div>
+                  <span class="acc-access-tag" id="accountPrimaryAccessTag">Master Admin</span>
+                </div>
+
+                <!-- Inline Edit Drawer for Resident / Tenant in Charge -->
+                <div id="residentEditDrawer" class="acc-inline-drawer" style="display:none;">
+                  <div class="acc-drawer-title">Update Person in Charge of Household</div>
+                  <div class="acc-drawer-sub">Meter stays registered to DisCo owner; your name appears across daily energy &amp; receipts.</div>
+                  <input type="text" id="inputResidentName" class="acc-input" placeholder="Full name (e.g. Tunde Adeyemi)">
+                  <input type="tel" id="inputResidentPhone" class="acc-input" placeholder="Phone number (e.g. 0803 412 8920)">
+                  <select id="inputResidentRole" class="acc-input">
+                    <option value="Tenant · Resident Manager">Tenant · Resident Manager</option>
+                    <option value="Head of Household">Head of Household</option>
+                    <option value="Spouse · Co-Manager">Spouse · Co-Manager</option>
+                    <option value="Property Caretaker">Property Caretaker</option>
+                  </select>
+                  <div style="display:flex; gap:8px; margin-top:4px;">
+                    <button type="button" class="acc-btn-sec" onclick="toggleResidentEditDrawer(false)">Cancel</button>
+                    <button type="button" class="acc-btn-primary" onclick="saveActiveResidentProfile()">Save Resident Details</button>
                   </div>
                 </div>
-                <button type="button" onclick="promptLinkNewMeter()" style="width:100%; margin-top:8px; padding:10px; border-radius:10px; border:1px dashed #4F6958; background:transparent; color:#274a34; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+              </div>
+
+              <!-- Household Members (Zero Fake Pre-Seeded People — Add Real Members) -->
+              <div class="acc-section-block">
+                <div class="acc-section-head">
+                  <span class="acc-section-title" id="householdMembersHeading">Household Members (0)</span>
+                  <button type="button" class="acc-inline-link" onclick="toggleAddMemberDrawer()">+ Add Member</button>
+                </div>
+                <div id="householdMembersList" style="display:flex; flex-direction:column; gap:6px;"></div>
+
+                <div id="addMemberDrawer" class="acc-inline-drawer" style="display:none;">
+                  <div class="acc-drawer-title">Add Household Member</div>
+                  <input type="text" id="inputNewMemberName" class="acc-input" placeholder="Member full name (e.g. Zainab Bello)">
+                  <input type="tel" id="inputNewMemberPhone" class="acc-input" placeholder="Phone number (optional)">
+                  <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                    <select id="inputNewMemberRelation" class="acc-input">
+                      <option value="Spouse">Spouse</option>
+                      <option value="Family Member">Family Member</option>
+                      <option value="Flatmate">Flatmate</option>
+                      <option value="Resident Staff">Resident Staff</option>
+                    </select>
+                    <select id="inputNewMemberScope" class="acc-input">
+                      <option value="Full Daily Control">Full Daily Control</option>
+                      <option value="Climate & Rooms">Climate &amp; Rooms</option>
+                      <option value="View Only">View Only</option>
+                    </select>
+                  </div>
+                  <div style="display:flex; gap:8px; margin-top:4px;">
+                    <button type="button" class="acc-btn-sec" onclick="toggleAddMemberDrawer(false)">Cancel</button>
+                    <button type="button" class="acc-btn-primary" onclick="submitNewHouseholdMember()">Add to Household</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Linked Properties (Strictly Only Properties Actually Linked by Owner) -->
+              <div class="acc-section-block">
+                <div class="acc-section-head">
+                  <span class="acc-section-title" id="linkedPropertiesHeading">Linked Property (1)</span>
+                </div>
+                <div id="linkedPropertiesList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                <button type="button" onclick="promptLinkNewMeter()" class="acc-dashed-btn">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                  <span>Link Additional STS Prepaid Meter</span>
+                  <span>Link Additional Property Meter (Owner Only)</span>
                 </button>
-                <div id="accountLinkMeterDrawer" style="display:none; margin-top:10px; padding:12px; border-radius:12px; border:1px solid #d4cebe; background:#fbfaf7;">
-                  <div style="font-size:12px; font-weight:800; color:#17231F; margin-bottom:6px;">Verify 11–13 Digit STS Meter</div>
-                  <div style="display:flex; gap:6px; margin-bottom:8px;">
-                    <input type="text" id="inputAccountNewLabel" placeholder="Property label (e.g. Victoria Island Studio)" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid #d4cebe; font-size:12.5px; background:#ffffff; color:#17231F;">
-                  </div>
-                  <div style="display:flex; gap:6px;">
-                    <input type="text" id="inputAccountNewMeter" inputmode="numeric" maxlength="16" placeholder="11–13 digit meter number" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid #d4cebe; font-size:12.5px; font-family:'SF Mono', monospace; background:#ffffff; color:#17231F;">
-                    <button type="button" onclick="linkAdditionalAccountMeter()" style="padding:8px 14px; border-radius:8px; border:none; background:#17231F; color:#ffffff; font-size:12px; font-weight:800; cursor:pointer;">Verify &amp; Link</button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Household Members -->
-              <div style="margin-bottom:16px;">
-                <div style="font-size:11px; font-weight:800; color:#55625a; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Household Family Members</div>
-                <div style="display:flex; flex-direction:column; gap:6px;">
-                  <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#fbfaf7; border-radius:8px; border:1px solid #e8e4d8;">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <div style="width:26px; height:26px; border-radius:50%; background:#4F6958; color:#ffffff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center;" id="accountMemberInitials">AO</div>
-                      <div>
-                        <div style="font-size:12px; font-weight:800; color:#17231F;" id="accountPrimaryMemberName">Ada Okafor</div>
-                        <div style="font-size:10px; color:#55625a;">Owner & Master Admin</div>
-                      </div>
-                    </div>
-                    <span style="font-size:10px; font-weight:700; color:#4F6958;">Full Access</span>
-                  </div>
-
-                  <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#ffffff; border-radius:8px; border:1px solid #e8e4d8;">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <div style="width:26px; height:26px; border-radius:50%; background:#C6D568; color:#17231F; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center;">EO</div>
-                      <div>
-                        <div style="font-size:12px; font-weight:700; color:#17231F;">Emeka Okafor</div>
-                        <div style="font-size:10px; color:#55625a;">Household Member</div>
-                      </div>
-                    </div>
-                    <span style="font-size:10px; font-weight:700; color:#4B5952;">Climate Only</span>
+                <div id="accountLinkMeterDrawer" class="acc-inline-drawer" style="display:none;">
+                  <div class="acc-drawer-title">Verify &amp; Link Additional STS Meter</div>
+                  <input type="text" id="inputAccountNewLabel" class="acc-input" placeholder="Property label (e.g. Victoria Island Flat 2B)">
+                  <input type="text" id="inputAccountNewMeter" class="acc-input" inputmode="numeric" maxlength="16" placeholder="11–13 digit meter number">
+                  <div style="display:flex; gap:8px; margin-top:4px;">
+                    <button type="button" class="acc-btn-sec" onclick="promptLinkNewMeter(false)">Cancel</button>
+                    <button type="button" class="acc-btn-primary" onclick="linkAdditionalAccountMeter()">Verify &amp; Link</button>
                   </div>
                 </div>
               </div>
 
-              <!-- DisCo Support & Escalation Hotline -->
-              <div style="padding:10px 12px; background:#f0f4ee; border-radius:10px; border:1px solid #d5e0d2; display:flex; justify-content:space-between; align-items:center;">
+              <!-- Property Owner Master Controls (Remote Landlord Access & Tenant Move-Out Reset) -->
+              <div class="acc-owner-vault-card">
+                <div class="acc-section-head" style="margin-bottom:6px;">
+                  <span class="acc-section-title" style="margin:0;">Owner Master Control</span>
+                  <span class="acc-pin-pill" id="ownerPinStatusPill">PIN Active</span>
+                </div>
+                <div class="acc-helper-note" style="margin-bottom:10px;">
+                  Protects remote landlord ownership when you don't live in the property. Reset wipes outgoing tenant access while keeping meter &amp; sensors intact.
+                </div>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="acc-btn-sec" style="flex:1;" onclick="toggleOwnerPinDrawer()">Set Owner PIN</button>
+                  <button type="button" class="acc-btn-copper" style="flex:1.25;" onclick="toggleTenantResetDrawer()">Reset for New Tenant</button>
+                </div>
+
+                <!-- Set / Update Owner PIN Drawer -->
+                <div id="ownerPinDrawer" class="acc-inline-drawer" style="display:none;">
+                  <div class="acc-drawer-title">Set 4-Digit Owner Master PIN</div>
+                  <div class="acc-drawer-sub">Default demo PIN is <strong>2026</strong>. Only the property owner should hold this PIN.</div>
+                  <input type="password" id="inputNewOwnerPin" class="acc-input" inputmode="numeric" maxlength="6" placeholder="Enter new 4–6 digit Owner PIN">
+                  <div style="display:flex; gap:8px; margin-top:4px;">
+                    <button type="button" class="acc-btn-sec" onclick="toggleOwnerPinDrawer(false)">Cancel</button>
+                    <button type="button" class="acc-btn-primary" onclick="saveOwnerMasterPin()">Save Owner PIN</button>
+                  </div>
+                </div>
+
+                <!-- Tenant Move-Out Reset Confirmation Drawer -->
+                <div id="tenantResetDrawer" class="acc-inline-drawer" style="display:none;">
+                  <div class="acc-drawer-title" style="color:#8E4A30;">Confirm Tenant Move-Out Reset</div>
+                  <div class="acc-drawer-sub">Revokes current tenant &amp; household members, clears personal profile/avatar, and keeps your meter + CT sensors ready for the next tenant.</div>
+                  <input type="password" id="inputResetOwnerPin" class="acc-input" inputmode="numeric" maxlength="6" placeholder="Enter Owner Master PIN (demo: 2026)">
+                  <div style="display:flex; gap:8px; margin-top:4px;">
+                    <button type="button" class="acc-btn-sec" onclick="toggleTenantResetDrawer(false)">Cancel</button>
+                    <button type="button" class="acc-btn-copper" onclick="executeTenantMoveOutReset()">Confirm Reset</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Dynamic DisCo Support & Escalation Hotline -->
+              <div class="acc-hotline-card">
                 <div>
-                  <div style="font-size:11.5px; font-weight:800; color:#17231F;">Eko DisCo Priority Hotline</div>
-                  <div style="font-size:10.5px; color:#55625a;">0700-123-5664 · Lekki District Office</div>
+                  <div style="font-size:13px; font-weight:600; color:#17231F;" id="accountHotlineName">Ikeja Electric Support Desk</div>
+                  <div style="font-size:12px; color:#5C6862;" id="accountHotlineSub">0700-022-5545 · DisCo Priority Support</div>
                 </div>
-                <button onclick="toast('Dialing EKEDC Emergency Desk: 0700-123-5664')" style="padding:6px 12px; border-radius:6px; background:#4F6958; color:#ffffff; border:none; font-size:11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                <button onclick="callActiveDisCoHotline()" class="acc-call-btn">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                   <span>Call</span>
                 </button>
@@ -2218,7 +2295,7 @@
   <!-- ==============================================================
        CORE APPLICATION JAVASCRIPT ENGINE
        ============================================================== -->
-  <script src="/src/app-logic.js?v=flagship17"></script>
-  <script src="/src/api-bridge.js?v=flagship17" defer></script>
+  <script src="/src/app-logic.js?v=flagship18"></script>
+  <script src="/src/api-bridge.js?v=flagship18" defer></script>
 </body>
 </html>
