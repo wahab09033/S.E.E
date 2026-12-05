@@ -2112,7 +2112,7 @@
   .fridge-frost-glow {
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle, rgba(198, 213, 104, 0.35) 0%, rgba(59, 102, 20, 0.1) 50%, transparent 80%);
+    background: radial-gradient(circle, rgba(198, 213, 104, 0.25) 0%, rgba(131, 153, 138, 0.1) 50%, transparent 80%);
     animation: coldCompressionPulse 2.4s infinite ease-in-out;
     transform: translateZ(0);
     will-change: transform, opacity;
@@ -2431,7 +2431,7 @@
     border-radius: 50%;
     background: #4F6958;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(59, 102, 20, 0.4);
+    box-shadow: 0 2px 8px rgba(23, 35, 31, 0.28);
     border: 2px solid #ffffff;
     transition: transform 0.1s ease;
   }
@@ -4330,7 +4330,7 @@
       letter-spacing: 0.6px;
       padding: 3.5px 8.5px;
       border-radius: 8px;
-      border: 1px solid rgba(59, 102, 20, 0.25);
+      border: 1px solid rgba(79, 105, 88, 0.25);
       z-index: 6;
       box-shadow: 0 2px 6px rgba(0,0,0,0.05);
     }
@@ -4339,7 +4339,7 @@
       height: 6px;
       border-radius: 50%;
       background: #4F6958;
-      box-shadow: 0 0 0 2px rgba(59, 102, 20, 0.3);
+      box-shadow: 0 0 0 2px rgba(23, 35, 31, 0.25);
       animation: pulseGreenDot 1.6s infinite;
     }
     .stage-product-wrap {
@@ -4413,7 +4413,7 @@
     }
     .device-item-card:hover {
       border-color: #4F6958;
-      box-shadow: 0 4px 14px rgba(59, 102, 20, 0.12);
+      box-shadow: 0 4px 14px rgba(23, 35, 31, 0.12);
     }
 
 
@@ -4430,7 +4430,7 @@
       align-items: center;
       justify-content: center;
       transition: all 0.2s var(--spring);
-      box-shadow: 0 2px 8px rgba(59, 102, 20, 0.3);
+      box-shadow: 0 2px 8px rgba(23, 35, 31, 0.24);
     }
     .appliance-power-btn.off {
       background: #7a887e;
