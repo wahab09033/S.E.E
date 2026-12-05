@@ -1979,12 +1979,68 @@
         if (typeof saveAppState === 'function') saveAppState();
       }
 
+      let connectGlowRafId = null;
+
+      function stopConnectLogoGlowLoop() {
+        if (connectGlowRafId) {
+          cancelAnimationFrame(connectGlowRafId);
+          connectGlowRafId = null;
+        }
+      }
+
+      function startConnectLogoGlowLoop() {
+        stopConnectLogoGlowLoop();
+        const logo = document.getElementById('seeConnectLogoImg');
+        const core = document.getElementById('seeConnectHaloCore');
+        const ring = document.getElementById('seeConnectHaloRing');
+        if (!logo) return;
+
+        const CYCLE_MS = 1500; // 1.5s smooth glow-up & glow-down cycle (2+ full breaths in 3.2s)
+        const startTs = performance.now();
+
+        function frame(now) {
+          const elapsed = now - startTs;
+          const phase = ((elapsed % CYCLE_MS) / CYCLE_MS) * Math.PI * 2;
+          // Smooth sinusoidal 0 -> 1 -> 0 wave: starts dim (0), peaks at 750ms (1), dims back at 1500ms (0)
+          const glow = 0.5 - 0.5 * Math.cos(phase);
+          const isDark = document.body.getAttribute('data-theme') === 'dark'
+            || document.querySelector('.phone-screen-viewport')?.getAttribute('data-theme') === 'dark';
+
+          const logoOpacity = 0.24 + glow * 0.76;
+          const logoScale = 0.90 + glow * 0.18;
+          const logoBright = 0.78 + glow * 0.52;
+          const shadowPx = Math.round(glow * 34);
+          const shadowAlpha = (glow * (isDark ? 0.78 : 0.65)).toFixed(3);
+          const shadowColor = isDark
+            ? `rgba(198, 213, 104, ${shadowAlpha})`
+            : `rgba(131, 153, 138, ${shadowAlpha})`;
+
+          logo.style.opacity = logoOpacity.toFixed(3);
+          logo.style.transform = `scale(${logoScale.toFixed(4)})`;
+          logo.style.filter = `brightness(${logoBright.toFixed(3)}) drop-shadow(0 0 ${shadowPx}px ${shadowColor})`;
+
+          if (core) {
+            core.style.opacity = (glow * (isDark ? 0.65 : 0.55)).toFixed(3);
+            core.style.transform = `scale(${(0.68 + glow * 0.56).toFixed(4)})`;
+          }
+          if (ring) {
+            ring.style.opacity = (Math.sin(glow * Math.PI) * 0.72).toFixed(3);
+            ring.style.transform = `scale(${(0.84 + glow * 0.52).toFixed(4)})`;
+          }
+
+          connectGlowRafId = requestAnimationFrame(frame);
+        }
+
+        connectGlowRafId = requestAnimationFrame(frame);
+      }
+
       function previewConnectOverlay() {
         const ov = document.getElementById('seeConnectOverlay');
         if (!ov) return;
         ov.classList.remove('exiting');
         ov.classList.add('preview-instant', 'active');
         ov.setAttribute('aria-hidden', 'false');
+        startConnectLogoGlowLoop();
         if (typeof updateDynamicIslandStatus === 'function') updateDynamicIslandStatus('connecting');
       }
 
@@ -2002,33 +2058,38 @@
         clearConnectHandshakeTimers();
 
         const setupLbl = typeof getPowerSetupLabel === 'function' ? getPowerSetupLabel() : 'Hybrid Solar';
-        const reducedMotion = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-          && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         if (btn) btn.disabled = true;
         if (btnTxt) btnTxt.innerText = 'Connecting...';
 
-        // Show minimal pulsing S.E.E. logo loader while next page prepares
+        // Show luminous S.E.E. logo loader & start 60fps glow-up / glow-down loop
         ov.classList.remove('exiting', 'preview-instant');
         ov.classList.add('active');
         ov.setAttribute('aria-hidden', 'false');
+        startConnectLogoGlowLoop();
         if (typeof updateDynamicIslandStatus === 'function') updateDynamicIslandStatus('connecting');
 
-        // Apply profile state cleanly in the background while logo glows up & down
+        // Apply profile state and wait for document/images readiness behind the overlay
         const syncPromise = Promise.resolve().then(() => {
           applyOnboardingMeterProfile(prof);
+          navTo('home');
         });
 
-        // Base aesthetic floor of 3.2s (two full 1.6s glow-up & glow-down cycles)
-        // regardless of internet speed; if backend sync takes longer, waits for both.
+        const pageReadyPromise = new Promise((resolve) => {
+          const finish = () => requestAnimationFrame(() => requestAnimationFrame(resolve));
+          if (document.readyState === 'complete') finish();
+          else window.addEventListener('load', finish, { once: true });
+        });
+
+        // Base aesthetic floor of 3.2s (two+ full 1.5s glow-up & glow-down cycles)
+        // regardless of internet speed; stays glowing until the page is completely loaded.
         const MIN_CONNECT_AESTHETIC_MS = 3200;
         const floorPromise = new Promise((resolve) => {
           connectHandshakeTimers.push(setTimeout(resolve, MIN_CONNECT_AESTHETIC_MS));
         });
 
-        Promise.all([floorPromise, syncPromise]).then(() => {
+        Promise.all([floorPromise, syncPromise, pageReadyPromise]).then(() => {
           if (!isMeterConnecting) return;
-          navTo('home');
           const homeEl = document.getElementById('screen-home');
           if (homeEl) {
             homeEl.classList.remove('see-home-reveal');
@@ -2038,13 +2099,14 @@
           ov.classList.add('exiting');
 
           connectHandshakeTimers.push(setTimeout(() => {
+            stopConnectLogoGlowLoop();
             ov.classList.remove('active', 'exiting');
             ov.setAttribute('aria-hidden', 'true');
             document.getElementById('screen-home')?.classList.remove('see-home-reveal');
             isMeterConnecting = false;
             if (btn) btn.disabled = false;
             toast(`Meter ${prof.meterFormatted} connected · ${setupLbl} active`);
-          }, 320));
+          }, 340));
         });
       }
 

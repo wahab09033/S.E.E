@@ -5771,7 +5771,6 @@
     100% { opacity: 1; transform: translateY(0); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .see-connect-logo-pulse,
     .app-screen.see-home-reveal {
       animation: none !important;
       opacity: 1 !important;

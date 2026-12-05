@@ -1016,31 +1016,69 @@ body[data-theme="light"] {
    S.E.E. CONNECT HANDSHAKE — LARGE EMBLEM & 3s+ CINEMATIC GLOW-UP / GLOW-DOWN
    ========================================================================== */
 .see-connect-overlay {
-  transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
-.see-connect-logo-pulse {
-  width: 136px !important;
-  height: 136px !important;
+.see-connect-stage {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.see-connect-halo-core {
+  position: absolute;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: rgba(198, 213, 104, 0.28);
+  box-shadow: 0 0 64px 28px rgba(198, 213, 104, 0.42);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+[data-theme="light"] .see-connect-halo-core {
+  background: rgba(131, 153, 138, 0.24);
+  box-shadow: 0 0 58px 26px rgba(198, 213, 104, 0.55);
+}
+.see-connect-halo-ring {
+  position: absolute;
+  width: 158px;
+  height: 158px;
+  border-radius: 50%;
+  border: 2px solid rgba(198, 213, 104, 0.55);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+[data-theme="light"] .see-connect-halo-ring {
+  border-color: rgba(79, 105, 88, 0.42);
+}
+.see-connect-logo-pulse,
+.see-connect-overlay.active .see-connect-logo-pulse {
+  position: relative;
+  z-index: 2;
+  width: 144px !important;
+  height: 144px !important;
+  animation: none !important;
   will-change: opacity, transform, filter;
 }
 @media (min-width: 720px) {
-  .see-connect-logo-pulse {
-    width: 168px !important;
-    height: 168px !important;
+  .see-connect-stage {
+    width: 280px;
+    height: 280px;
   }
-}
-.see-connect-overlay.active .see-connect-logo-pulse {
-  animation: seeLogoGlowCycle 1.6s cubic-bezier(0.42, 0, 0.22, 1) infinite !important;
-}
-@keyframes seeLogoGlowCycle {
-  0%, 100% {
-    opacity: 0.26;
-    transform: scale(0.92);
-    filter: brightness(0.76) drop-shadow(0 0 0px rgba(198, 213, 104, 0));
+  .see-connect-halo-core {
+    width: 152px;
+    height: 152px;
   }
-  50% {
-    opacity: 1;
-    transform: scale(1.07);
-    filter: brightness(1.24) drop-shadow(0 0 28px rgba(198, 213, 104, 0.44));
+  .see-connect-halo-ring {
+    width: 188px;
+    height: 188px;
+  }
+  .see-connect-logo-pulse,
+  .see-connect-overlay.active .see-connect-logo-pulse {
+    width: 176px !important;
+    height: 176px !important;
   }
 }
