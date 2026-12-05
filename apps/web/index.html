@@ -18,10 +18,11 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/packages/tokens/src/tokens.css">
 <link rel="stylesheet" href="/src/styles/see-design.css">
 <link rel="stylesheet" href="/src/styles/prod-webapp.css">
+<link rel="stylesheet" href="/src/styles/see-flagship-10.css">
 </head>
 <body>
 
@@ -272,83 +273,131 @@
           </div>
 
           <!-- ----------------------------------------------------
-               SCREEN 2: HOME DASHBOARD (ADA OKAFOR & 4 SOURCES)
+               SCREEN 2: HOME DASHBOARD (10/10 FLAGSHIP DESIGN)
                ---------------------------------------------------- -->
           <div class="app-screen active" id="screen-home">
-            <div class="home-brand-strip" aria-label="S.E.E. Header">
-              <img class="home-brand-logo-img see-logo-light-only" src="/assets/media/media-2dca8dd861da.svg" alt="S.E.E.">
-              <img class="home-brand-logo-img see-logo-dark-only" src="/assets/media/media-891ed8699a3f.svg" alt="S.E.E.">
-              <div style="display:flex; align-items:center; gap:8px;">
-                <button type="button" class="home-assistant-btn" onclick="navTo('ai')" title="Open Energy Assistant" style="display:inline-flex; align-items:center; gap:5px; background:#ffffff; border:1px solid #DCD7CA; color:#0B0F0D; border-radius:100px; padding:5px 11px; font-size:12px; font-weight:800; cursor:pointer;">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                  <span>Assistant</span>
+            <div class="flagship-topbar" aria-label="S.E.E. Header">
+              <button type="button" class="flagship-avatar-btn" onclick="navTo('profile')" title="Ada Okafor Profile & Settings">
+                <img src="/assets/media/media-eb44ec8bb8b9.jpg" alt="Ada Okafor">
+              </button>
+              <button type="button" class="flagship-status-pill" onclick="navTo('flow')" title="Open Live 3D Energy Flow">
+                <span class="f-dot-lime"></span>
+                <span id="homeStatusPillText">IKEDC Band A · 231V</span>
+              </button>
+              <div class="flagship-top-right">
+                <button type="button" class="flagship-icon-btn" onclick="toggleAppTheme()" title="Switch Dark / Warm Stone Light Theme" aria-label="Switch Theme">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
                 </button>
-                <div class="avatar-top-btn" onclick="navTo('profile')" title="Ada Okafor Profile & Settings">
-                  <img src="/assets/media/media-eb44ec8bb8b9.jpg" alt="Ada Okafor">
+                <button type="button" class="flagship-icon-btn" onclick="navTo('ai')" title="Open Energy Assistant" aria-label="Open Assistant">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- OPEN SIMULTANEOUS LIVE HERO -->
+            <section class="f-hero">
+              <div class="f-hero-top">
+                <span class="f-hero-lbl" id="homeLoadLabel">Live Home Draw</span>
+                <div class="f-seg-switch" role="group" aria-label="Hero Display Mode">
+                  <button type="button" class="f-seg-btn active" id="btnHeroUnitKw" onclick="setHomeHeroUnit('kw')">kW</button>
+                  <button type="button" class="f-seg-btn" id="btnHeroUnitBurn" onclick="setHomeHeroUnit('burn')">₦/hr</button>
+                  <button type="button" class="f-seg-btn" id="btnHeroUnitBal" onclick="setHomeHeroUnit('units')">Units</button>
                 </div>
               </div>
-            </div>
-
-            <div class="home-top-row">
-              <div>
-                <div class="home-greeting" id="homeGreetingName">Hello, Ada</div>
-                <div class="home-sub" id="homeGreetingSub">Solar + Grid balanced · Live</div>
+              <div class="f-hero-main">
+                <div class="f-hero-num"><span id="homeHeroBigVal">3.4</span><span class="f-hero-unit" id="homeHeroBigUnit">kW</span></div>
+                <div class="f-hero-right">
+                  <strong id="homeSpendStat">₦1,975 today</strong>
+                  <span id="homeLiveMixSummary">35% Solar · 65% Grid</span>
+                </div>
               </div>
-            </div>
+              <!-- Hidden legacy mirrors so every existing script reference stays synced cleanly -->
+              <span id="homeGreetingName" style="display:none;">Hello, Ada</span>
+              <span id="homeGreetingSub" style="display:none;">Solar + Grid balanced · Live</span>
+              <span id="homeLoadStat" style="display:none;">3.4 kW</span>
+              <span id="homeSpendCapSub" style="display:none;">₦5k cap</span>
 
-            <!-- UNIFIED ARCHITECTURAL HERO (RESERVE + LIVE LOAD + TODAY SPEND + POWER MIX) -->
+              <!-- SIMULTANEOUS LIVE SOURCES STRIP -->
+              <div class="sources-strip-3col" id="homeSourcesStrip">
+                <div class="source-col" id="cardSolar" onclick="openSourceInspectorModal('solar')" title="Inspect Solar PV Array">
+                  <div class="source-col-main">
+                    <div class="source-name">Solar</div>
+                    <span class="source-status-dot" aria-hidden="true"></span>
+                  </div>
+                  <div class="source-col-right">
+                    <div class="source-val" id="homeValSolar">1.2 kW</div>
+                    <div class="source-meta-tag" id="tagSolar">Online</div>
+                  </div>
+                </div>
+
+                <div class="source-col" id="cardGrid" onclick="openSourceInspectorModal('grid')" title="Inspect DisCo Grid Feeder">
+                  <div class="source-col-main">
+                    <div class="source-name" id="homeNameGrid">Grid</div>
+                    <span class="source-status-dot" aria-hidden="true"></span>
+                  </div>
+                  <div class="source-col-right">
+                    <div class="source-val" id="homeValGrid">2.2 kW</div>
+                    <div class="source-meta-tag" id="tagGrid">Band A</div>
+                  </div>
+                </div>
+
+                <div class="source-col standby-state" id="cardGen" onclick="openSourceInspectorModal('generator')" title="Inspect Backup Generator">
+                  <div class="source-col-main">
+                    <div class="source-name">Gen</div>
+                    <span class="source-status-dot" aria-hidden="true"></span>
+                  </div>
+                  <div class="source-col-right">
+                    <div class="source-val" id="homeValGen">85%</div>
+                    <div class="source-meta-tag" id="tagGen">Standby</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- BESPOKE SCULPTURAL LFP ENERGY VESSEL CARD -->
             <div class="energy-gauge-card">
               <div class="energy-gauge-head">
                 <span class="energy-gauge-eyebrow" id="homeReserveTitle">LFP Backup Reserve</span>
                 <span class="home-backup-badge" id="homeBackupBadge">If grid drops · ~2h 18m</span>
               </div>
-              <div class="home-hero-split">
-                <div class="gauge-svg-wrap" id="homeHeroRingWrap" onclick="handleHomeHeroRingClick()" title="Inspect Backup Reserve or Meter Runway">
-                  <svg width="112" height="112" viewBox="0 0 120 120">
-                    <circle id="gaugeArcTrack" cx="60" cy="60" r="49" fill="none" stroke="#EAE6DA" stroke-width="10"/>
-                    <circle id="gaugeArcRing" cx="60" cy="60" r="49" fill="none" stroke="#3B6614" stroke-width="10" stroke-linecap="round" stroke-dasharray="308" stroke-dashoffset="68" transform="rotate(-90 60 60)"/>
-                  </svg>
-                  <div class="gauge-center-stat">
-                    <div class="gauge-center-pct" id="homeGaugePct">78%</div>
-                    <div class="gauge-center-kwh" id="homeGaugeKwh">7.8 kWh</div>
+
+              <div class="f-vessel-stage">
+                <div class="f-energy-capsule" id="homeHeroRingWrap" onclick="handleHomeHeroRingClick()" title="Inspect Backup Reserve or Meter Runway">
+                  <div class="f-capsule-ticks" aria-hidden="true">
+                    <div class="f-capsule-tick"></div>
+                    <div class="f-capsule-tick short"></div>
+                    <div class="f-capsule-tick"></div>
+                    <div class="f-capsule-tick short"></div>
+                    <div class="f-capsule-tick"></div>
                   </div>
+                  <div class="f-capsule-liquid" id="homeVesselFill" style="height:78%;">
+                    <div class="f-capsule-meniscus"></div>
+                  </div>
+                  <span class="f-capsule-pct" id="homeGaugePct">78%</span>
                 </div>
 
-                <div class="home-hero-metrics">
-                  <div class="home-metric-row" onclick="navTo('insights')" title="Open All-Appliance Insights">
-                    <div>
-                      <div class="home-metric-k" id="homeLoadLabel">Live load</div>
-                      <div class="home-metric-v" id="homeLoadStat">3.4 kW</div>
-                    </div>
-                    <div style="text-align:right;">
-                      <div class="home-metric-sub" id="homeLoadMixSub">9 active</div>
-                      <div class="home-metric-k">Insights ›</div>
-                    </div>
+                <div class="f-vessel-stats">
+                  <div>
+                    <div class="f-vs-big" id="homeGaugeKwh">7.8 kWh</div>
+                    <div class="f-vs-desc" id="homeVesselDesc">Full-home reserve ready for seamless 12ms grid failover.</div>
                   </div>
-
-                  <div class="home-metric-row" onclick="navTo('vending')" title="Manage Daily Budget & Buy Units">
-                    <div>
-                      <div class="home-metric-k">Est. today</div>
-                      <div class="home-metric-v" id="homeSpendStat">₦1,975</div>
-                    </div>
-                    <div style="text-align:right;">
-                      <div class="home-metric-sub" id="homeSpendCapSub">₦5k cap</div>
-                      <div class="home-metric-k">Budget ›</div>
-                    </div>
+                  <div class="f-vs-row" onclick="navTo('insights')" title="Open All-Appliance Insights">
+                    <span>Active circuits</span>
+                    <strong id="homeLoadMixSub">9 active</strong>
+                  </div>
+                  <div class="f-vs-row" onclick="openActivityLogModal()" title="View Band A Supply Log">
+                    <span>Band A SLA</span>
+                    <strong>19.4h / 20h</strong>
                   </div>
                 </div>
               </div>
 
-              <div class="home-mix-footer" id="homeMixFooter" onclick="navTo('flow')" title="Open Energy Flow Live">
-                <div class="home-mix-head">
-                  <span class="home-mix-summary" id="homeLiveMixSummary">35% Solar · 65% Grid</span>
-                  <span class="home-mix-link" id="homeMixLink">Live Flow →</span>
-                </div>
-                <div class="home-mix-track">
-                  <div class="home-mix-seg home-mix-solar" id="homeMixBarSolar" style="width:35%;"></div>
-                  <div class="home-mix-seg home-mix-grid" id="homeMixBarGrid" style="width:65%;"></div>
-                  <div class="home-mix-seg home-mix-battery" id="homeMixBarBattery" style="width:0%;"></div>
-                </div>
+              <div class="f-action-bar">
+                <button type="button" class="f-pill-primary" onclick="navTo('vending')">Buy units</button>
+                <button type="button" class="f-pill-mid" onclick="navTo('flow')" title="Open 3D Energy Flow Live" aria-label="Open 3D Flow">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                </button>
+                <button type="button" class="f-pill-sec" onclick="navTo('flow')">Live flow</button>
               </div>
             </div>
 
@@ -358,58 +407,13 @@
               <button type="button" class="home-alert-btn" onclick="openHardwarePairingModal()">Pair Sensor</button>
             </div>
 
-            <!-- SEMANTIC COPPER EARTH PEAK / OUTAGE ACTION STRIP -->
+            <!-- CALM COPPER EARTH PEAK / OUTAGE ACTION PILL -->
             <div class="home-alert-banner" id="homeAlertBanner">
-              <div class="home-alert-copy" id="homeAlertCopy">High draw: Smart Storage Geyser (1,650W)</div>
-              <button type="button" class="home-alert-btn" id="homeAlertActionBtn" onclick="executeHomeAlertAction()">Shed Load</button>
+              <div class="home-alert-copy" id="homeAlertCopy">Smart Geyser · 1.65 kW</div>
+              <button type="button" class="home-alert-btn" id="homeAlertActionBtn" onclick="executeHomeAlertAction()">Turn off</button>
             </div>
 
-            <!-- FLAT HAIRLINE ADAPTIVE LIVE SOURCES STRIP (NO DUPLICATE BATTERY CARD) -->
-            <div class="sources-strip-3col" id="homeSourcesStrip">
-              <div class="source-col" id="cardSolar" onclick="openSourceInspectorModal('solar')" title="Inspect Solar PV Array">
-                <div class="source-col-main">
-                  <div class="source-col-head">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.93 4.93l1.8 1.8M17.27 17.27l1.8 1.8M4.93 19.07l1.8-1.8M17.27 6.73l1.8-1.8"/></svg>
-                    <span class="source-status-dot" aria-hidden="true"></span>
-                  </div>
-                  <div class="source-name">Solar PV</div>
-                </div>
-                <div class="source-col-right">
-                  <div class="source-val" id="homeValSolar">1.2 kW</div>
-                  <div class="source-meta-tag" id="tagSolar">Online</div>
-                </div>
-              </div>
-
-              <div class="source-col" id="cardGrid" onclick="openSourceInspectorModal('grid')" title="Inspect DisCo Grid Feeder">
-                <div class="source-col-main">
-                  <div class="source-col-head">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L8 22M12 2l4 20M5 8h14M7 14h10M3 11l9-3 9 3"/></svg>
-                    <span class="source-status-dot" aria-hidden="true"></span>
-                  </div>
-                  <div class="source-name" id="homeNameGrid">Grid</div>
-                </div>
-                <div class="source-col-right">
-                  <div class="source-val" id="homeValGrid">2.2 kW</div>
-                  <div class="source-meta-tag" id="tagGrid">Band A</div>
-                </div>
-              </div>
-
-              <div class="source-col standby-state" id="cardGen" onclick="openSourceInspectorModal('generator')" title="Inspect Backup Generator">
-                <div class="source-col-main">
-                  <div class="source-col-head">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    <span class="source-status-dot" aria-hidden="true"></span>
-                  </div>
-                  <div class="source-name">Generator</div>
-                </div>
-                <div class="source-col-right">
-                  <div class="source-val" id="homeValGen">85% Fuel</div>
-                  <div class="source-meta-tag" id="tagGen">Auto</div>
-                </div>
-              </div>
-            </div>
-
-            <!-- HIGH-CONTRAST PREPAID STS METER BAR (CLEANLY ABOVE DOCK) -->
+            <!-- WALLET-GRADE PREPAID STS METER STRIP -->
             <div class="home-disco-bar" onclick="navTo('vending')" title="Buy Electricity Units">
               <div class="disco-badge-mini">
                 <div class="disco-logo-circle" id="homeDisCoLogo">IK</div>
@@ -420,7 +424,7 @@
               </div>
               <div class="disco-balance-group">
                 <div class="disco-balance-pill" id="homeBarTokenBal">₦21,000</div>
-                <div class="disco-topup-link" id="homeBarTopupLink">Buy Units →</div>
+                <div class="disco-topup-link" id="homeBarTopupLink">Top up ›</div>
               </div>
             </div>
           </div>
@@ -449,35 +453,35 @@
                 <svg class="flow-svg-overlay" id="flowVectorConduits" viewBox="0 0 360 212" preserveAspectRatio="none" aria-hidden="true">
                   <!-- Solar (top-left) -> Hub (180,104) -->
                   <path class="flow-conduit-bg" d="M 76 28 C 118 28, 138 72, 174 100"/>
-                  <path id="flowLineSolar" class="flow-conduit-active" stroke="#B6F05A" d="M 76 28 C 118 28, 138 72, 174 100"/>
-                  <rect x="12" y="16" width="66" height="22" rx="11" fill="rgba(11,15,13,0.88)" stroke="#2E3230" stroke-width="1"/>
-                  <circle cx="24" cy="27" r="3.5" fill="#B6F05A"/>
-                  <text x="33" y="30.5" fill="#F4F1E8" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">SOLAR</text>
+                  <path id="flowLineSolar" class="flow-conduit-active" stroke="#C6D568" d="M 76 28 C 118 28, 138 72, 174 100"/>
+                  <rect x="12" y="16" width="66" height="22" rx="11" fill="rgba(23,35,31,0.88)" stroke="#303936" stroke-width="1"/>
+                  <circle cx="24" cy="27" r="3.5" fill="#C6D568"/>
+                  <text x="33" y="30.5" fill="#EAE8DC" font-size="10" font-weight="600">SOLAR</text>
 
                   <!-- Grid (top-right) -> Hub (180,104) -->
                   <path class="flow-conduit-bg" d="M 288 28 C 244 28, 222 72, 186 100"/>
-                  <path id="flowLineGrid" class="flow-conduit-active" stroke="#F4F1E8" d="M 288 28 C 244 28, 222 72, 186 100"/>
-                  <rect x="288" y="16" width="60" height="22" rx="11" fill="rgba(11,15,13,0.88)" stroke="#2E3230" stroke-width="1"/>
-                  <circle id="flowDotGrid" cx="300" cy="27" r="3.5" fill="#F4F1E8"/>
-                  <text x="309" y="30.5" fill="#F4F1E8" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">GRID</text>
+                  <path id="flowLineGrid" class="flow-conduit-active" stroke="#EAE8DC" d="M 288 28 C 244 28, 222 72, 186 100"/>
+                  <rect x="288" y="16" width="60" height="22" rx="11" fill="rgba(23,35,31,0.88)" stroke="#303936" stroke-width="1"/>
+                  <circle id="flowDotGrid" cx="300" cy="27" r="3.5" fill="#EAE8DC"/>
+                  <text x="309" y="30.5" fill="#EAE8DC" font-size="10" font-weight="600">GRID</text>
 
                   <!-- Battery (bottom-left) <-> Hub (180,104) -->
                   <path class="flow-conduit-bg" d="M 64 166 C 110 166, 136 132, 174 108"/>
-                  <path id="flowLineBattery" class="flow-conduit-active paused" stroke="#C77F52" d="M 64 166 C 110 166, 136 132, 174 108"/>
-                  <rect x="12" y="155" width="52" height="22" rx="11" fill="rgba(11,15,13,0.88)" stroke="#2E3230" stroke-width="1"/>
-                  <circle id="flowDotBattery" cx="24" cy="166" r="3.5" fill="#9DA6A0"/>
-                  <text x="33" y="169.5" fill="#D4D1C7" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">LFP</text>
+                  <path id="flowLineBattery" class="flow-conduit-active paused" stroke="#B77F66" d="M 64 166 C 110 166, 136 132, 174 108"/>
+                  <rect x="12" y="155" width="52" height="22" rx="11" fill="rgba(23,35,31,0.88)" stroke="#303936" stroke-width="1"/>
+                  <circle id="flowDotBattery" cx="24" cy="166" r="3.5" fill="#83998A"/>
+                  <text x="33" y="169.5" fill="#EAE8DC" font-size="10" font-weight="600">LFP</text>
 
                   <!-- Hub (180,104) -> Home Load (bottom-right) -->
                   <path class="flow-conduit-bg" d="M 186 108 C 224 132, 248 166, 286 166"/>
-                  <path id="flowLineHome" class="flow-conduit-active" stroke="#B6F05A" d="M 186 108 C 224 132, 248 166, 286 166"/>
-                  <rect x="284" y="155" width="64" height="22" rx="11" fill="rgba(11,15,13,0.88)" stroke="#2E3230" stroke-width="1"/>
-                  <circle cx="296" cy="166" r="3.5" fill="#B6F05A"/>
-                  <text x="305" y="169.5" fill="#F4F1E8" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">HOME</text>
+                  <path id="flowLineHome" class="flow-conduit-active" stroke="#C6D568" d="M 186 108 C 224 132, 248 166, 286 166"/>
+                  <rect x="284" y="155" width="64" height="22" rx="11" fill="rgba(23,35,31,0.88)" stroke="#303936" stroke-width="1"/>
+                  <circle cx="296" cy="166" r="3.5" fill="#C6D568"/>
+                  <text x="305" y="169.5" fill="#EAE8DC" font-size="10" font-weight="600">HOME</text>
 
                   <!-- Central Inverter Hub -->
-                  <circle cx="180" cy="104" r="8" fill="#0B0F0D" stroke="#B6F05A" stroke-width="2"/>
-                  <circle cx="180" cy="104" r="3" fill="#B6F05A"/>
+                  <circle cx="180" cy="104" r="8" fill="#17231F" stroke="#C6D568" stroke-width="2"/>
+                  <circle cx="180" cy="104" r="3" fill="#C6D568"/>
                 </svg>
 
                 <!-- PURE-VECTOR ARCHITECTURAL SCHEMATIC FOR NON-SOLAR HOUSEHOLDS (NO FAKE SOLAR PANELS) -->

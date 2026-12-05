@@ -13,7 +13,16 @@
       logoPrimary: '/assets/media/media-1142c325dc6f.svg'
     };
 
-    let currentAppTheme = 'light'; // 'light' | 'dark'
+    let currentAppTheme = 'dark'; // 'dark' (#17231F Flagship) | 'light' (#EAE8DC Warm Stone)
+    let homeHeroUnitMode = 'kw';  // 'kw' | 'burn' | 'units'
+
+    function setHomeHeroUnit(mode) {
+      homeHeroUnitMode = (mode === 'burn' || mode === 'units') ? mode : 'kw';
+      document.getElementById('btnHeroUnitKw')?.classList.toggle('active', homeHeroUnitMode === 'kw');
+      document.getElementById('btnHeroUnitBurn')?.classList.toggle('active', homeHeroUnitMode === 'burn');
+      document.getElementById('btnHeroUnitBal')?.classList.toggle('active', homeHeroUnitMode === 'units');
+      if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+    }
 
     function setAppTheme(mode, silent) {
       const next = mode === 'dark' ? 'dark' : 'light';
@@ -1129,6 +1138,16 @@
         meterTextEl.innerText = `${discoTagHome} Band ${bandLbl} · ${postpaid ? 'Postpaid' : 'Prepaid STS'}`;
       }
 
+      const vesselFillEl = document.getElementById('homeVesselFill');
+      const vesselDescEl = document.getElementById('homeVesselDesc');
+      const statusPillEl = document.getElementById('homeStatusPillText');
+      if (statusPillEl) {
+        const discoTagHome = typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC';
+        statusPillEl.innerText = isBlackout
+          ? `${discoTagHome} Outage · Failover`
+          : `${discoTagHome} Band ${bandLbl} · 231V`;
+      }
+
       if (hasBat) {
         if (titleEl) titleEl.innerText = 'LFP Backup Reserve';
         if (pctEl) pctEl.innerText = effectivePct + '%';
@@ -1138,12 +1157,21 @@
             : (batDeltaKw < 0 ? `${batDeltaKw.toFixed(1)} kW` : `${reserveKwh.toFixed(1)} kWh`);
         }
         if (badgeEl) badgeEl.innerText = runwayText;
+        if (vesselFillEl) {
+          vesselFillEl.style.height = Math.max(12, Math.min(100, effectivePct)) + '%';
+          vesselFillEl.classList.toggle('warn-fill', isBlackout && effectivePct < 35);
+        }
+        if (vesselDescEl) {
+          vesselDescEl.innerText = isBlackout
+            ? `Running seamlessly on LFP battery (${durText} remaining).`
+            : `Full-home reserve ready for seamless 12ms grid failover.`;
+        }
         if (ringWrap) ringWrap.title = 'Inspect LFP Battery Storage';
         if (ringEl) {
           const dashOffset = Math.round(308 * (1 - (effectivePct / 100)));
           const warnState = isBlackout && effectivePct < 35;
           ringEl.setAttribute('stroke-dashoffset', String(dashOffset));
-          ringEl.setAttribute('stroke', warnState ? '#C77F52' : '#3B6614');
+          ringEl.setAttribute('stroke', warnState ? '#B77F66' : '#C6D568');
           ringEl.classList.toggle('ring-warn', warnState);
         }
       } else if (postpaid) {
@@ -1154,11 +1182,16 @@
         if (pctEl) pctEl.innerText = `D${cycleDay}`;
         if (kwhEl) kwhEl.innerText = 'of 30 days';
         if (badgeEl) badgeEl.innerText = `Est. ₦${(estCycleBill / 1000).toFixed(1)}k due`;
+        if (vesselFillEl) {
+          vesselFillEl.style.height = Math.max(12, cyclePct) + '%';
+          vesselFillEl.classList.remove('warn-fill');
+        }
+        if (vesselDescEl) vesselDescEl.innerText = `Estimated monthly postpaid billing cycle progress.`;
         if (ringWrap) ringWrap.title = 'Pay Postpaid Electricity Bill';
         if (ringEl) {
           const dashOffset = Math.round(308 * (1 - (cyclePct / 100)));
           ringEl.setAttribute('stroke-dashoffset', String(dashOffset));
-          ringEl.setAttribute('stroke', '#3B6614');
+          ringEl.setAttribute('stroke', '#C6D568');
           ringEl.classList.remove('ring-warn');
         }
         const barBalEl = document.getElementById('homeBarTokenBal');
@@ -1169,15 +1202,37 @@
         const meterFillPct = Math.max(6, Math.min(100, Math.round((kwhLeft / 150) * 100)));
         const lowMeter = kwhLeft < 30 || runwayDays < 2.0;
         if (titleEl) titleEl.innerText = 'Prepaid Unit Runway';
-        if (pctEl) pctEl.innerText = kwhLeft.toFixed(1);
+        if (pctEl) pctEl.innerText = kwhLeft.toFixed(0);
         if (kwhEl) kwhEl.innerText = 'kWh left';
         if (badgeEl) badgeEl.innerText = lowMeter ? 'Low credit · Top up' : `~${runwayDays.toFixed(1)} days left`;
+        if (vesselFillEl) {
+          vesselFillEl.style.height = Math.max(12, meterFillPct) + '%';
+          vesselFillEl.classList.toggle('warn-fill', lowMeter);
+        }
+        if (vesselDescEl) vesselDescEl.innerText = `Prepaid STS credit runway at your current daily draw.`;
         if (ringWrap) ringWrap.title = 'Buy Prepaid STS Units';
         if (ringEl) {
           const dashOffset = Math.round(308 * (1 - (meterFillPct / 100)));
           ringEl.setAttribute('stroke-dashoffset', String(dashOffset));
-          ringEl.setAttribute('stroke', lowMeter ? '#C77F52' : '#3B6614');
+          ringEl.setAttribute('stroke', lowMeter ? '#B77F66' : '#C6D568');
           ringEl.classList.toggle('ring-warn', lowMeter);
+        }
+      }
+
+      // Sync sculptural open Hero readout ([ kW | ₦/hr | Units ])
+      const bigValEl = document.getElementById('homeHeroBigVal');
+      const bigUnitEl = document.getElementById('homeHeroBigUnit');
+      if (bigValEl && bigUnitEl) {
+        if (homeHeroUnitMode === 'burn') {
+          const hourlyNgn = Math.round(gridKw * currentTariffRate);
+          bigValEl.innerText = '₦' + hourlyNgn.toLocaleString();
+          bigUnitEl.innerText = '/hr';
+        } else if (homeHeroUnitMode === 'units') {
+          bigValEl.innerText = kwhLeft.toFixed(1);
+          bigUnitEl.innerText = 'kWh';
+        } else {
+          bigValEl.innerText = loadKw.toFixed(1);
+          bigUnitEl.innerText = 'kW';
         }
       }
 
@@ -1187,7 +1242,7 @@
       const capEl = document.getElementById('homeSpendCapSub');
       if (loadEl) loadEl.innerText = loadKw.toFixed(1) + ' kW';
       if (mixEl) mixEl.innerText = `${m.activeCount} active`;
-      if (spendEl) spendEl.innerText = '₦' + m.dailyGridCostNgn.toLocaleString();
+      if (spendEl) spendEl.innerText = '₦' + m.dailyGridCostNgn.toLocaleString() + ' today';
       const capShortStr = currentDailySpend >= 1000
         ? '₦' + (currentDailySpend / 1000).toFixed(currentDailySpend % 1000 === 0 ? 0 : 1) + 'k'
         : '₦' + currentDailySpend;
@@ -5319,6 +5374,8 @@
       }
       if (themeParam === 'dark' || themeParam === 'light') {
         setAppTheme(themeParam, true);
+      } else {
+        setAppTheme(currentAppTheme, true);
       }
       let powerParam = null;
       if (window.location.search) powerParam = new URLSearchParams(window.location.search).get('power');

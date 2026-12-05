@@ -1,55 +1,60 @@
 /**
  * @see/tokens — Official S.E.E. (See Everything Energy) Brand Design Tokens
- * Shared across Web (apps/web) and Mobile/Tablet (apps/mobile).
+ * Exact approved proportions: Deep Onyx 45%, Sand Ivory 25%, Graphite Stone 12%,
+ * Energy Lime 10% (sparing signature), Sage 5%, Copper Earth 3%, Mineral Grey.
  */
 export const SEE_COLORS = Object.freeze({
-  // Core Brand Palette
-  deepOnyx: '#0B0F0D',
-  obsidianSurface: '#151A17',
-  graphiteStone: '#2E3230',
-  sandIvory: '#F4F1E8',
-  warmSurface: '#FFFFFF',
-  warmBorder: '#DCD7CA',
+  // Primary Brand Palette
+  deepOnyx: '#17231F',
+  elevatedOnyx: '#202C28',
+  graphiteStone: '#303936',
+  energyLime: '#C6D568',
+  sandIvory: '#EAE8DC',
+  warmStoneWhite: '#F8F7F2',
 
-  // Single Calm Accent Ramp
-  energyLime: '#B6F05A',
-  oliveAccentAA: '#3B6614', // WCAG AA on light Sand Ivory / White surfaces
-
-  // Semantic Alert (Outage / High Draw / Over Cap)
-  copperEarth: '#C77F52',
-  copperTextLight: '#964E22',
-  copperTextDark: '#E29B6D',
+  // Supporting Colors
+  sage: '#83998A',
+  sageDeep: '#4F6958',
+  copperEarth: '#B77F66',
+  copperTextLight: '#8E5339',
+  copperTextDark: '#D8A086',
+  mineralGrey: '#A5AAA0',
 
   // Typography Neutrals
-  inkLight: '#0B0F0D',
-  inkMutedLight: '#525955',
-  inkDark: '#F4F1E8',
-  inkMutedDark: '#9DA6A0'
+  inkLight: '#17231F',
+  inkMutedLight: '#5C6862',
+  inkDark: '#F5F4EE',
+  inkMutedDark: '#9EA69D'
 });
 
 export const SEE_THEMES = Object.freeze({
-  light: {
-    bg: SEE_COLORS.sandIvory,
-    surface: SEE_COLORS.warmSurface,
-    surfaceMuted: '#ECE8DC',
-    border: SEE_COLORS.warmBorder,
-    ink: SEE_COLORS.inkLight,
-    inkMuted: SEE_COLORS.inkMutedLight,
-    accent: SEE_COLORS.oliveAccentAA,
-    accentBright: SEE_COLORS.energyLime,
-    warn: SEE_COLORS.copperEarth,
-    warnText: SEE_COLORS.copperTextLight
-  },
   dark: {
-    bg: SEE_COLORS.deepOnyx,
-    surface: SEE_COLORS.obsidianSurface,
-    surfaceMuted: '#1E2420',
-    border: SEE_COLORS.graphiteStone,
-    ink: SEE_COLORS.inkDark,
-    inkMuted: SEE_COLORS.inkMutedDark,
+    background: SEE_COLORS.deepOnyx,
+    card: SEE_COLORS.elevatedOnyx,
+    secondary: SEE_COLORS.graphiteStone,
+    border: 'rgba(234, 232, 220, 0.09)',
+    foreground: SEE_COLORS.inkDark,
+    mutedForeground: SEE_COLORS.inkMutedDark,
+    primary: SEE_COLORS.energyLime,
+    primaryForeground: SEE_COLORS.deepOnyx,
     accent: SEE_COLORS.energyLime,
-    accentBright: SEE_COLORS.energyLime,
+    sage: SEE_COLORS.sage,
     warn: SEE_COLORS.copperEarth,
     warnText: SEE_COLORS.copperTextDark
+  },
+  light: {
+    background: SEE_COLORS.sandIvory,
+    card: SEE_COLORS.warmStoneWhite,
+    secondary: '#E1DFD2',
+    border: 'rgba(23, 35, 31, 0.08)',
+    foreground: SEE_COLORS.inkLight,
+    mutedForeground: SEE_COLORS.inkMutedLight,
+    primary: SEE_COLORS.deepOnyx,
+    primaryForeground: SEE_COLORS.warmStoneWhite,
+    accent: SEE_COLORS.sageDeep,
+    accentBright: SEE_COLORS.energyLime,
+    sage: SEE_COLORS.sage,
+    warn: SEE_COLORS.copperEarth,
+    warnText: SEE_COLORS.copperTextLight
   }
 });

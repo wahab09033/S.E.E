@@ -24,7 +24,7 @@ export default function App() {
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
 
-  const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
+  const [themeMode, setThemeMode] = useState<'light' | 'dark'>('dark');
   const [route, setRoute] = useState<TabRoute>('home');
   const [snapshot, setSnapshot] = useState<any>(null);
   const [error, setError] = useState<string>('');

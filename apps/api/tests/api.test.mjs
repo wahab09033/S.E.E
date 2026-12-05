@@ -52,6 +52,7 @@ test('Serves exact S.E.E. web app assets and shared @see/core + @see/tokens stat
     const html = await htmlRes.text();
     assert.match(html, /\/src\/styles\/see-design\.css/);
     assert.match(html, /\/src\/styles\/prod-webapp\.css/);
+    assert.match(html, /\/src\/styles\/see-flagship-10\.css/);
     assert.match(html, /\/src\/app-logic\.js/);
     assert.match(html, /\/src\/api-bridge\.js/);
     assert.match(html, /\/packages\/tokens\/src\/tokens\.css/);

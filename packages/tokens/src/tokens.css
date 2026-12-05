@@ -1,57 +1,67 @@
 /* ==============================================================
-   @see/tokens — Semantic shadcn + S.E.E. Design Tokens (Light & Dark)
-   Strict zero-gradient flat architectural surfaces, WCAG AA contrast.
+   @see/tokens — Official S.E.E. Brand Design Tokens (Dark & Light)
+   Deep Onyx #17231F · Energy Lime #C6D568 · Sand Ivory #EAE8DC
+   Graphite Stone #303936 · Sage #83998A · Copper Earth #B77F66 · Mineral Grey #A5AAA0
    ============================================================== */
 :root,
-[data-theme="light"] {
-  --background: #F4F1E8;
-  --foreground: #0B0F0D;
-  --card: #FFFFFF;
-  --card-foreground: #0B0F0D;
-  --popover: #FFFFFF;
-  --popover-foreground: #0B0F0D;
-  --primary: #0B0F0D;
-  --primary-foreground: #B6F05A;
-  --secondary: #ECE8DC;
-  --secondary-foreground: #0B0F0D;
-  --muted: #ECE8DC;
-  --muted-foreground: #525955;
-  --accent: #3B6614;
-  --accent-foreground: #FFFFFF;
-  --destructive: #964E22;
-  --border: #DCD7CA;
-  --input: #DCD7CA;
-  --ring: #3B6614;
-  --radius: 16px;
+[data-theme="dark"] {
+  --background: #17231F;
+  --foreground: #F5F4EE;
+  --card: #202C28;
+  --card-foreground: #F5F4EE;
+  --popover: #202C28;
+  --popover-foreground: #F5F4EE;
+  --primary: #C6D568;
+  --primary-foreground: #17231F;
+  --secondary: #303936;
+  --secondary-foreground: #F5F4EE;
+  --muted: #283530;
+  --muted-foreground: #A5AAA0;
+  --accent: #C6D568;
+  --accent-foreground: #17231F;
+  --destructive: #B77F66;
+  --border: rgba(234, 232, 220, 0.09);
+  --input: rgba(234, 232, 220, 0.14);
+  --ring: #C6D568;
+  --radius: 24px;
 
-  --see-lime: #B6F05A;
-  --see-olive: #3B6614;
-  --see-copper: #C77F52;
-  --see-copper-text: #964E22;
+  --see-onyx: #17231F;
+  --see-graphite: #303936;
+  --see-lime: #C6D568;
+  --see-ivory: #EAE8DC;
+  --see-stone-white: #F8F7F2;
+  --see-sage: #83998A;
+  --see-copper: #B77F66;
+  --see-mineral: #A5AAA0;
 }
 
-[data-theme="dark"] {
-  --background: #0B0F0D;
-  --foreground: #F4F1E8;
-  --card: #151A17;
-  --card-foreground: #F4F1E8;
-  --popover: #151A17;
-  --popover-foreground: #F4F1E8;
-  --primary: #B6F05A;
-  --primary-foreground: #0B0F0D;
-  --secondary: #1E2420;
-  --secondary-foreground: #F4F1E8;
-  --muted: #1E2420;
-  --muted-foreground: #9DA6A0;
-  --accent: #B6F05A;
-  --accent-foreground: #0B0F0D;
-  --destructive: #E29B6D;
-  --border: #2E3230;
-  --input: #2E3230;
-  --ring: #B6F05A;
+[data-theme="light"] {
+  --background: #EAE8DC;
+  --foreground: #17231F;
+  --card: #F8F7F2;
+  --card-foreground: #17231F;
+  --popover: #F8F7F2;
+  --popover-foreground: #17231F;
+  --primary: #17231F;
+  --primary-foreground: #F8F7F2;
+  --secondary: #E1DFD2;
+  --secondary-foreground: #17231F;
+  --muted: #E1DFD2;
+  --muted-foreground: #5C6862;
+  --accent: #4F6958;
+  --accent-foreground: #F8F7F2;
+  --destructive: #B77F66;
+  --border: rgba(23, 35, 31, 0.08);
+  --input: rgba(23, 35, 31, 0.14);
+  --ring: #17231F;
+  --radius: 24px;
 
-  --see-lime: #B6F05A;
-  --see-olive: #B6F05A;
-  --see-copper: #C77F52;
-  --see-copper-text: #E29B6D;
+  --see-onyx: #17231F;
+  --see-graphite: #303936;
+  --see-lime: #C6D568;
+  --see-ivory: #EAE8DC;
+  --see-stone-white: #F8F7F2;
+  --see-sage: #83998A;
+  --see-copper: #B77F66;
+  --see-mineral: #A5AAA0;
 }
