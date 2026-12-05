@@ -37,9 +37,10 @@ export function handleStaticRoute(req, res, pathname, method, { webDir, packages
   if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
     const ext = path.extname(resolved).toLowerCase();
     applySecurityHeaders(res, ext === '.html');
+    const noCacheExts = new Set(['.html', '.css', '.js', '.mjs']);
     res.writeHead(200, {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600'
+      'Cache-Control': noCacheExts.has(ext) ? 'no-cache, must-revalidate' : 'public, max-age=3600'
     });
     if (method === 'HEAD') {
       res.end();

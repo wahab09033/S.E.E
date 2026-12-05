@@ -82,9 +82,9 @@ body[data-theme="light"] {
 }
 
 /* ==========================================================================
-   FULL-SCREEN DESKTOP & TABLET ADAPTIVE LAYOUTS (>= 820px)
+   FULL-SCREEN DESKTOP & TABLET ADAPTIVE LAYOUTS (>= 720px)
    ========================================================================== */
-@media (min-width: 820px) {
+@media (min-width: 720px) {
   /* 1. Splash: Full-screen 2-column architectural split */
   #screen-splash {
     display: none;

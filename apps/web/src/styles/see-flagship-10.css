@@ -713,7 +713,7 @@ body[data-theme="light"] {
 }
 
 /* Desktop & Tablet: center the Floating Frosted Liquid Glass Dock cleanly */
-@media (min-width: 820px) {
+@media (min-width: 720px) {
   .dock-nav-bar {
     left: 50% !important;
     right: auto !important;
