@@ -3246,15 +3246,30 @@
         return `
           <div class="appliance-motion-overlay">
             <div class="ac-live-led"><span class="ac-led-temp">${tempLabel}</span></div>
-            <div class="ac-breeze-wrap" style="-webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.75) 55%, rgba(0,0,0,0) 100%); mask-image: linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.75) 55%, rgba(0,0,0,0) 100%);${state ? '' : ' opacity:0;'}">
-              <svg class="ac-airflow-svg" viewBox="0 0 280 78" preserveAspectRatio="none">
-                <path class="ac-wave-path secondary" d="M 24 2 C 22 24, 14 44, 6 74" stroke="#9fc9a3" stroke-width="2"/>
-                <path class="ac-wave-path" d="M 60 2 C 58 26, 48 48, 38 74" stroke="#cbe28c" stroke-width="2.2"/>
-                <path class="ac-wave-path secondary" d="M 100 2 C 98 28, 92 50, 86 74" stroke="#a6cfa9" stroke-width="2"/>
-                <path class="ac-wave-path" d="M 140 2 C 142 28, 138 50, 140 74" stroke="#d3ea96" stroke-width="2.2"/>
-                <path class="ac-wave-path secondary" d="M 180 2 C 182 28, 188 50, 194 74" stroke="#a6cfa9" stroke-width="2"/>
-                <path class="ac-wave-path" d="M 220 2 C 222 26, 232 48, 242 74" stroke="#cbe28c" stroke-width="2.2"/>
-                <path class="ac-wave-path secondary" d="M 256 2 C 258 24, 266 44, 274 74" stroke="#9fc9a3" stroke-width="2"/>
+            <div class="ac-breeze-wrap" style="${state ? '' : 'opacity:0;'}">
+              <div class="ac-mist-cloud c1" aria-hidden="true"></div>
+              <div class="ac-mist-cloud c2" aria-hidden="true"></div>
+              <svg class="ac-airflow-svg" viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true">
+                <g class="ac-stream-sway">
+                  <!-- Continuous Soft Sinuous Air-Flow Guide Tracks -->
+                  <path class="ac-ribbon-track secondary" d="M 94 2 C 58 34, 108 74, 58 116 C 32 138, 42 158, 18 178"/>
+                  <path class="ac-ribbon-track primary"   d="M 134 2 C 102 36, 152 78, 108 120 C 86 142, 102 160, 82 178"/>
+                  <path class="ac-ribbon-track primary"   d="M 180 2 C 150 38, 210 82, 174 122 C 156 144, 194 162, 180 178"/>
+                  <path class="ac-ribbon-track primary"   d="M 226 2 C 258 36, 208 78, 252 120 C 274 142, 258 160, 278 178"/>
+                  <path class="ac-ribbon-track secondary" d="M 266 2 C 302 34, 252 74, 302 116 C 328 138, 318 158, 342 178"/>
+                  <!-- Flowing High-Contrast Silk Wind Ribbons -->
+                  <path class="ac-ribbon-flow secondary r1" d="M 94 2 C 58 34, 108 74, 58 116 C 32 138, 42 158, 18 178"/>
+                  <path class="ac-ribbon-flow primary   r2" d="M 134 2 C 102 36, 152 78, 108 120 C 86 142, 102 160, 82 178"/>
+                  <path class="ac-ribbon-flow accent    r3" d="M 180 2 C 150 38, 210 82, 174 122 C 156 144, 194 162, 180 178"/>
+                  <path class="ac-ribbon-flow primary   r4" d="M 226 2 C 258 36, 208 78, 252 120 C 274 142, 258 160, 278 178"/>
+                  <path class="ac-ribbon-flow secondary r5" d="M 266 2 C 302 34, 252 74, 302 116 C 328 138, 318 158, 342 178"/>
+                </g>
+                <!-- Subtle Drifting Cool-Air Motes -->
+                <circle class="ac-cool-mote m1" cx="108" cy="18" r="2.2"/>
+                <circle class="ac-cool-mote m2" cx="148" cy="24" r="2.6"/>
+                <circle class="ac-cool-mote m3" cx="182" cy="14" r="2.8"/>
+                <circle class="ac-cool-mote m4" cx="218" cy="26" r="2.4"/>
+                <circle class="ac-cool-mote m5" cx="254" cy="18" r="2.1"/>
               </svg>
             </div>
           </div>
@@ -3840,8 +3855,8 @@
 
         if (dev.cat === 'climate') {
           const pct = Math.max(0, Math.min(1, (val - 16) / 14));
-          const speed = (0.78 + pct * 1.65).toFixed(2);
-          const alpha = (0.94 - pct * 0.54).toFixed(2);
+          const speed = (0.92 + pct * 1.48).toFixed(2);
+          const alpha = (1.0 - pct * 0.28).toFixed(2); // 1.00 at 16°C -> 0.72 at 30°C (silky & crisp on Light & Dark)
           const flowM3h = Math.round(950 - pct * 630);
           const rpm = Math.round(4800 - pct * 3600);
 
