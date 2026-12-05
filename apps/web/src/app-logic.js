@@ -2123,18 +2123,8 @@
 
       
     function toggleFullscreenPhone(forceState) {
-      const isFull = typeof forceState === 'boolean' ? forceState : !document.body.classList.contains('fullscreen-native-app');
-      if (isFull) {
-        document.body.classList.add('fullscreen-native-app');
-        document.getElementById('btnModeFullscreen')?.classList.add('active');
-        document.getElementById('btnModePhone')?.classList.remove('active');
-        document.getElementById('btnModeBoard')?.classList.remove('active');
-        switchViewMode('phone');
-      } else {
-        document.body.classList.remove('fullscreen-native-app');
-        document.getElementById('btnModeFullscreen')?.classList.remove('active');
-        document.getElementById('btnModePhone')?.classList.add('active');
-      }
+      // Production web app is permanently full-screen edge-to-edge; never shrink into prototype phone frame.
+      document.body.classList.remove('fullscreen-native-app');
     }
 
     function exitFullscreenApp() {
@@ -2195,9 +2185,12 @@
           sineCtx.clearRect(0, 0, w, h);
           const cy = h / 2;
 
+          const isDarkTheme = document.body.getAttribute('data-theme') === 'dark'
+            || document.querySelector('.phone-screen-viewport')?.getAttribute('data-theme') === 'dark';
+
           // Subtle oscilloscope grid baselines (±230V peaks and 0V zero-crossing)
           sineCtx.save();
-          sineCtx.strokeStyle = 'rgba(198, 213, 104, 0.12)';
+          sineCtx.strokeStyle = isDarkTheme ? 'rgba(198, 213, 104, 0.14)' : 'rgba(23, 35, 31, 0.10)';
           sineCtx.lineWidth = 1;
           sineCtx.setLineDash([4, 4]);
           [cy, cy - h * 0.28, cy + h * 0.28].forEach(gy => {
@@ -2220,7 +2213,7 @@
             if (x === 0) sineCtx.moveTo(x, y);
             else sineCtx.lineTo(x, y);
           }
-          sineCtx.strokeStyle = '#4F6958';
+          sineCtx.strokeStyle = isDarkTheme ? '#4F6958' : '#83998A';
           sineCtx.lineWidth = 1.6;
           sineCtx.stroke();
 
@@ -2233,7 +2226,9 @@
             if (x === 0) sineCtx.moveTo(x, y);
             else sineCtx.lineTo(x, y);
           }
-          sineCtx.strokeStyle = isBlackout ? '#B77F66' : (isSurge ? '#dff0a2' : '#C6D568');
+          sineCtx.strokeStyle = isBlackout
+            ? '#B77F66'
+            : (isDarkTheme ? (isSurge ? '#dff0a2' : '#C6D568') : '#4F6958');
           sineCtx.lineWidth = 2.4;
           sineCtx.stroke();
 
@@ -2462,7 +2457,9 @@
         } else {
           sineVal.innerText = (isSurge && hasSolar) ? '50.06 Hz · 232.0 V · 0.98 PF' : '50.04 Hz · 231.2 V · 0.96 PF';
         }
-        sineVal.style.color = isBlackout ? '#E29B6D' : '#EAE8DC';
+        const isDarkTheme = document.body.getAttribute('data-theme') === 'dark'
+          || document.querySelector('.phone-screen-viewport')?.getAttribute('data-theme') === 'dark';
+        sineVal.style.color = isBlackout ? '#B77F66' : (isDarkTheme ? '#EAE8DC' : '#17231F');
       }
 
       // Compute exact Live Power Mix percentages summing to 100%
@@ -2572,13 +2569,9 @@
         } catch (e) {}
       } else {
         phoneViewport?.classList.remove('splash-mode');
-        if (screenId === 'flow' || screenId === 'climate') {
-          statusBar?.classList.add('dark-mode');
-          phoneViewport?.classList.add('dark-telemetry-mode');
-        } else {
-          statusBar?.classList.remove('dark-mode');
-          phoneViewport?.classList.remove('dark-telemetry-mode');
-        }
+        phoneViewport?.classList.remove('dark-telemetry-mode');
+        const isDark = currentAppTheme === 'dark';
+        statusBar?.classList.toggle('dark-mode', isDark);
       }
 
       if (screenId === 'flow') {

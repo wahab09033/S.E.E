@@ -686,15 +686,345 @@ body[data-theme="light"] {
   color: #F5F4EE !important;
 }
 
-/* 3D Flow & Climate Retoned to #17231F Deep Onyx + #C6D568 Energy Lime */
+/* 3D Flow, Climate & Focus Studio — Full Light (#EAE8DC) & Dark (#17231F) Theme Parity */
 #screen-flow, #screen-climate {
-  background: #17231F !important;
+  background: transparent !important;
+  color: #17231F !important;
   padding-bottom: 108px !important;
 }
+[data-theme="dark"] #screen-flow,
+[data-theme="dark"] #screen-climate {
+  background: #17231F !important;
+  color: #F5F4EE !important;
+}
+
+/* Energy Flow Light Mode Surfaces */
+#screen-flow .screen-title-text,
+#screen-climate .screen-title-text {
+  color: #17231F !important;
+}
+#screen-flow .back-btn-pill,
+#screen-climate .back-btn-pill,
+#screen-flow .flow-sim-pill {
+  background: #F8F7F2 !important;
+  color: #17231F !important;
+  border: 1px solid rgba(23, 35, 31, 0.12) !important;
+}
+#screen-flow .flow-sim-pill.active-surge {
+  background: #C6D568 !important;
+  color: #17231F !important;
+  border-color: #4F6958 !important;
+}
+#screen-flow .flow-sim-pill.active-outage {
+  background: rgba(183, 127, 102, 0.16) !important;
+  color: #7E4831 !important;
+  border-color: #B77F66 !important;
+}
+#screen-flow .sine-telemetry-box,
+#screen-flow .flow-node-card,
+#screen-flow .flow-arbitrage-card,
 .flow-metric-card, .sine-wave-card, .flow-mix-card {
-  background: #202C28 !important;
-  border: 1px solid rgba(234, 232, 220, 0.08) !important;
+  background: #F8F7F2 !important;
+  border: 1px solid rgba(23, 35, 31, 0.08) !important;
   border-radius: 22px !important;
+  color: #17231F !important;
+  box-shadow: 0 2px 10px rgba(23, 35, 31, 0.04);
+}
+#screen-flow #canvasSineEngine {
+  background: #EAE8DC !important;
+  border: 1px solid rgba(23, 35, 31, 0.08) !important;
+  border-radius: 10px;
+}
+[data-theme="dark"] #screen-flow #canvasSineEngine {
+  background: #17231F !important;
+  border-color: rgba(234, 232, 220, 0.08) !important;
+}
+#screen-flow .sine-header,
+#screen-flow .flow-node-title,
+#screen-flow .flow-arb-title {
+  color: #5C6862 !important;
+}
+#screen-flow .flow-node-val,
+#screen-flow .flow-arb-summary,
+#screen-flow #sineHzVal {
+  color: #17231F !important;
+}
+#screen-flow .flow-node-pill {
+  background: rgba(79, 105, 88, 0.12) !important;
+  color: #4F6958 !important;
+}
+#screen-flow .flow-node-card.node-outage {
+  background: #FAF2EE !important;
+  border-color: #B77F66 !important;
+}
+#screen-flow .flow-node-card.node-outage .flow-node-pill {
+  background: rgba(183, 127, 102, 0.18) !important;
+  color: #7E4831 !important;
+}
+#screen-flow .flow-arb-track {
+  background: rgba(23, 35, 31, 0.1) !important;
+}
+#screen-flow .flow-arb-solar {
+  background: #4F6958 !important;
+}
+#screen-flow .flow-arb-grid {
+  background: #C6D568 !important;
+}
+
+/* Energy Flow Dark Mode Overrides */
+[data-theme="dark"] #screen-flow .screen-title-text,
+[data-theme="dark"] #screen-climate .screen-title-text {
+  color: #F5F4EE !important;
+}
+[data-theme="dark"] #screen-flow .back-btn-pill,
+[data-theme="dark"] #screen-climate .back-btn-pill,
+[data-theme="dark"] #screen-flow .flow-sim-pill {
+  background: #202C28 !important;
+  color: #EAE8DC !important;
+  border-color: #303936 !important;
+}
+[data-theme="dark"] #screen-flow .sine-telemetry-box,
+[data-theme="dark"] #screen-flow .flow-node-card,
+[data-theme="dark"] #screen-flow .flow-arbitrage-card,
+[data-theme="dark"] .flow-metric-card,
+[data-theme="dark"] .sine-wave-card,
+[data-theme="dark"] .flow-mix-card {
+  background: #202C28 !important;
+  border-color: rgba(234, 232, 220, 0.08) !important;
+  color: #F5F4EE !important;
+  box-shadow: none;
+}
+[data-theme="dark"] #screen-flow .sine-header,
+[data-theme="dark"] #screen-flow .flow-node-title,
+[data-theme="dark"] #screen-flow .flow-arb-title {
+  color: #A5AAA0 !important;
+}
+[data-theme="dark"] #screen-flow .flow-node-val,
+[data-theme="dark"] #screen-flow .flow-arb-summary,
+[data-theme="dark"] #screen-flow #sineHzVal {
+  color: #EAE8DC !important;
+}
+[data-theme="dark"] #screen-flow .flow-node-pill {
+  background: rgba(198, 213, 104, 0.14) !important;
+  color: #C6D568 !important;
+}
+[data-theme="dark"] #screen-flow .flow-arb-track {
+  background: rgba(234, 232, 220, 0.1) !important;
+}
+[data-theme="dark"] #screen-flow .flow-arb-solar {
+  background: #C6D568 !important;
+}
+[data-theme="dark"] #screen-flow .flow-arb-grid {
+  background: #EAE8DC !important;
+}
+
+/* Climate Light Mode Surfaces */
+#screen-climate .nav-header-row > span {
+  background: #F8F7F2 !important;
+  color: #4F6958 !important;
+  border-color: rgba(23, 35, 31, 0.12) !important;
+}
+#screen-climate .dial-svg-frame svg circle:nth-child(1) {
+  fill: #EAE8DC;
+  stroke: rgba(23, 35, 31, 0.14);
+}
+#screen-climate .dial-svg-frame svg circle:nth-child(2) {
+  stroke: rgba(23, 35, 31, 0.22);
+}
+#screen-climate .dial-svg-frame svg circle:nth-child(3) {
+  fill: #F8F7F2;
+  stroke: rgba(23, 35, 31, 0.08);
+}
+#screen-climate #climateArcRing {
+  stroke: #4F6958;
+}
+#screen-climate .dial-temp-num {
+  color: #17231F !important;
+}
+#screen-climate .dial-mode-text {
+  color: #4F6958 !important;
+}
+#screen-climate .stepper-btn,
+#screen-climate .climate-mode-btn,
+#screen-climate .climate-fan-btn,
+#screen-climate .climate-fan-strip,
+#screen-climate .climate-controls-bottom,
+#screen-climate .climate-cost-bar,
+#screen-climate .climate-metric-card {
+  background: #F8F7F2 !important;
+  color: #17231F !important;
+  border: 1px solid rgba(23, 35, 31, 0.1) !important;
+}
+#screen-climate .climate-fan-strip > span,
+#screen-climate .climate-controls-bottom div[style*="A5AAA0"],
+#screen-climate .climate-cost-sub {
+  color: #5C6862 !important;
+}
+#screen-climate .climate-power-val,
+#screen-climate #climateStateLabel {
+  color: #4F6958 !important;
+}
+#screen-climate .climate-mode-btn.active,
+#screen-climate .climate-fan-btn.active {
+  background: #17231F !important;
+  color: #C6D568 !important;
+  border-color: #17231F !important;
+}
+[data-theme="dark"] #screen-climate .nav-header-row > span {
+  background: #202C28 !important;
+  color: #A5AAA0 !important;
+  border-color: #303936 !important;
+}
+[data-theme="dark"] #screen-climate .dial-svg-frame svg circle:nth-child(1) {
+  fill: #17231F;
+  stroke: #242C27;
+}
+[data-theme="dark"] #screen-climate .dial-svg-frame svg circle:nth-child(2) {
+  stroke: #2E3832;
+}
+[data-theme="dark"] #screen-climate .dial-svg-frame svg circle:nth-child(3) {
+  fill: #202C28;
+  stroke: #242C27;
+}
+[data-theme="dark"] #screen-climate #climateArcRing {
+  stroke: #C6D568;
+}
+[data-theme="dark"] #screen-climate .dial-temp-num {
+  color: #EAE8DC !important;
+}
+[data-theme="dark"] #screen-climate .dial-mode-text,
+[data-theme="dark"] #screen-climate .climate-power-val,
+[data-theme="dark"] #screen-climate #climateStateLabel {
+  color: #C6D568 !important;
+}
+[data-theme="dark"] #screen-climate .climate-fan-strip > span,
+[data-theme="dark"] #screen-climate .climate-controls-bottom div[style*="A5AAA0"],
+[data-theme="dark"] #screen-climate .climate-cost-sub {
+  color: #A5AAA0 !important;
+}
+[data-theme="dark"] #screen-climate .stepper-btn,
+[data-theme="dark"] #screen-climate .climate-mode-btn,
+[data-theme="dark"] #screen-climate .climate-fan-btn,
+[data-theme="dark"] #screen-climate .climate-fan-strip,
+[data-theme="dark"] #screen-climate .climate-controls-bottom,
+[data-theme="dark"] #screen-climate .climate-cost-bar,
+[data-theme="dark"] #screen-climate .climate-metric-card {
+  background: #202C28 !important;
+  color: #EAE8DC !important;
+  border-color: #303936 !important;
+}
+[data-theme="dark"] #screen-climate .climate-mode-btn.active,
+[data-theme="dark"] #screen-climate .climate-fan-btn.active {
+  background: #C6D568 !important;
+  color: #17231F !important;
+  border-color: #C6D568 !important;
+}
+
+/* Never collapse full-screen web app when Focus View opens */
+body.fullscreen-native-app .phone-shell {
+  width: 100vw !important;
+  max-width: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
+/* Focus Studio (#cinema4KOverlay) — Full Light & Dark Theme Parity */
+.cinema-4k-overlay {
+  background: #EAE8DC !important;
+  color: #17231F !important;
+  padding: 24px 20px 28px !important;
+  align-items: center;
+}
+.cinema-4k-overlay > .cinema-top-bar,
+.cinema-4k-overlay > .cinema-stage-box,
+.cinema-4k-overlay > .cinema-control-panel {
+  width: 100%;
+  max-width: 780px;
+}
+.cinema-4k-overlay #cinemaStudioEyebrow,
+.cinema-4k-overlay #cinemaTitle,
+.cinema-4k-overlay #cinemaWattDisplay {
+  color: #17231F !important;
+}
+.cinema-4k-overlay #cinemaSub,
+.cinema-4k-overlay #cinemaSliderMin,
+.cinema-4k-overlay #cinemaSliderMax {
+  color: #5C6862 !important;
+}
+.cinema-4k-overlay #cinemaValueDisplay {
+  color: #4F6958 !important;
+}
+.cinema-4k-overlay .cinema-close-btn {
+  background: #F8F7F2 !important;
+  border: 1px solid rgba(23, 35, 31, 0.14) !important;
+  color: #17231F !important;
+}
+.cinema-4k-overlay .cinema-stage-box {
+  background: #F8F7F2 !important;
+  border: 1px solid rgba(23, 35, 31, 0.1) !important;
+}
+.cinema-4k-overlay .cinema-telemetry-bar {
+  background: rgba(23, 35, 31, 0.05) !important;
+  color: #4F6958 !important;
+  border-top: 1px solid rgba(23, 35, 31, 0.08) !important;
+}
+.cinema-4k-overlay .cinema-control-panel {
+  background: #F8F7F2 !important;
+  border: 1px solid rgba(23, 35, 31, 0.1) !important;
+}
+.cinema-4k-overlay .btn-precision-preset {
+  background: #EAE8DC !important;
+  border: 1px solid rgba(23, 35, 31, 0.12) !important;
+  color: #17231F !important;
+}
+.cinema-4k-overlay .btn-precision-preset.active {
+  background: #17231F !important;
+  border-color: #17231F !important;
+  color: #C6D568 !important;
+}
+
+/* Focus Studio Dark Mode Overrides */
+[data-theme="dark"] .cinema-4k-overlay {
+  background: #17231F !important;
+  color: #F5F4EE !important;
+}
+[data-theme="dark"] .cinema-4k-overlay #cinemaStudioEyebrow,
+[data-theme="dark"] .cinema-4k-overlay #cinemaTitle,
+[data-theme="dark"] .cinema-4k-overlay #cinemaWattDisplay {
+  color: #F5F4EE !important;
+}
+[data-theme="dark"] .cinema-4k-overlay #cinemaSub,
+[data-theme="dark"] .cinema-4k-overlay #cinemaSliderMin,
+[data-theme="dark"] .cinema-4k-overlay #cinemaSliderMax {
+  color: #A5AAA0 !important;
+}
+[data-theme="dark"] .cinema-4k-overlay #cinemaValueDisplay {
+  color: #C6D568 !important;
+}
+[data-theme="dark"] .cinema-4k-overlay .cinema-close-btn {
+  background: #202C28 !important;
+  border-color: #303936 !important;
+  color: #EAE8DC !important;
+}
+[data-theme="dark"] .cinema-4k-overlay .cinema-stage-box,
+[data-theme="dark"] .cinema-4k-overlay .cinema-control-panel {
+  background: #202C28 !important;
+  border-color: #303936 !important;
+}
+[data-theme="dark"] .cinema-4k-overlay .cinema-telemetry-bar {
+  background: rgba(23, 35, 31, 0.72) !important;
+  color: #C6D568 !important;
+  border-top-color: #303936 !important;
+}
+[data-theme="dark"] .cinema-4k-overlay .btn-precision-preset {
+  background: #17231F !important;
+  border-color: #303936 !important;
+  color: #EAE8DC !important;
+}
+[data-theme="dark"] .cinema-4k-overlay .btn-precision-preset.active {
+  background: #C6D568 !important;
+  border-color: #C6D568 !important;
+  color: #17231F !important;
 }
 
 /* Primary Buttons across Vending & Onboarding */
