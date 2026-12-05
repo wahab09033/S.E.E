@@ -2058,6 +2058,213 @@ body.fullscreen-native-app .phone-shell {
 .cinema-stage-box .cinema-telemetry-bar {
   z-index: 6;
 }
+
+/* ==========================================================================
+   DARK MODE ALPHANUMERIC & READABILITY OVERHAUL (WCAG AAA ON DARK GLASS)
+   ========================================================================== */
+/* 1. Insights & Analytics — Hero, Tabs, KPI Strip, Chart, Breakdown & Badges */
+[data-theme="dark"] #screen-insights .screen-title-text,
+[data-theme="dark"] #screen-insights .kwh-big-stat,
+[data-theme="dark"] #screen-insights .insights-kpi-val,
+[data-theme="dark"] #screen-insights .insights-point-readout,
+[data-theme="dark"] #screen-insights .insights-breakdown-title,
+[data-theme="dark"] #screen-insights .insights-solar-upgrade-title,
+[data-theme="dark"] #screen-insights .appliance-title-name,
+[data-theme="dark"] #screen-insights .appliance-watt-main,
+[data-theme="dark"] #screen-insights .tip-text-bold {
+  color: #F5F4EE !important;
+}
+[data-theme="dark"] #screen-insights .insights-eyebrow,
+[data-theme="dark"] #screen-insights .insights-kpi-lbl,
+[data-theme="dark"] #screen-insights .insights-breakdown-summary,
+[data-theme="dark"] #screen-insights .insights-solar-upgrade-sub,
+[data-theme="dark"] #screen-insights .appliance-sub-meta,
+[data-theme="dark"] #screen-insights .insights-x-labels,
+[data-theme="dark"] #screen-insights .insights-x-labels span,
+[data-theme="dark"] #screen-insights .tip-text-sub {
+  color: #B4BEB7 !important;
+}
+[data-theme="dark"] #screen-insights .insights-x-labels .active,
+[data-theme="dark"] #screen-insights .insights-x-labels span.active {
+  background: #EAE8DC !important;
+  color: #17231F !important;
+}
+[data-theme="dark"] #screen-insights .insights-tabs-bar {
+  background: rgba(32, 44, 40, 0.62) !important;
+  border: 1px solid rgba(234, 232, 220, 0.12) !important;
+}
+[data-theme="dark"] #screen-insights .insights-tab-btn:not(.active) {
+  color: #C4CEC7 !important;
+}
+[data-theme="dark"] #screen-insights .insights-tab-btn.active {
+  background: #C6D568 !important;
+  color: #17231F !important;
+}
+[data-theme="dark"] #screen-insights .insights-point-pill {
+  background: rgba(198, 213, 104, 0.14) !important;
+  border: 1px solid rgba(198, 213, 104, 0.28) !important;
+  color: #C6D568 !important;
+}
+[data-theme="dark"] #screen-insights .insights-kpi-cell + .insights-kpi-cell {
+  border-left-color: rgba(234, 232, 220, 0.12) !important;
+}
+[data-theme="dark"] #screen-insights .insights-filter-chip:not(.active) {
+  color: #DCE2DB !important;
+}
+[data-theme="dark"] #screen-insights .appliance-watt-sub {
+  color: #C6D568 !important;
+}
+[data-theme="dark"] #screen-insights .appliance-icon-badge {
+  background: rgba(234, 232, 220, 0.10) !important;
+  border: 1px solid rgba(234, 232, 220, 0.14) !important;
+  color: #EAE8DC !important;
+}
+[data-theme="dark"] #screen-insights .appliance-icon-badge svg {
+  stroke: #EAE8DC !important;
+  color: #EAE8DC !important;
+}
+[data-theme="dark"] #screen-insights .progress-track {
+  background: rgba(234, 232, 220, 0.12) !important;
+}
+[data-theme="dark"] #screen-insights #chartWaveLine {
+  stroke: #8BB59A !important;
+}
+[data-theme="dark"] #screen-insights #chartWaveArea {
+  fill: rgba(198, 213, 104, 0.12) !important;
+}
+
+/* 2. Rooms & Zones / Devices — Header, Pills, Scenes, Load Share & All Devices List */
+[data-theme="dark"] #screen-devices .rooms-header-row > div:first-child > div:first-child,
+[data-theme="dark"] #screen-devices #masterSwitchLabel,
+[data-theme="dark"] #screen-devices .zone-panel-title,
+[data-theme="dark"] #screen-devices .zone-scene-btn:not(.active) .zone-scene-name,
+[data-theme="dark"] #screen-devices .zone-legend-item,
+[data-theme="dark"] #screen-devices .zone-legend-left,
+[data-theme="dark"] #screen-devices .zone-legend-item > span:last-child,
+[data-theme="dark"] #screen-devices .device-title-text,
+[data-theme="dark"] #screen-devices .device-room-name {
+  color: #F5F4EE !important;
+}
+[data-theme="dark"] #screen-devices #deviceSummarySub,
+[data-theme="dark"] #screen-devices .zone-panel-sub,
+[data-theme="dark"] #screen-devices .zone-scene-btn:not(.active) .zone-scene-desc,
+[data-theme="dark"] #screen-devices .device-meta-sub,
+[data-theme="dark"] #screen-devices .device-motion-status-bar {
+  color: #B4BEB7 !important;
+}
+[data-theme="dark"] #screen-devices .dev-tab-pill:not(.active),
+[data-theme="dark"] #screen-devices .devices-filter-chip:not(.active) {
+  color: #D6DDD7 !important;
+}
+[data-theme="dark"] #screen-devices .devices-filter-chip:not(.active) {
+  background: rgba(234, 232, 220, 0.07) !important;
+  border-color: rgba(234, 232, 220, 0.12) !important;
+}
+[data-theme="dark"] #screen-devices .devices-filter-chip.active {
+  background: #C6D568 !important;
+  border-color: #C6D568 !important;
+  color: #17231F !important;
+}
+[data-theme="dark"] #screen-devices .zone-scene-btn:not(.active) {
+  background: rgba(234, 232, 220, 0.07) !important;
+  border-color: rgba(234, 232, 220, 0.14) !important;
+}
+[data-theme="dark"] #screen-devices .zone-scene-btn.active {
+  background: #121E1A !important;
+  border: 1px solid rgba(198, 213, 104, 0.42) !important;
+}
+[data-theme="dark"] #screen-devices .zone-scene-btn.active .zone-scene-name {
+  color: #C6D568 !important;
+}
+[data-theme="dark"] #screen-devices .zone-scene-btn.active .zone-scene-desc {
+  color: #DCE2DB !important;
+}
+[data-theme="dark"] #screen-devices .zone-share-bar {
+  background: rgba(234, 232, 220, 0.10) !important;
+}
+[data-theme="dark"] #zoneBarCompound,
+[data-theme="dark"] .zone-legend-item[onclick*="Compound"] .zone-legend-dot {
+  background: #8FA899 !important;
+}
+[data-theme="dark"] #screen-devices .device-item-card {
+  background: rgba(34, 46, 42, 0.58) !important;
+  border-color: rgba(234, 232, 220, 0.13) !important;
+  color: #F5F4EE !important;
+}
+[data-theme="dark"] #screen-devices .device-watt-badge {
+  background: rgba(198, 213, 104, 0.14) !important;
+  color: #C6D568 !important;
+  border: 1px solid rgba(198, 213, 104, 0.25) !important;
+}
+[data-theme="dark"] #screen-devices .device-priority-tag {
+  background: rgba(234, 232, 220, 0.09) !important;
+  color: #DCE2DB !important;
+}
+
+/* 3. Global Dark Mode Safety Net for Inline Dark Ink on Secondary Screens & Modals */
+[data-theme="dark"] #screen-vending .screen-title-text,
+[data-theme="dark"] #screen-assistant .screen-title-text,
+[data-theme="dark"] #screen-appliance-4k #fs4KTitle,
+[data-theme="dark"] #screen-vending #vendingDisCoName,
+[data-theme="dark"] #screen-vending [style*="color:#17231F"]:not(button),
+[data-theme="dark"] #screen-devices [style*="color:#17231F"]:not(button),
+[data-theme="dark"] #screen-appliance-4k [style*="color:#17231F"]:not(button),
+[data-theme="dark"] .modal-sheet-content [style*="color:#17231F"]:not(button):not(.active),
+[data-theme="dark"] .vault-modal-card [style*="color:#17231F"]:not(button) {
+  color: #F5F4EE !important;
+}
+[data-theme="dark"] #screen-vending [style*="color:#55625a"],
+[data-theme="dark"] #screen-vending [style*="color:#4b5750"],
+[data-theme="dark"] #screen-devices [style*="color:#55625a"],
+[data-theme="dark"] #screen-appliance-4k [style*="color:#55625a"],
+[data-theme="dark"] #screen-appliance-4k [style*="color:#4B5952"],
+[data-theme="dark"] .modal-sheet-content [style*="color:#526057"]:not(.active),
+[data-theme="dark"] .modal-sheet-content [style*="color:#5C6862"]:not(.active),
+[data-theme="dark"] .modal-sheet-content [style*="color:#55625a"]:not(.active),
+[data-theme="dark"] .modal-sheet-content [style*="color:#4B5952"]:not(.active),
+[data-theme="dark"] .vault-modal-card [style*="color:#55625a"],
+[data-theme="dark"] .vault-modal-card [style*="color:#4b5750"] {
+  color: #B4BEB7 !important;
+}
+[data-theme="dark"] #screen-vending #vendingUnitsReceipt,
+[data-theme="dark"] #screen-vending #vendingArrearsReceipt,
+[data-theme="dark"] .modal-sheet-content [style*="color:#4F6958"]:not(.active),
+[data-theme="dark"] #screen-profile #profileHardwarePill,
+[data-theme="dark"] #screen-profile #profileSlaPill {
+  color: #C6D568 !important;
+}
+[data-theme="dark"] #screen-profile #profileHardwarePill {
+  background: rgba(198, 213, 104, 0.14) !important;
+}
+[data-theme="dark"] #screen-profile .profile-spec-v,
+[data-theme="dark"] #screen-profile .profile-headline-name,
+[data-theme="dark"] #screen-profile .disco-card-title,
+[data-theme="dark"] #screen-profile .disco-meter-amt,
+[data-theme="dark"] #screen-profile .disco-menu-label {
+  color: #F5F4EE !important;
+}
+[data-theme="dark"] #screen-profile .profile-spec-k,
+[data-theme="dark"] #screen-profile .profile-eyebrow-specs,
+[data-theme="dark"] #screen-profile .disco-card-subtitle,
+[data-theme="dark"] #screen-profile .disco-meter-lbl {
+  color: #B4BEB7 !important;
+}
+[data-theme="dark"] #screen-profile .profile-spec-cell + .profile-spec-cell {
+  border-left-color: rgba(234, 232, 220, 0.12) !important;
+}
+[data-theme="dark"] #screen-profile .disco-menu-row-left svg {
+  stroke: #DCE2DB !important;
+  color: #DCE2DB !important;
+}
+[data-theme="dark"] .modal-sheet-content #hwModeExplainBox {
+  background: rgba(234, 232, 220, 0.06) !important;
+  border-color: rgba(234, 232, 220, 0.12) !important;
+  color: #DCE2DB !important;
+}
+[data-theme="dark"] .modal-sheet-content .option-selection-card.active,
+[data-theme="dark"] .modal-sheet-content .option-selection-card.active * {
+  color: #17231F !important;
+}
 @media (min-width: 720px) {
   .see-connect-stage {
     width: 280px;
