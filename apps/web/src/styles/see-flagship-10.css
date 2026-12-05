@@ -711,3 +711,14 @@ body[data-theme="light"] {
 #screen-insights, #screen-devices, #screen-ai, #screen-profile, #screen-vending {
   padding-bottom: 112px !important;
 }
+
+/* Desktop & Tablet: center the Floating Frosted Liquid Glass Dock cleanly */
+@media (min-width: 820px) {
+  .dock-nav-bar {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: 440px !important;
+    bottom: 20px !important;
+  }
+}
