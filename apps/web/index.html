@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#0B0F0D">
+<meta name="theme-color" content="#17231F">
 <meta name="application-name" content="S.E.E.">
 <meta name="apple-mobile-web-app-title" content="S.E.E.">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,10 +19,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship3">
-<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship3">
-<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship3">
-<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship3">
+<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship4">
+<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship4">
+<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship4">
+<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship4">
 </head>
 <body>
 
@@ -498,57 +498,57 @@
 
                   <!-- Grid -> Smart Meter Bus -->
                   <path class="flow-conduit-bg" d="M 102 74 L 138 74"/>
-                  <path id="nsLineGrid" class="flow-conduit-active" stroke="#F4F1E8" d="M 102 74 L 138 74"/>
+                  <path id="nsLineGrid" class="flow-conduit-active" stroke="#EAE8DC" d="M 102 74 L 138 74"/>
 
                   <!-- Smart Meter -> Home Load Bus -->
                   <path class="flow-conduit-bg" d="M 222 74 L 258 74"/>
-                  <path id="nsLineHome" class="flow-conduit-active" stroke="#B6F05A" d="M 222 74 L 258 74"/>
+                  <path id="nsLineHome" class="flow-conduit-active" stroke="#C6D568" d="M 222 74 L 258 74"/>
 
                   <!-- Optional LFP Battery Branch -> Smart Meter / Bus -->
                   <g id="nsBranchBat">
                     <path class="flow-conduit-bg" d="M 180 124 L 180 100"/>
-                    <path id="nsLineBat" class="flow-conduit-active paused" stroke="#C77F52" d="M 180 124 L 180 100"/>
-                    <rect x="110" y="124" width="140" height="44" rx="12" fill="#151A17" stroke="#2E3230" stroke-width="1.2"/>
-                    <circle id="nsDotBat" cx="126" cy="139" r="3.5" fill="#9DA6A0"/>
-                    <text x="135" y="143" fill="#9DA6A0" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">LFP INVERTER</text>
-                    <text id="nsValBat" x="180" y="159" text-anchor="middle" fill="#F4F1E8" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">78% · Standby</text>
+                    <path id="nsLineBat" class="flow-conduit-active paused" stroke="#B77F66" d="M 180 124 L 180 100"/>
+                    <rect x="110" y="124" width="140" height="44" rx="12" fill="#202C28" stroke="#303936" stroke-width="1.2"/>
+                    <circle id="nsDotBat" cx="126" cy="139" r="3.5" fill="#A5AAA0"/>
+                    <text x="135" y="143" fill="#A5AAA0" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">LFP INVERTER</text>
+                    <text id="nsValBat" x="180" y="159" text-anchor="middle" fill="#EAE8DC" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">78% · Standby</text>
                   </g>
 
                   <!-- Optional Generator Branch (when !hasBattery && hasGenerator) -->
                   <g id="nsBranchGen" style="display:none;">
                     <path class="flow-conduit-bg" d="M 180 124 L 180 100"/>
-                    <path id="nsLineGen" class="flow-conduit-active paused" stroke="#C77F52" d="M 180 124 L 180 100"/>
-                    <rect x="110" y="124" width="140" height="44" rx="12" fill="#151A17" stroke="#2E3230" stroke-width="1.2"/>
-                    <circle id="nsDotGen" cx="126" cy="139" r="3.5" fill="#9DA6A0"/>
-                    <text x="135" y="143" fill="#9DA6A0" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">ATS GENERATOR</text>
-                    <text id="nsValGen" x="180" y="159" text-anchor="middle" fill="#F4F1E8" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">85% · Standby</text>
+                    <path id="nsLineGen" class="flow-conduit-active paused" stroke="#B77F66" d="M 180 124 L 180 100"/>
+                    <rect x="110" y="124" width="140" height="44" rx="12" fill="#202C28" stroke="#303936" stroke-width="1.2"/>
+                    <circle id="nsDotGen" cx="126" cy="139" r="3.5" fill="#A5AAA0"/>
+                    <text x="135" y="143" fill="#A5AAA0" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">ATS GENERATOR</text>
+                    <text id="nsValGen" x="180" y="159" text-anchor="middle" fill="#EAE8DC" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">85% · Standby</text>
                   </g>
 
                   <!-- Direct Grid-Only Meter Runway Strip (when !hasBattery && !hasGenerator) -->
                   <g id="nsDirectMeta" style="display:none;">
-                    <rect x="34" y="125" width="292" height="42" rx="12" fill="#151A17" stroke="#2E3230" stroke-width="1"/>
-                    <text id="nsDirectTitle" x="180" y="142" text-anchor="middle" fill="#9DA6A0" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">DIRECT STS METER · NO BACKUP STORAGE</text>
-                    <text id="nsDirectVal" x="180" y="158" text-anchor="middle" fill="#B6F05A" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace">100.2 kWh left · ₦712/hr burn</text>
+                    <rect x="34" y="125" width="292" height="42" rx="12" fill="#202C28" stroke="#303936" stroke-width="1"/>
+                    <text id="nsDirectTitle" x="180" y="142" text-anchor="middle" fill="#A5AAA0" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">DIRECT STS METER · NO BACKUP STORAGE</text>
+                    <text id="nsDirectVal" x="180" y="158" text-anchor="middle" fill="#C6D568" font-size="11.5" font-weight="800" font-family="JetBrains Mono, monospace">100.2 kWh left · ₦712/hr burn</text>
                   </g>
 
                   <!-- Node 1: DisCo Grid Feeder -->
-                  <rect id="nsBoxGrid" x="12" y="44" width="90" height="60" rx="13" fill="#151A17" stroke="#2E3230" stroke-width="1.2"/>
-                  <circle id="nsDotGrid" cx="26" cy="60" r="3.5" fill="#B6F05A"/>
-                  <text x="35" y="63.5" fill="#9DA6A0" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">GRID</text>
-                  <text id="nsValGrid" x="57" y="84" text-anchor="middle" fill="#F4F1E8" font-size="14" font-weight="800" font-family="Manrope, sans-serif">3.4 kW</text>
-                  <text id="nsSubGrid" x="57" y="97" text-anchor="middle" fill="#9DA6A0" font-size="10" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">Band A</text>
+                  <rect id="nsBoxGrid" x="12" y="44" width="90" height="60" rx="13" fill="#202C28" stroke="#303936" stroke-width="1.2"/>
+                  <circle id="nsDotGrid" cx="26" cy="60" r="3.5" fill="#C6D568"/>
+                  <text x="35" y="63.5" fill="#A5AAA0" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">GRID</text>
+                  <text id="nsValGrid" x="57" y="84" text-anchor="middle" fill="#EAE8DC" font-size="14" font-weight="800" font-family="Manrope, sans-serif">3.4 kW</text>
+                  <text id="nsSubGrid" x="57" y="97" text-anchor="middle" fill="#A5AAA0" font-size="10" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">Band A</text>
 
                   <!-- Node 2: Smart STS Meter Hub -->
-                  <rect x="138" y="48" width="84" height="52" rx="13" fill="#1B221D" stroke="#B6F05A" stroke-width="1.5"/>
-                  <text x="180" y="69" text-anchor="middle" fill="#B6F05A" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">STS METER</text>
-                  <text id="nsValMeter" x="180" y="88" text-anchor="middle" fill="#F4F1E8" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">231.2V</text>
+                  <rect x="138" y="48" width="84" height="52" rx="13" fill="#1B221D" stroke="#C6D568" stroke-width="1.5"/>
+                  <text x="180" y="69" text-anchor="middle" fill="#C6D568" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">STS METER</text>
+                  <text id="nsValMeter" x="180" y="88" text-anchor="middle" fill="#EAE8DC" font-size="12" font-weight="800" font-family="JetBrains Mono, monospace">231.2V</text>
 
                   <!-- Node 3: Home Load -->
-                  <rect id="nsBoxHome" x="258" y="44" width="90" height="60" rx="13" fill="#151A17" stroke="#2E3230" stroke-width="1.2"/>
-                  <circle cx="272" cy="60" r="3.5" fill="#B6F05A"/>
-                  <text x="281" y="63.5" fill="#9DA6A0" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">HOME</text>
-                  <text id="nsValHome" x="303" y="84" text-anchor="middle" fill="#F4F1E8" font-size="14" font-weight="800" font-family="Manrope, sans-serif">3.4 kW</text>
-                  <text id="nsSubHome" x="303" y="97" text-anchor="middle" fill="#9DA6A0" font-size="10" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">9 active</text>
+                  <rect id="nsBoxHome" x="258" y="44" width="90" height="60" rx="13" fill="#202C28" stroke="#303936" stroke-width="1.2"/>
+                  <circle cx="272" cy="60" r="3.5" fill="#C6D568"/>
+                  <text x="281" y="63.5" fill="#A5AAA0" font-size="10" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">HOME</text>
+                  <text id="nsValHome" x="303" y="84" text-anchor="middle" fill="#EAE8DC" font-size="14" font-weight="800" font-family="Manrope, sans-serif">3.4 kW</text>
+                  <text id="nsSubHome" x="303" y="97" text-anchor="middle" fill="#A5AAA0" font-size="10" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">9 active</text>
                 </svg>
 
                 <div class="flow-badge-chip" id="flowLiveStatusChip">
@@ -561,7 +561,7 @@
               <div class="sine-telemetry-box">
                 <div class="sine-header">
                   <span>AC GRID QUALITY</span>
-                  <span id="sineHzVal" style="color:#F4F1E8; font-family:'JetBrains Mono', monospace; font-size:12px;">50.04 Hz · 231.2 V · 0.96 PF</span>
+                  <span id="sineHzVal" style="color:#EAE8DC; font-family:'JetBrains Mono', monospace; font-size:12px;">50.04 Hz · 231.2 V · 0.96 PF</span>
                 </div>
                 <canvas id="canvasSineEngine" width="320" height="44"></canvas>
               </div>
@@ -661,7 +661,7 @@
               <svg id="insightsChartSvg" class="chart-svg-elem" viewBox="0 0 320 112" aria-label="Household energy consumption trend">
                 <g id="insightsChartGrid"></g>
                 <path id="chartWaveArea" d="M 10 85 L 310 85 L 310 100 L 10 100 Z" fill="rgba(59, 102, 20, 0.12)"/>
-                <path id="chartWaveLine" d="M 10 85 L 310 85" fill="none" stroke="#3B6614" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <path id="chartWaveLine" d="M 10 85 L 310 85" fill="none" stroke="#4F6958" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                 <g id="insightsChartPoints"></g>
               </svg>
               <div class="insights-x-labels" id="insightsChartLabels"></div>
@@ -709,11 +709,11 @@
           <div class="app-screen" id="screen-devices">
             <div class="rooms-header-row">
               <div>
-                <div style="font-size:18px; font-weight:800; color:#0B0F0D;">Rooms &amp; Zones</div>
+                <div style="font-size:18px; font-weight:800; color:#17231F;">Rooms &amp; Zones</div>
                 <div style="font-size:12px; color:#55625a; font-weight:600;" id="deviceSummarySub">9 Active Appliances · 3.4 kW Active</div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
-                <span style="font-size:12px; font-weight:800; color:#0B0F0D;" id="masterSwitchLabel">All Circuits</span>
+                <span style="font-size:12px; font-weight:800; color:#17231F;" id="masterSwitchLabel">All Circuits</span>
                 <div class="switch-toggle" id="masterSwitch" onclick="toggleMasterSwitch(this)" title="Toggle all home circuits">
                   <div class="switch-thumb"></div>
                 </div>
@@ -821,18 +821,18 @@
                   <div class="zone-panel-sub" id="zoneTotalShareLabel">3,425W Total</div>
                 </div>
                 <div class="zone-share-bar">
-                  <div class="zone-share-seg" id="zoneBarKitchen" style="width:57%; background:#C77F52;"></div>
-                  <div class="zone-share-seg" id="zoneBarLiving" style="width:32%; background:#3B6614;"></div>
+                  <div class="zone-share-seg" id="zoneBarKitchen" style="width:57%; background:#B77F66;"></div>
+                  <div class="zone-share-seg" id="zoneBarLiving" style="width:32%; background:#4F6958;"></div>
                   <div class="zone-share-seg" id="zoneBarBedroom" style="width:8%; background:#89a54d;"></div>
-                  <div class="zone-share-seg" id="zoneBarCompound" style="width:3%; background:#0B0F0D;"></div>
+                  <div class="zone-share-seg" id="zoneBarCompound" style="width:3%; background:#17231F;"></div>
                 </div>
                 <div class="zone-share-legend">
                   <div class="zone-legend-item" onclick="openRoomDetailModal('Kitchen')">
-                    <span class="zone-legend-left"><span class="zone-legend-dot" style="background:#C77F52;"></span><span>Kitchen</span></span>
+                    <span class="zone-legend-left"><span class="zone-legend-dot" style="background:#B77F66;"></span><span>Kitchen</span></span>
                     <span id="zoneShareKitchen">57% (1,960W)</span>
                   </div>
                   <div class="zone-legend-item" onclick="openRoomDetailModal('Living Room')">
-                    <span class="zone-legend-left"><span class="zone-legend-dot" style="background:#3B6614;"></span><span>Living Room</span></span>
+                    <span class="zone-legend-left"><span class="zone-legend-dot" style="background:#4F6958;"></span><span>Living Room</span></span>
                     <span id="zoneShareLiving">32% (1,105W)</span>
                   </div>
                   <div class="zone-legend-item" onclick="openRoomDetailModal('Master Bedroom')">
@@ -840,7 +840,7 @@
                     <span id="zoneShareBedroom">8% (280W)</span>
                   </div>
                   <div class="zone-legend-item" onclick="openRoomDetailModal('Compound')">
-                    <span class="zone-legend-left"><span class="zone-legend-dot" style="background:#0B0F0D;"></span><span>Compound</span></span>
+                    <span class="zone-legend-left"><span class="zone-legend-dot" style="background:#17231F;"></span><span>Compound</span></span>
                     <span id="zoneShareCompound">3% (80W)</span>
                   </div>
                 </div>
@@ -892,12 +892,12 @@
 
               <div class="form-group-block">
                 <label class="form-label-title">Appliance Category</label>
-                <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px; padding:10px; background:#f0ede4; border-radius:14px;">
+                <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px; padding:10px; background:#EAE8DC; border-radius:14px;">
                   <div class="appliance-visual-container" style="width:54px; height:54px;">
                     <img id="modalDevPreviewImg" class="appliance-product-photo" src="/assets/media/media-b671285b9a5e.png" alt="Preview">
                   </div>
                   <div>
-                    <div style="font-size:12px; font-weight:800; color:#0B0F0D;">Appliance Visual Style</div>
+                    <div style="font-size:12px; font-weight:800; color:#17231F;">Appliance Visual Style</div>
                     <div style="font-size:10.5px; color:#6e7a72;">Select category below to assign in-app photographic avatar & kinetic motion</div>
                   </div>
                 </div>
@@ -935,8 +935,8 @@
               </div>
 
               <div style="display:flex; gap:10px; margin-top:20px;">
-                <button class="btn-get-started" style="background:#e8e3d6; color:#0B0F0D; width:35%;" onclick="closeAddDeviceModal()">Cancel</button>
-                <button class="btn-get-started" style="background:#3B6614; color:#ffffff; width:65%;" onclick="submitNewDevice()">Connect Appliance →</button>
+                <button class="btn-get-started" style="background:#e8e3d6; color:#17231F; width:35%;" onclick="closeAddDeviceModal()">Cancel</button>
+                <button class="btn-get-started" style="background:#4F6958; color:#ffffff; width:65%;" onclick="submitNewDevice()">Connect Appliance →</button>
               </div>
             </div>
           </div>
@@ -983,8 +983,8 @@
               </div>
 
               <div style="display:flex; gap:10px; margin-top:18px;">
-                <button class="btn-get-started" style="background:#e8e3d6; color:#0B0F0D; width:35%;" onclick="closePrecisionTuningModal()">Close</button>
-                <button class="btn-get-started" style="background:#3B6614; color:#ffffff; width:65%;" onclick="applyPrecisionSettings()">Apply & Optimize →</button>
+                <button class="btn-get-started" style="background:#e8e3d6; color:#17231F; width:35%;" onclick="closePrecisionTuningModal()">Close</button>
+                <button class="btn-get-started" style="background:#4F6958; color:#ffffff; width:65%;" onclick="applyPrecisionSettings()">Apply & Optimize →</button>
               </div>
             </div>
           </div>
@@ -1008,7 +1008,7 @@
               </div>
 
               <div style="display:flex; gap:10px;">
-                <button class="btn-get-started" style="background:#0B0F0D; color:#ffffff; width:100%;" onclick="closeRoomDetailModal(); openAddDeviceModal(currentActiveDetailRoom)">+ Add Appliance to this Room</button>
+                <button class="btn-get-started" style="background:#17231F; color:#ffffff; width:100%;" onclick="closeRoomDetailModal(); openAddDeviceModal(currentActiveDetailRoom)">+ Add Appliance to this Room</button>
               </div>
             </div>
           </div>
@@ -1026,19 +1026,19 @@
                 <button class="modal-close-btn" onclick="closeSourceInspectorModal()" aria-label="Close">×</button>
               </div>
 
-              <div style="padding:14px; background:#0B0F0D; color:#ffffff; border-radius:16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
+              <div style="padding:14px; background:#17231F; color:#ffffff; border-radius:16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
                 <div>
                   <div style="font-size:12px; color:#b6c6bc; font-weight:700;" id="sourceInspectMetricLbl">Current Output / Reserve</div>
-                  <div style="font-size:24px; font-weight:800; color:#B6F05A; margin-top:2px;" id="sourceInspectMetricVal">78% (7.8 kWh)</div>
+                  <div style="font-size:24px; font-weight:800; color:#C6D568; margin-top:2px;" id="sourceInspectMetricVal">78% (7.8 kWh)</div>
                 </div>
-                <span style="font-size:12px; font-weight:800; padding:4px 10px; border-radius:100px; background:rgba(182,240,90,0.16); color:#B6F05A;" id="sourceInspectBadge">STANDBY</span>
+                <span style="font-size:12px; font-weight:800; padding:4px 10px; border-radius:100px; background:rgba(198, 213, 104,0.16); color:#C6D568;" id="sourceInspectBadge">STANDBY</span>
               </div>
 
               <div id="sourceInspectRows" style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;"></div>
 
               <div style="display:flex; gap:8px;">
-                <button type="button" id="sourceInspectPrimaryBtn" onclick="runSourceInspectorPrimaryAction()" style="flex:1; padding:11px 12px; border-radius:12px; border:none; background:#3B6614; color:#ffffff; font-size:13px; font-weight:800; cursor:pointer;">Simulate Scenario</button>
-                <button type="button" onclick="closeSourceInspectorModal(); navTo('flow');" style="flex:1; padding:11px 12px; border-radius:12px; border:1px solid #d4cebe; background:#ffffff; color:#0B0F0D; font-size:13px; font-weight:800; cursor:pointer;">3D Flow View →</button>
+                <button type="button" id="sourceInspectPrimaryBtn" onclick="runSourceInspectorPrimaryAction()" style="flex:1; padding:11px 12px; border-radius:12px; border:none; background:#4F6958; color:#ffffff; font-size:13px; font-weight:800; cursor:pointer;">Simulate Scenario</button>
+                <button type="button" onclick="closeSourceInspectorModal(); navTo('flow');" style="flex:1; padding:11px 12px; border-radius:12px; border:1px solid #d4cebe; background:#ffffff; color:#17231F; font-size:13px; font-weight:800; cursor:pointer;">3D Flow View →</button>
               </div>
             </div>
           </div>
@@ -1067,7 +1067,7 @@
 
               <div class="hw-device-row">
                 <div style="min-width:0;">
-                  <div style="font-size:13px; font-weight:800; color:#0B0F0D;">Solar / Hybrid Inverter Cloud</div>
+                  <div style="font-size:13px; font-weight:800; color:#17231F;">Solar / Hybrid Inverter Cloud</div>
                   <div style="font-size:12px; color:#526057; font-weight:600;">Deye · Felicity · Growatt · Sunsynk · Victron RS485</div>
                 </div>
                 <button type="button" class="hw-pair-btn paired" id="btnPairInverter" onclick="toggleHardwareDevice('inverter')">Paired</button>
@@ -1075,7 +1075,7 @@
 
               <div class="hw-device-row">
                 <div style="min-width:0;">
-                  <div style="font-size:13px; font-weight:800; color:#0B0F0D;">Whole-Home Wi-Fi CT Clamp</div>
+                  <div style="font-size:13px; font-weight:800; color:#17231F;">Whole-Home Wi-Fi CT Clamp</div>
                   <div style="font-size:12px; color:#526057; font-weight:600;">DB Box DIN-Rail Meter · Voltage &amp; Outage Log</div>
                 </div>
                 <button type="button" class="hw-pair-btn paired" id="btnPairClamp" onclick="toggleHardwareDevice('ctClamp')">Paired</button>
@@ -1083,13 +1083,13 @@
 
               <div class="hw-device-row">
                 <div style="min-width:0;">
-                  <div style="font-size:13px; font-weight:800; color:#0B0F0D;">Smart Plugs, 20A Breakers &amp; IR</div>
+                  <div style="font-size:13px; font-weight:800; color:#17231F;">Smart Plugs, 20A Breakers &amp; IR</div>
                   <div style="font-size:12px; color:#526057; font-weight:600;">Tuya / Shelly per-appliance wattage &amp; remote shed</div>
                 </div>
                 <button type="button" class="hw-pair-btn paired" id="btnPairPlugs" onclick="toggleHardwareDevice('smartPlugs')">Paired</button>
               </div>
 
-              <button type="button" class="btn-get-started" style="width:100%; padding:11px; font-size:13px; background:#0B0F0D; color:#B6F05A; margin-top:8px;" onclick="document.getElementById('modalHardwarePairing').classList.remove('open')">
+              <button type="button" class="btn-get-started" style="width:100%; padding:11px; font-size:13px; background:#17231F; color:#C6D568; margin-top:8px;" onclick="document.getElementById('modalHardwarePairing').classList.remove('open')">
                 Done
               </button>
             </div>
@@ -1110,12 +1110,12 @@
 
               <div class="sla-summary-box">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span style="font-size:12px; font-weight:800; color:#9DA6A0; text-transform:uppercase;">Band A Daily Supply SLA</span>
-                  <span id="slaComplianceBadge" style="font-size:12px; font-weight:800; color:#B6F05A;">97% · On Track</span>
+                  <span style="font-size:12px; font-weight:800; color:#A5AAA0; text-transform:uppercase;">Band A Daily Supply SLA</span>
+                  <span id="slaComplianceBadge" style="font-size:12px; font-weight:800; color:#C6D568;">97% · On Track</span>
                 </div>
-                <div style="font-family:'Manrope',sans-serif; font-size:24px; font-weight:800; color:#F4F1E8; margin-top:4px;" id="slaHoursHeadline">19.4h / 20.0h supplied</div>
+                <div style="font-family:'Manrope',sans-serif; font-size:24px; font-weight:800; color:#EAE8DC; margin-top:4px;" id="slaHoursHeadline">19.4h / 20.0h supplied</div>
                 <div class="sla-track"><div class="sla-fill" id="slaProgressFill" style="width:97%;"></div></div>
-                <div style="display:flex; justify-content:space-between; font-size:12px; color:#9DA6A0; font-weight:600;">
+                <div style="display:flex; justify-content:space-between; font-size:12px; color:#A5AAA0; font-weight:600;">
                   <span id="slaOutageCount">1 outage today (36m total)</span>
                   <span id="slaGenCompare">Gen ~₦680/kWh (3.2× Grid)</span>
                 </div>
@@ -1143,17 +1143,17 @@
               <div style="margin-bottom:18px;">
                 <div style="font-size:12px; font-weight:800; color:#526057; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:8px;">NERC Tariff Feeder Band</div>
                 <div style="display:flex; flex-direction:column; gap:8px;">
-                  <div class="option-selection-card active" id="tariffBandA" onclick="selectTariffBand('A', 209.50, this)" style="padding:10px 12px; border-radius:12px; border:1.5px solid #3B6614; background:#f4f7f2; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                  <div class="option-selection-card active" id="tariffBandA" onclick="selectTariffBand('A', 209.50, this)" style="padding:10px 12px; border-radius:12px; border:1.5px solid #4F6958; background:#f4f7f2; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
                     <div>
-                      <div style="font-size:13px; font-weight:800; color:#0B0F0D;">Band A · Priority Feeder</div>
+                      <div style="font-size:13px; font-weight:800; color:#17231F;">Band A · Priority Feeder</div>
                       <div style="font-size:12px; color:#526057;">Min 20 hrs/day · ₦209.50 / kWh</div>
                     </div>
-                    <span class="option-badge-active" style="font-size:12px; font-weight:800; background:#3B6614; color:#ffffff; padding:2px 9px; border-radius:100px;">CURRENT</span>
+                    <span class="option-badge-active" style="font-size:12px; font-weight:800; background:#4F6958; color:#ffffff; padding:2px 9px; border-radius:100px;">CURRENT</span>
                   </div>
 
                   <div class="option-selection-card" id="tariffBandB" onclick="selectTariffBand('B', 140.80, this)" style="padding:10px 12px; border-radius:12px; border:1px solid #e2ddd3; background:#ffffff; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
                     <div>
-                      <div style="font-size:13px; font-weight:700; color:#0B0F0D;">Band B · Standard Feeder</div>
+                      <div style="font-size:13px; font-weight:700; color:#17231F;">Band B · Standard Feeder</div>
                       <div style="font-size:12px; color:#526057;">Min 16 hrs/day · ₦140.80 / kWh</div>
                     </div>
                     <span style="font-size:12px; color:#526057; font-weight:700;">Select</span>
@@ -1161,7 +1161,7 @@
 
                   <div class="option-selection-card" id="tariffBandC" onclick="selectTariffBand('C', 102.50, this)" style="padding:10px 12px; border-radius:12px; border:1px solid #e2ddd3; background:#ffffff; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
                     <div>
-                      <div style="font-size:13px; font-weight:700; color:#0B0F0D;">Band C · Mixed Commercial</div>
+                      <div style="font-size:13px; font-weight:700; color:#17231F;">Band C · Mixed Commercial</div>
                       <div style="font-size:12px; color:#526057;">Min 12 hrs/day · ₦102.50 / kWh</div>
                     </div>
                     <span style="font-size:12px; color:#526057; font-weight:700;">Select</span>
@@ -1173,17 +1173,17 @@
               <div style="margin-bottom:18px; padding:12px; background:#fbfaf7; border-radius:14px; border:1px solid #e8e4d8;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                   <div>
-                    <div style="font-size:13px; font-weight:800; color:#0B0F0D;">Daily Energy Spend Cap</div>
+                    <div style="font-size:13px; font-weight:800; color:#17231F;">Daily Energy Spend Cap</div>
                     <div style="font-size:12px; color:#526057;">Auto-shed heavy loads when limit is reached</div>
                   </div>
                   <div style="display:flex; align-items:center; gap:8px;">
-                    <button onclick="adjustDailySpendLimit(-500)" style="width:28px; height:28px; border-radius:50%; border:1px solid #d4cebe; background:#ffffff; color:#0B0F0D; font-weight:800; cursor:pointer;">-</button>
-                    <span id="dailySpendValueDisplay" style="font-size:13px; font-weight:800; color:#0B0F0D; min-width:65px; text-align:center;">₦5,000</span>
-                    <button onclick="adjustDailySpendLimit(500)" style="width:28px; height:28px; border-radius:50%; border:1px solid #d4cebe; background:#ffffff; color:#0B0F0D; font-weight:800; cursor:pointer;">+</button>
+                    <button onclick="adjustDailySpendLimit(-500)" style="width:28px; height:28px; border-radius:50%; border:1px solid #d4cebe; background:#ffffff; color:#17231F; font-weight:800; cursor:pointer;">-</button>
+                    <span id="dailySpendValueDisplay" style="font-size:13px; font-weight:800; color:#17231F; min-width:65px; text-align:center;">₦5,000</span>
+                    <button onclick="adjustDailySpendLimit(500)" style="width:28px; height:28px; border-radius:50%; border:1px solid #d4cebe; background:#ffffff; color:#17231F; font-weight:800; cursor:pointer;">+</button>
                   </div>
                 </div>
                 <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px; border-top:1px dashed #e2ddd3;">
-                  <span style="font-size:12px; color:#0B0F0D; font-weight:700;">Trip High-Drain Loads On Cap</span>
+                  <span style="font-size:12px; color:#17231F; font-weight:700;">Trip High-Drain Loads On Cap</span>
                   <div class="switch-toggle" id="switchSpendCap" onclick="toggleOptionSwitch(this, 'Spend Cap Auto-Shedding')">
                     <div class="switch-thumb"></div>
                   </div>
@@ -1194,7 +1194,7 @@
               <div style="margin-bottom:18px;" id="settingsPowerSetupSection">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                   <span style="font-size:12px; font-weight:800; color:#526057; text-transform:uppercase; letter-spacing:0.4px;">Power Hardware Setup</span>
-                  <span id="settingsPowerBadge" style="font-size:12px; font-weight:800; color:#3B6614;">Hybrid Solar</span>
+                  <span id="settingsPowerBadge" style="font-size:12px; font-weight:800; color:#4F6958;">Hybrid Solar</span>
                 </div>
                 <div class="power-setup-preset-row">
                   <button type="button" class="power-setup-pill active" id="settingsPresetHybrid" onclick="applyPowerPreset('hybrid')">Hybrid Solar</button>
@@ -1212,7 +1212,7 @@
               <div style="margin-bottom:18px;" id="settingsInverterPrioritySection">
                 <div style="font-size:12px; font-weight:800; color:#526057; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:8px;">Inverter Source Priority</div>
                 <div style="display:flex; gap:8px;">
-                  <div class="pill-selector active" id="pillPrioSolar" onclick="selectInverterPriority('solar', this)" style="flex:1; padding:8px 6px; text-align:center; border-radius:10px; border:1.5px solid #3B6614; background:#f4f7f2; font-size:12px; font-weight:800; color:#0B0F0D; cursor:pointer;">Solar First</div>
+                  <div class="pill-selector active" id="pillPrioSolar" onclick="selectInverterPriority('solar', this)" style="flex:1; padding:8px 6px; text-align:center; border-radius:10px; border:1.5px solid #4F6958; background:#f4f7f2; font-size:12px; font-weight:800; color:#17231F; cursor:pointer;">Solar First</div>
                   <div class="pill-selector" id="pillPrioGrid" onclick="selectInverterPriority('grid', this)" style="flex:1; padding:8px 6px; text-align:center; border-radius:10px; border:1px solid #e2ddd3; background:#ffffff; font-size:12px; font-weight:600; color:#526057; cursor:pointer;">Grid First</div>
                   <div class="pill-selector" id="pillPrioBattery" onclick="selectInverterPriority('battery', this)" style="flex:1; padding:8px 6px; text-align:center; border-radius:10px; border:1px solid #e2ddd3; background:#ffffff; font-size:12px; font-weight:600; color:#526057; cursor:pointer;">Battery Saver</div>
                 </div>
@@ -1222,8 +1222,8 @@
               <div style="margin-bottom:18px;">
                 <div style="font-size:12px; font-weight:800; color:#525955; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:8px;">Appearance Theme</div>
                 <div style="display:flex; gap:8px;">
-                  <div class="pill-selector active" id="pillThemeLight" onclick="setAppTheme('light')" style="flex:1; padding:8px 6px; text-align:center; border-radius:10px; border:1.5px solid #3B6614; background:#f4f7f2; font-size:12px; font-weight:800; color:#0B0F0D; cursor:pointer;">Light · Sand Ivory</div>
-                  <div class="pill-selector" id="pillThemeDark" onclick="setAppTheme('dark')" style="flex:1; padding:8px 6px; text-align:center; border-radius:10px; border:1px solid #DCD7CA; background:#ffffff; font-size:12px; font-weight:600; color:#525955; cursor:pointer;">Dark · Deep Onyx</div>
+                  <div class="pill-selector active" id="pillThemeLight" onclick="setAppTheme('light')" style="flex:1; padding:8px 6px; text-align:center; border-radius:10px; border:1.5px solid #4F6958; background:#f4f7f2; font-size:12px; font-weight:800; color:#17231F; cursor:pointer;">Light · Sand Ivory</div>
+                  <div class="pill-selector" id="pillThemeDark" onclick="setAppTheme('dark')" style="flex:1; padding:8px 6px; text-align:center; border-radius:10px; border:1px solid #D5D3C6; background:#ffffff; font-size:12px; font-weight:600; color:#525955; cursor:pointer;">Dark · Deep Onyx</div>
                 </div>
               </div>
 
@@ -1231,16 +1231,16 @@
               <div style="margin-bottom:20px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                   <span style="font-size:12px; font-weight:800; color:#55625a; text-transform:uppercase; letter-spacing:0.5px;">Display Unit Notation</span>
-                  <span style="font-size:12px; color:#55625a;">Active: <strong id="settingsUnitPreview" style="color:#3B6614; font-family:'SF Mono', monospace;">₦21,000</strong></span>
+                  <span style="font-size:12px; color:#55625a;">Active: <strong id="settingsUnitPreview" style="color:#4F6958; font-family:'SF Mono', monospace;">₦21,000</strong></span>
                 </div>
                 <div style="display:flex; gap:8px;">
-                  <div class="pill-unit active" id="pillUnitNGN" onclick="selectDisplayUnit('NGN', this)" style="flex:1; padding:8px 4px; text-align:center; border-radius:8px; border:1.5px solid #3B6614; background:#f4f7f2; font-size:12px; font-weight:800; color:#0B0F0D; cursor:pointer;">₦ Naira (NGN)</div>
+                  <div class="pill-unit active" id="pillUnitNGN" onclick="selectDisplayUnit('NGN', this)" style="flex:1; padding:8px 4px; text-align:center; border-radius:8px; border:1.5px solid #4F6958; background:#f4f7f2; font-size:12px; font-weight:800; color:#17231F; cursor:pointer;">₦ Naira (NGN)</div>
                   <div class="pill-unit" id="pillUnitKWH" onclick="selectDisplayUnit('kWh', this)" style="flex:1; padding:8px 4px; text-align:center; border-radius:8px; border:1px solid #e2ddd3; background:#ffffff; font-size:12px; font-weight:600; color:#55625a; cursor:pointer;">kWh Units</div>
                   <div class="pill-unit" id="pillUnitPCT" onclick="selectDisplayUnit('Percent', this)" style="flex:1; padding:8px 4px; text-align:center; border-radius:8px; border:1px solid #e2ddd3; background:#ffffff; font-size:12px; font-weight:600; color:#55625a; cursor:pointer;">Cap %</div>
                 </div>
               </div>
 
-              <button class="btn-get-started" style="width:100%; padding:12px; font-size:13px; background:#0B0F0D; color:#ffffff;" onclick="saveSettingsOptions()">
+              <button class="btn-get-started" style="width:100%; padding:12px; font-size:13px; background:#17231F; color:#ffffff;" onclick="saveSettingsOptions()">
                 Save System Configuration
               </button>
             </div>
@@ -1260,13 +1260,13 @@
               </div>
 
               <!-- Primary Verified Meter Card -->
-              <div style="padding:12px 14px; background:#0B0F0D; color:#ffffff; border-radius:16px; margin-bottom:16px;">
+              <div style="padding:12px 14px; background:#17231F; color:#ffffff; border-radius:16px; margin-bottom:16px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                  <span style="font-size:10px; font-weight:800; background:#B6F05A; color:#0B0F0D; padding:2px 8px; border-radius:100px;">PRIMARY VERIFIED METER</span>
-                  <span style="font-size:11px; color:#B6F05A;" id="accountDisCoTag">IKEDC 33kV</span>
+                  <span style="font-size:10px; font-weight:800; background:#C6D568; color:#17231F; padding:2px 8px; border-radius:100px;">PRIMARY VERIFIED METER</span>
+                  <span style="font-size:11px; color:#C6D568;" id="accountDisCoTag">IKEDC 33kV</span>
                 </div>
                 <div style="font-size:15px; font-weight:800; margin-bottom:2px;" id="accountHolderCardName">Ada Okafor</div>
-                <div style="font-family:'SF Mono', monospace; font-size:14px; color:#B6F05A; letter-spacing:1px; margin-bottom:8px;" id="activeAccountMeterDisplay">0142 8920 412</div>
+                <div style="font-family:'SF Mono', monospace; font-size:14px; color:#C6D568; letter-spacing:1px; margin-bottom:8px;" id="activeAccountMeterDisplay">0142 8920 412</div>
                 <div style="font-size:10.5px; color:#a2b1a8; line-height:1.4; margin-bottom:10px;" id="accountServiceAddress">Plot 14 Admiralty Way, Lekki Phase 1, Lagos State</div>
                 
                 <div style="display:flex; gap:8px;">
@@ -1274,8 +1274,8 @@
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                     <span>Copy Meter ID</span>
                   </button>
-                  <button onclick="toast('STS Key Revision: KRN 2 Verified')" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid rgba(182,240,90,0.35); background:rgba(182,240,90,0.12); color:#B6F05A; font-size:11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B6F05A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+                  <button onclick="toast('STS Key Revision: KRN 2 Verified')" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid rgba(198, 213, 104,0.35); background:rgba(198, 213, 104,0.12); color:#C6D568; font-size:11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#C6D568" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
                     <span>KRN 2 Certified</span>
                   </button>
                 </div>
@@ -1285,34 +1285,34 @@
               <div style="margin-bottom:16px;">
                 <div style="font-size:12px; font-weight:800; color:#55625a; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Switch Linked Properties</div>
                 <div id="linkedPropertiesList" style="display:flex; flex-direction:column; gap:6px;">
-                  <div class="property-link-row active" data-prop-id="primary" onclick="switchActiveMeter('Primary Villa', linkedMeterNumber, this)" style="padding:10px 12px; border-radius:10px; border:1.5px solid #3B6614; background:#f4f7f2; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                  <div class="property-link-row active" data-prop-id="primary" onclick="switchActiveMeter('Primary Villa', linkedMeterNumber, this)" style="padding:10px 12px; border-radius:10px; border:1.5px solid #4F6958; background:#f4f7f2; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
                     <div>
-                      <div style="font-size:13px; font-weight:800; color:#0B0F0D;" id="accountPropertyName">Lekki Main Villa</div>
+                      <div style="font-size:13px; font-weight:800; color:#17231F;" id="accountPropertyName">Lekki Main Villa</div>
                       <div style="font-size:12px; color:#55625a;" id="accountPropertyMeta">Meter: 0142 8920 412 · Band A</div>
                     </div>
-                    <span style="font-size:12px; font-weight:800; color:#3B6614; display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Active</span>
+                    <span style="font-size:12px; font-weight:800; color:#4F6958; display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Active</span>
                   </div>
 
                   <div class="property-link-row" data-prop-id="beach" onclick="switchActiveMeter('Beach House Ilaje Epe', '0184 7719 203', this)" style="padding:10px 12px; border-radius:10px; border:1px solid #e2ddd3; background:#ffffff; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
                     <div>
-                      <div style="font-size:13px; font-weight:700; color:#0B0F0D;">Beach House Ilaje Epe</div>
+                      <div style="font-size:13px; font-weight:700; color:#17231F;">Beach House Ilaje Epe</div>
                       <div style="font-size:12px; color:#55625a;">Meter: 0184 7719 203 · Band B</div>
                     </div>
                     <span style="font-size:12px; color:#55625a; font-weight:700;">Switch</span>
                   </div>
                 </div>
-                <button type="button" onclick="promptLinkNewMeter()" style="width:100%; margin-top:8px; padding:10px; border-radius:10px; border:1px dashed #3B6614; background:transparent; color:#274a34; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+                <button type="button" onclick="promptLinkNewMeter()" style="width:100%; margin-top:8px; padding:10px; border-radius:10px; border:1px dashed #4F6958; background:transparent; color:#274a34; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                   <span>Link Additional STS Prepaid Meter</span>
                 </button>
                 <div id="accountLinkMeterDrawer" style="display:none; margin-top:10px; padding:12px; border-radius:12px; border:1px solid #d4cebe; background:#fbfaf7;">
-                  <div style="font-size:12px; font-weight:800; color:#0B0F0D; margin-bottom:6px;">Verify 11–13 Digit STS Meter</div>
+                  <div style="font-size:12px; font-weight:800; color:#17231F; margin-bottom:6px;">Verify 11–13 Digit STS Meter</div>
                   <div style="display:flex; gap:6px; margin-bottom:8px;">
-                    <input type="text" id="inputAccountNewLabel" placeholder="Property label (e.g. Victoria Island Studio)" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid #d4cebe; font-size:12.5px; background:#ffffff; color:#0B0F0D;">
+                    <input type="text" id="inputAccountNewLabel" placeholder="Property label (e.g. Victoria Island Studio)" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid #d4cebe; font-size:12.5px; background:#ffffff; color:#17231F;">
                   </div>
                   <div style="display:flex; gap:6px;">
-                    <input type="text" id="inputAccountNewMeter" inputmode="numeric" maxlength="16" placeholder="11–13 digit meter number" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid #d4cebe; font-size:12.5px; font-family:'SF Mono', monospace; background:#ffffff; color:#0B0F0D;">
-                    <button type="button" onclick="linkAdditionalAccountMeter()" style="padding:8px 14px; border-radius:8px; border:none; background:#0B0F0D; color:#ffffff; font-size:12px; font-weight:800; cursor:pointer;">Verify &amp; Link</button>
+                    <input type="text" id="inputAccountNewMeter" inputmode="numeric" maxlength="16" placeholder="11–13 digit meter number" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid #d4cebe; font-size:12.5px; font-family:'SF Mono', monospace; background:#ffffff; color:#17231F;">
+                    <button type="button" onclick="linkAdditionalAccountMeter()" style="padding:8px 14px; border-radius:8px; border:none; background:#17231F; color:#ffffff; font-size:12px; font-weight:800; cursor:pointer;">Verify &amp; Link</button>
                   </div>
                 </div>
               </div>
@@ -1323,20 +1323,20 @@
                 <div style="display:flex; flex-direction:column; gap:6px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#fbfaf7; border-radius:8px; border:1px solid #e8e4d8;">
                     <div style="display:flex; align-items:center; gap:8px;">
-                      <div style="width:26px; height:26px; border-radius:50%; background:#3B6614; color:#ffffff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center;" id="accountMemberInitials">AO</div>
+                      <div style="width:26px; height:26px; border-radius:50%; background:#4F6958; color:#ffffff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center;" id="accountMemberInitials">AO</div>
                       <div>
-                        <div style="font-size:12px; font-weight:800; color:#0B0F0D;" id="accountPrimaryMemberName">Ada Okafor</div>
+                        <div style="font-size:12px; font-weight:800; color:#17231F;" id="accountPrimaryMemberName">Ada Okafor</div>
                         <div style="font-size:10px; color:#55625a;">Owner & Master Admin</div>
                       </div>
                     </div>
-                    <span style="font-size:10px; font-weight:700; color:#3B6614;">Full Access</span>
+                    <span style="font-size:10px; font-weight:700; color:#4F6958;">Full Access</span>
                   </div>
 
                   <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:#ffffff; border-radius:8px; border:1px solid #e8e4d8;">
                     <div style="display:flex; align-items:center; gap:8px;">
-                      <div style="width:26px; height:26px; border-radius:50%; background:#B6F05A; color:#0B0F0D; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center;">EO</div>
+                      <div style="width:26px; height:26px; border-radius:50%; background:#C6D568; color:#17231F; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center;">EO</div>
                       <div>
-                        <div style="font-size:12px; font-weight:700; color:#0B0F0D;">Emeka Okafor</div>
+                        <div style="font-size:12px; font-weight:700; color:#17231F;">Emeka Okafor</div>
                         <div style="font-size:10px; color:#55625a;">Household Member</div>
                       </div>
                     </div>
@@ -1348,10 +1348,10 @@
               <!-- DisCo Support & Escalation Hotline -->
               <div style="padding:10px 12px; background:#f0f4ee; border-radius:10px; border:1px solid #d5e0d2; display:flex; justify-content:space-between; align-items:center;">
                 <div>
-                  <div style="font-size:11.5px; font-weight:800; color:#0B0F0D;">Eko DisCo Priority Hotline</div>
+                  <div style="font-size:11.5px; font-weight:800; color:#17231F;">Eko DisCo Priority Hotline</div>
                   <div style="font-size:10.5px; color:#55625a;">0700-123-5664 · Lekki District Office</div>
                 </div>
-                <button onclick="toast('Dialing EKEDC Emergency Desk: 0700-123-5664')" style="padding:6px 12px; border-radius:6px; background:#3B6614; color:#ffffff; border:none; font-size:11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+                <button onclick="toast('Dialing EKEDC Emergency Desk: 0700-123-5664')" style="padding:6px 12px; border-radius:6px; background:#4F6958; color:#ffffff; border:none; font-size:11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                   <span>Call</span>
                 </button>
@@ -1377,7 +1377,7 @@
                 
                 <div style="padding:12px; border-radius:12px; background:#fbfaf7; border:1px solid #e8e4d8; display:flex; justify-content:space-between; align-items:center;">
                   <div style="max-width:75%;">
-                    <div style="font-size:13px; font-weight:800; color:#0B0F0D;">AES-256 STS Token Key Store</div>
+                    <div style="font-size:13px; font-weight:800; color:#17231F;">AES-256 STS Token Key Store</div>
                     <div style="font-size:12px; color:#526057; margin-top:2px;">Encrypt 20-digit recharge tokens locally on device keychain</div>
                   </div>
                   <div class="switch-toggle" onclick="toggleOptionSwitch(this, 'AES-256 Token Vault')">
@@ -1387,7 +1387,7 @@
 
                 <div style="padding:12px; border-radius:12px; background:#fbfaf7; border:1px solid #e8e4d8; display:flex; justify-content:space-between; align-items:center;">
                   <div style="max-width:75%;">
-                    <div style="font-size:13px; font-weight:800; color:#0B0F0D;">DisCo Telemetry Data Sharing</div>
+                    <div style="font-size:13px; font-weight:800; color:#17231F;">DisCo Telemetry Data Sharing</div>
                     <div style="font-size:12px; color:#526057; margin-top:2px;">Anonymize household load profile before transmitting to NERC</div>
                   </div>
                   <div class="switch-toggle" onclick="toggleOptionSwitch(this, 'DisCo Telemetry Sharing')">
@@ -1397,7 +1397,7 @@
 
                 <div style="padding:12px; border-radius:12px; background:#fbfaf7; border:1px solid #e8e4d8; display:flex; justify-content:space-between; align-items:center;">
                   <div style="max-width:75%;">
-                    <div style="font-size:13px; font-weight:800; color:#0B0F0D;">Biometric &amp; PIN Purchase Lock</div>
+                    <div style="font-size:13px; font-weight:800; color:#17231F;">Biometric &amp; PIN Purchase Lock</div>
                     <div style="font-size:12px; color:#526057; margin-top:2px;">Require FaceID or 4-digit PIN prior to electricity vending debit</div>
                   </div>
                   <div class="switch-toggle" onclick="toggleOptionSwitch(this, 'Biometric Purchase Lock')">
@@ -1407,7 +1407,7 @@
 
                 <div style="padding:12px; border-radius:12px; background:#fbfaf7; border:1px solid #e8e4d8; display:flex; justify-content:space-between; align-items:center;">
                   <div style="max-width:75%;">
-                    <div style="font-size:13px; font-weight:800; color:#0B0F0D;">Local Bluetooth Mesh Fallback</div>
+                    <div style="font-size:13px; font-weight:800; color:#17231F;">Local Bluetooth Mesh Fallback</div>
                     <div style="font-size:12px; color:#526057; margin-top:2px;">Operate smart relays and inverter even when DisCo ISP is down</div>
                   </div>
                   <div class="switch-toggle" onclick="toggleOptionSwitch(this, 'Bluetooth Mesh Fallback')">
@@ -1419,8 +1419,8 @@
 
               <!-- Data Management Actions -->
               <div style="display:flex; flex-direction:column; gap:8px;">
-                <button onclick="exportTelemetryCSV()" style="width:100%; padding:11px 14px; border-radius:10px; border:1px solid #0B0F0D; background:#ffffff; color:#0B0F0D; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <button onclick="exportTelemetryCSV()" style="width:100%; padding:11px 14px; border-radius:10px; border:1px solid #17231F; background:#ffffff; color:#17231F; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                   <span>Export Energy Audit Log (CSV)</span>
                 </button>
                 <button onclick="clearLocalCache()" style="width:100%; padding:11px 14px; border-radius:10px; border:1px solid #d4cebe; background:#f5f2eb; color:#7a3e3e; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
@@ -1449,7 +1449,7 @@
                 
                 <div style="padding:12px; border-radius:12px; background:#fbfaf7; border:1px solid #e8e4d8; display:flex; justify-content:space-between; align-items:center;">
                   <div style="max-width:75%;">
-                    <div style="font-size:13px; font-weight:800; color:#0B0F0D;">Instant Grid Trip &amp; Restoration Push</div>
+                    <div style="font-size:13px; font-weight:800; color:#17231F;">Instant Grid Trip &amp; Restoration Push</div>
                     <div style="font-size:12px; color:#526057; margin-top:2px;">Immediate alert when EKEDC feeder drops or comes back online</div>
                   </div>
                   <div class="switch-toggle" onclick="toggleOptionSwitch(this, 'Grid Outage Push')">
@@ -1461,7 +1461,7 @@
                 <div style="padding:12px; border-radius:12px; background:#fbfaf7; border:1px solid #e8e4d8;">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                     <div>
-                      <div style="font-size:13px; font-weight:800; color:#0B0F0D;">Low Token Balance Alarm</div>
+                      <div style="font-size:13px; font-weight:800; color:#17231F;">Low Token Balance Alarm</div>
                       <div style="font-size:12px; color:#526057; margin-top:2px;">Warn before meter cuts off power</div>
                     </div>
                     <div class="switch-toggle" onclick="toggleOptionSwitch(this, 'Low Token Alarm')">
@@ -1469,17 +1469,17 @@
                     </div>
                   </div>
 
-                  <div style="font-size:12px; font-weight:700; color:#0B0F0D; margin-bottom:6px;">Alert Threshold:</div>
+                  <div style="font-size:12px; font-weight:700; color:#17231F; margin-bottom:6px;">Alert Threshold:</div>
                   <div style="display:flex; gap:6px;">
                     <div class="pill-threshold" onclick="selectThreshold('1000', '₦1,000 (~4.7 kWh)', this)" style="flex:1; padding:7px 2px; text-align:center; border-radius:8px; border:1px solid #e2ddd3; background:#ffffff; font-size:12px; font-weight:600; color:#526057; cursor:pointer;">₦1,000</div>
-                    <div class="pill-threshold active" onclick="selectThreshold('2500', '₦2,500 (~11.9 kWh)', this)" style="flex:1; padding:7px 2px; text-align:center; border-radius:8px; border:1.5px solid #3B6614; background:#f4f7f2; font-size:12px; font-weight:800; color:#0B0F0D; cursor:pointer;">₦2,500</div>
+                    <div class="pill-threshold active" onclick="selectThreshold('2500', '₦2,500 (~11.9 kWh)', this)" style="flex:1; padding:7px 2px; text-align:center; border-radius:8px; border:1.5px solid #4F6958; background:#f4f7f2; font-size:12px; font-weight:800; color:#17231F; cursor:pointer;">₦2,500</div>
                     <div class="pill-threshold" onclick="selectThreshold('5000', '₦5,000 (~23.8 kWh)', this)" style="flex:1; padding:7px 2px; text-align:center; border-radius:8px; border:1px solid #e2ddd3; background:#ffffff; font-size:12px; font-weight:600; color:#526057; cursor:pointer;">₦5,000</div>
                   </div>
                 </div>
 
                 <div style="padding:12px; border-radius:12px; background:#fbfaf7; border:1px solid #e8e4d8; display:flex; justify-content:space-between; align-items:center;">
                   <div style="max-width:75%;">
-                    <div style="font-size:13px; font-weight:800; color:#0B0F0D;">Solar Peak Production Advisory</div>
+                    <div style="font-size:13px; font-weight:800; color:#17231F;">Solar Peak Production Advisory</div>
                     <div style="font-size:12px; color:#526057; margin-top:2px;">Notify when rooftop solar generates >3.5 kW to run heavy laundry</div>
                   </div>
                   <div class="switch-toggle" onclick="toggleOptionSwitch(this, 'Solar Peak Advisory')">
@@ -1489,7 +1489,7 @@
 
                 <div style="padding:12px; border-radius:12px; background:#fbfaf7; border:1px solid #e8e4d8; display:flex; justify-content:space-between; align-items:center;">
                   <div style="max-width:75%;">
-                    <div style="font-size:13px; font-weight:800; color:#0B0F0D;">Appliance Overload Surge Protection</div>
+                    <div style="font-size:13px; font-weight:800; color:#17231F;">Appliance Overload Surge Protection</div>
                     <div style="font-size:12px; color:#526057; margin-top:2px;">Warning when combined household draw exceeds 6.0 kW</div>
                   </div>
                   <div class="switch-toggle" onclick="toggleOptionSwitch(this, 'Overload Surge Alarm')">
@@ -1503,22 +1503,22 @@
               <div style="margin-bottom:18px;">
                 <div style="font-size:12px; font-weight:800; color:#526057; text-transform:uppercase; letter-spacing:0.4px; margin-bottom:8px;">Dispatch Channels</div>
                 <div style="display:flex; gap:8px;">
-                  <div class="pill-channel active" onclick="toggleChannel(this, 'In-App Push')" style="flex:1; padding:8px 4px; text-align:center; border-radius:8px; border:1.5px solid #3B6614; background:#f4f7f2; font-size:12px; font-weight:800; color:#0B0F0D; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px;">
-                    <svg class="channel-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3B6614" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <div class="pill-channel active" onclick="toggleChannel(this, 'In-App Push')" style="flex:1; padding:8px 4px; text-align:center; border-radius:8px; border:1.5px solid #4F6958; background:#f4f7f2; font-size:12px; font-weight:800; color:#17231F; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px;">
+                    <svg class="channel-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4F6958" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                     <span>In-App</span>
                   </div>
-                  <div class="pill-channel active" onclick="toggleChannel(this, 'SMS Alerts')" style="flex:1; padding:8px 4px; text-align:center; border-radius:8px; border:1.5px solid #3B6614; background:#f4f7f2; font-size:12px; font-weight:800; color:#0B0F0D; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px;">
-                    <svg class="channel-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3B6614" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <div class="pill-channel active" onclick="toggleChannel(this, 'SMS Alerts')" style="flex:1; padding:8px 4px; text-align:center; border-radius:8px; border:1.5px solid #4F6958; background:#f4f7f2; font-size:12px; font-weight:800; color:#17231F; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px;">
+                    <svg class="channel-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4F6958" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                     <span>SMS Alerts</span>
                   </div>
-                  <div class="pill-channel active" onclick="toggleChannel(this, 'WhatsApp Digest')" style="flex:1; padding:8px 4px; text-align:center; border-radius:8px; border:1.5px solid #3B6614; background:#f4f7f2; font-size:12px; font-weight:800; color:#0B0F0D; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px;">
-                    <svg class="channel-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3B6614" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  <div class="pill-channel active" onclick="toggleChannel(this, 'WhatsApp Digest')" style="flex:1; padding:8px 4px; text-align:center; border-radius:8px; border:1.5px solid #4F6958; background:#f4f7f2; font-size:12px; font-weight:800; color:#17231F; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:5px;">
+                    <svg class="channel-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4F6958" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                     <span>WhatsApp</span>
                   </div>
                 </div>
               </div>
 
-              <button class="btn-get-started" style="width:100%; padding:12px; font-size:13px; background:#0B0F0D; color:#ffffff;" onclick="saveNotificationOptions()">
+              <button class="btn-get-started" style="width:100%; padding:12px; font-size:13px; background:#17231F; color:#ffffff;" onclick="saveNotificationOptions()">
                 Apply Notification Preferences
               </button>
             </div>
@@ -1541,7 +1541,7 @@
             </div>
 
             <div style="margin-bottom:10px;">
-              <div style="font-size:18px; font-weight:800; color:#0B0F0D;" id="fs4KTitle">Living Room Split AC</div>
+              <div style="font-size:18px; font-weight:800; color:#17231F;" id="fs4KTitle">Living Room Split AC</div>
               <div style="font-size:12px; color:#55625a; font-weight:600;" id="fs4KSub">Living Room · Live Appliance Control</div>
             </div>
 
@@ -1600,8 +1600,8 @@
             </div>
 
             <div style="display:flex; gap:10px; margin-top:16px;">
-              <button class="btn-get-started" style="background:#e8e3d6; color:#0B0F0D; width:40%;" onclick="navTo('devices')">Back</button>
-              <button class="btn-get-started" style="background:#3B6614; color:#ffffff; width:60%;" onclick="applyPrecisionSettings(); navTo('devices');">Save Settings →</button>
+              <button class="btn-get-started" style="background:#e8e3d6; color:#17231F; width:40%;" onclick="navTo('devices')">Back</button>
+              <button class="btn-get-started" style="background:#4F6958; color:#ffffff; width:60%;" onclick="applyPrecisionSettings(); navTo('devices');">Save Settings →</button>
             </div>
           </div>
 
@@ -1616,7 +1616,7 @@
                 </div>
                 <div class="screen-title-text">Smart Climate Control</div>
               </div>
-              <span style="font-size:12px; font-weight:800; color:#9DA6A0; background:#151A17; border:1px solid #2E3230; padding:3px 9px; border-radius:100px; white-space:nowrap;">Living Room</span>
+              <span style="font-size:12px; font-weight:800; color:#A5AAA0; background:#202C28; border:1px solid #303936; padding:3px 9px; border-radius:100px; white-space:nowrap;">Living Room</span>
             </div>
 
             <!-- AC UNIT HARDWARE BANNER (FULL-BLEED, ZERO PILLARBOX BARS) -->
@@ -1629,10 +1629,10 @@
             <div class="rotary-dial-container">
               <div class="dial-svg-frame">
                 <svg width="204" height="204" viewBox="0 0 220 220">
-                  <circle cx="110" cy="110" r="92" fill="#0B0F0D" stroke="#242C27" stroke-width="2"/>
+                  <circle cx="110" cy="110" r="92" fill="#17231F" stroke="#242C27" stroke-width="2"/>
                   <circle cx="110" cy="110" r="88" fill="none" stroke="#2E3832" stroke-width="6" stroke-dasharray="1.5 7.5"/>
-                  <circle cx="110" cy="110" r="76" fill="#151A17" stroke="#242C27" stroke-width="8"/>
-                  <circle id="climateArcRing" cx="110" cy="110" r="76" fill="none" stroke="#B6F05A" stroke-width="9" stroke-linecap="round" stroke-dasharray="477" stroke-dashoffset="290" transform="rotate(-90 110 110)"/>
+                  <circle cx="110" cy="110" r="76" fill="#202C28" stroke="#242C27" stroke-width="8"/>
+                  <circle id="climateArcRing" cx="110" cy="110" r="76" fill="none" stroke="#C6D568" stroke-width="9" stroke-linecap="round" stroke-dasharray="477" stroke-dashoffset="290" transform="rotate(-90 110 110)"/>
                 </svg>
                 <div class="dial-center-box">
                   <div class="dial-temp-num" id="climateTempText">24°C</div>
@@ -1643,7 +1643,7 @@
               <!-- MINUS AND PLUS CONTROLS -->
               <div class="steppers-row">
                 <button type="button" class="stepper-btn" onclick="stepTemp(-1)" aria-label="Decrease temperature">−</button>
-                <div style="font-size:12px; color:#9DA6A0; font-weight:700;">16°C – 30°C</div>
+                <div style="font-size:12px; color:#A5AAA0; font-weight:700;">16°C – 30°C</div>
                 <button type="button" class="stepper-btn" onclick="stepTemp(1)" aria-label="Increase temperature">+</button>
               </div>
             </div>
@@ -1658,7 +1658,7 @@
 
             <!-- FAN SPEED SELECTOR -->
             <div class="climate-fan-strip">
-              <span style="font-size:12px; font-weight:700; color:#9DA6A0;">Fan Speed</span>
+              <span style="font-size:12px; font-weight:700; color:#A5AAA0;">Fan Speed</span>
               <div class="climate-fan-pills" role="group" aria-label="Fan Speed">
                 <button type="button" class="climate-fan-btn active" id="climateFanAuto" onclick="setClimateFan('auto')">Auto</button>
                 <button type="button" class="climate-fan-btn" id="climateFanLow" onclick="setClimateFan('low')">Low</button>
@@ -1670,12 +1670,12 @@
             <!-- TACTILE CLIMATE SWITCH & LIVE WATT + HOURLY COST -->
             <div class="climate-controls-bottom">
               <div>
-                <div style="font-size:12px; color:#9DA6A0; font-weight:700;">COMPRESSOR DRAW</div>
+                <div style="font-size:12px; color:#A5AAA0; font-weight:700;">COMPRESSOR DRAW</div>
                 <div class="climate-power-val" id="climatePowerDraw">920 W</div>
                 <div class="climate-cost-sub" id="climateHourlyCost">~₦193/hr · Band A rate</div>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
-                <span id="climateStateLabel" style="font-size:12px; font-weight:800; color:#B6F05A;">ON</span>
+                <span id="climateStateLabel" style="font-size:12px; font-weight:800; color:#C6D568;">ON</span>
                 <div class="switch-toggle" id="climateToggleSwitch" onclick="toggleACPower()">
                   <div class="switch-thumb"></div>
                 </div>
@@ -1692,7 +1692,7 @@
                 <div class="back-btn-pill" onclick="navTo('home')" aria-label="Back to Home">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
                 </div>
-                <div class="screen-title-text" style="color:#0B0F0D;">Energy Assistant</div>
+                <div class="screen-title-text" style="color:#17231F;">Energy Assistant</div>
               </div>
               <span class="nav-header-pill" id="aiContextBadge">Hybrid Solar</span>
             </div>
@@ -1701,7 +1701,7 @@
               <div class="chat-msg-ai" id="aiWelcomeBubble">
                 <strong>S.E.E. AI:</strong> Live telemetry connected for your IKEDC Band A home. Ask about your highest loads, meter runway, or tap an action below.
               </div>
-              <div class="chat-msg-ai" id="ecoTriggeredMsg" style="display:none; border-color:#3B6614; background:#f4f9f5;">
+              <div class="chat-msg-ai" id="ecoTriggeredMsg" style="display:none; border-color:#4F6958; background:#f4f9f5;">
                 <strong>Action Executed:</strong> Living Room AC temperature set to 26°C. Power dropped from 920W to 790W.
               </div>
             </div>
@@ -1788,20 +1788,20 @@
             <div class="disco-menu-board-group">
               <div class="disco-menu-board-row" id="moreRowHardwarePair" onclick="openHardwarePairingModal()" title="Pair Inverter, Whole-Home CT Clamp & Smart Plugs">
                 <div class="disco-menu-row-left">
-                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#3B6614" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#4F6958" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/>
                   </svg>
                   <span class="disco-menu-label">Hardware &amp; Sensors</span>
                 </div>
                 <div class="disco-menu-row-arrow" style="display:flex; align-items:center; gap:6px;">
-                  <span id="profileHardwarePill" style="font-size:12px; font-weight:800; color:#3B6614; background:#edf3e8; padding:2px 8px; border-radius:100px;">3 Paired</span>
+                  <span id="profileHardwarePill" style="font-size:12px; font-weight:800; color:#4F6958; background:#edf3e8; padding:2px 8px; border-radius:100px;">3 Paired</span>
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8c978f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </div>
               </div>
 
               <div class="disco-menu-board-row" id="moreRowActivityLog" onclick="openActivityLogModal()" title="View Band A Supply Hours, Outages & Voltage Events">
                 <div class="disco-menu-row-left">
-                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
                   </svg>
                   <span class="disco-menu-label">Band A SLA &amp; Outage Log</span>
@@ -1814,7 +1814,7 @@
 
               <div class="disco-menu-board-row" id="moreRowEnergyAssistant" onclick="navTo('ai')" title="Open Energy Assistant">
                 <div class="disco-menu-row-left">
-                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#3B6614" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#4F6958" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                   </svg>
                   <span class="disco-menu-label">Energy Assistant</span>
@@ -1829,7 +1829,7 @@
 
               <div class="disco-menu-board-row" onclick="openFunctionalOptionModal('settings')" title="Configure Tariff & System Settings">
                 <div class="disco-menu-row-left">
-                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <circle cx="12" cy="12" r="3"></circle>
                     <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
                   </svg>
@@ -1844,7 +1844,7 @@
 
               <div class="disco-menu-board-row" onclick="openFunctionalOptionModal('accounts')" title="View STS Meter Profile & Properties">
                 <div class="disco-menu-row-left">
-                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="2" y="5" width="20" height="14" rx="2"></rect>
                     <line x1="2" y1="10" x2="22" y2="10"></line>
                   </svg>
@@ -1859,7 +1859,7 @@
 
               <div class="disco-menu-board-row" onclick="openFunctionalOptionModal('privacy')" title="AES-256 Vault & Data Controls">
                 <div class="disco-menu-row-left">
-                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                     <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                   </svg>
@@ -1874,7 +1874,7 @@
 
               <div class="disco-menu-board-row" onclick="openFunctionalOptionModal('notifications')" title="Configure Grid Outage & Balance Push Alerts">
                 <div class="disco-menu-row-left">
-                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                     <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                   </svg>
@@ -1904,7 +1904,7 @@
                 <div class="back-btn-pill" onclick="navTo('home')" aria-label="Back to Home">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
                 </div>
-                <div class="screen-title-text" id="vendingScreenTitle" style="color:#0B0F0D;">Buy Electricity Units</div>
+                <div class="screen-title-text" id="vendingScreenTitle" style="color:#17231F;">Buy Electricity Units</div>
               </div>
               <span class="nav-header-pill" id="vendingTypePill">Prepaid STS</span>
             </div>
@@ -1913,7 +1913,7 @@
               <!-- VERIFIED METER & DISCO HEADER -->
               <div class="vending-meter-header">
                 <div style="min-width:0; flex:1;">
-                  <div style="font-size:15px; font-weight:800; color:#0B0F0D;" id="vendingDisCoName">Ikeja Electric (IKEDC)</div>
+                  <div style="font-size:15px; font-weight:800; color:#17231F;" id="vendingDisCoName">Ikeja Electric (IKEDC)</div>
                   <div style="font-size:12px; color:#55625a; margin-top:2px; font-weight:600;" id="vendingMeterMeta">Band A · ₦209.50/kWh · Meter 0142 8920 412</div>
                   <div class="vending-verified-badge" id="vendingAccountHolder">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -1925,7 +1925,7 @@
 
               <!-- COLLAPSIBLE METER SWITCHER / VERIFICATION -->
               <div class="vending-meter-drawer" id="vendingMeterDrawer">
-                <div style="font-size:12px; font-weight:800; color:#0B0F0D;">Verify Prepaid Meter Number</div>
+                <div style="font-size:12px; font-weight:800; color:#17231F;">Verify Prepaid Meter Number</div>
                 <div class="vending-drawer-row">
                   <select class="vending-mini-select" id="vendingDiscoSelect" style="flex:0 0 96px;">
                     <option value="IKEDC">IKEDC</option>
@@ -1936,7 +1936,7 @@
                     <option value="PHED">PHED</option>
                   </select>
                   <input type="text" inputmode="numeric" maxlength="13" class="vending-mini-input" id="vendingCustomMeterInput" placeholder="11–13 digit meter no." style="flex:1;">
-                  <button type="button" class="vending-switch-btn" style="background:#0B0F0D; color:#B6F05A; border-color:#0B0F0D;" onclick="verifyCustomVendingMeter()">Verify</button>
+                  <button type="button" class="vending-switch-btn" style="background:#17231F; color:#C6D568; border-color:#17231F;" onclick="verifyCustomVendingMeter()">Verify</button>
                 </div>
                 <div class="vending-drawer-row">
                   <button type="button" class="vending-history-btn" onclick="restorePrimaryVendingMeter()">My Meter (0142 8920 412)</button>
@@ -1973,19 +1973,19 @@
               <div class="vending-section-lbl">Payment Method</div>
               <div class="vending-pay-methods" id="vendingPayMethods">
                 <button type="button" class="vending-pay-opt active" data-method="transfer" onclick="setVendingPayMethod('transfer', this)">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="2" style="flex-shrink:0;"><path d="M3 10h18M5 6l7-3 7 3M4 10v8M10 10v8M14 10v8M20 10v8M2 18h20"/></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" style="flex-shrink:0;"><path d="M3 10h18M5 6l7-3 7 3M4 10v8M10 10v8M14 10v8M20 10v8M2 18h20"/></svg>
                   <div><div class="vending-pay-title">Bank Transfer</div><div class="vending-pay-sub">Instant NIP</div></div>
                 </button>
                 <button type="button" class="vending-pay-opt" data-method="card" onclick="setVendingPayMethod('card', this)">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="2" style="flex-shrink:0;"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" style="flex-shrink:0;"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
                   <div><div class="vending-pay-title">Debit Card</div><div class="vending-pay-sub">Verve •• 4821</div></div>
                 </button>
                 <button type="button" class="vending-pay-opt" data-method="ussd" onclick="setVendingPayMethod('ussd', this)">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="2" style="flex-shrink:0;"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" style="flex-shrink:0;"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
                   <div><div class="vending-pay-title">USSD Code</div><div class="vending-pay-sub">*737# / *901#</div></div>
                 </button>
                 <button type="button" class="vending-pay-opt" data-method="wallet" onclick="setVendingPayMethod('wallet', this)">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="2" style="flex-shrink:0;"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 12h4"/><path d="M4 6V4a2 2 0 0 1 2-2h11"/></svg>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" style="flex-shrink:0;"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M16 12h4"/><path d="M4 6V4a2 2 0 0 1 2-2h11"/></svg>
                   <div><div class="vending-pay-title">S.E.E. Wallet</div><div class="vending-pay-sub" id="vendingWalletBalLbl">₦84,500 · ₦0 Fee</div></div>
                 </button>
               </div>
@@ -2032,7 +2032,7 @@
 
             <!-- RECENT TOKENS & TRANSACTIONS FEED -->
             <div class="vending-history-head">
-              <div style="font-size:14px; font-weight:800; color:#0B0F0D;">Recent Tokens &amp; History</div>
+              <div style="font-size:14px; font-weight:800; color:#17231F;">Recent Tokens &amp; History</div>
               <div style="font-size:12px; font-weight:700; color:#55625a;" id="vendingHistoryCount">2 Receipts</div>
             </div>
             <div class="vending-history-list" id="vendingHistoryList"></div>
@@ -2044,22 +2044,22 @@
         <div class="vault-overlay-modal" id="stsVaultModal">
           <div class="vault-dialog">
             <button type="button" class="vault-close-x" id="vaultCloseBtn" onclick="closeStsVaultModal()" aria-label="Close token modal">×</button>
-            <svg class="v-icon v-icon-lg" viewBox="0 0 24 24" fill="none" stroke="#0B0F0D" stroke-width="2" style="margin-bottom:6px;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <h3 style="font-size:17px; font-weight:800; color:#0B0F0D;">STS Token Generated!</h3>
+            <svg class="v-icon v-icon-lg" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" style="margin-bottom:6px;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <h3 style="font-size:17px; font-weight:800; color:#17231F;">STS Token Generated!</h3>
             <p style="font-size:12px; color:#55625a; margin-top:4px; line-height:1.35;" id="vaultSubHeader">Enter this 20-digit token into IKEDC Meter 0142 8920 412:</p>
             <div class="vault-token-strip" id="vaultTokenNumber">4819 2048 9182 0491 3382</div>
             <div style="font-size:12px; font-weight:700; color:#4b5750; margin-bottom:12px;" id="vaultMetaSummary">Paid ₦25,100.00 via Bank Transfer · Ref SEE-88412</div>
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <button type="button" class="btn-get-started" style="padding:11px; font-size:13px; background:#3B6614; color:#ffffff; display:inline-flex; align-items:center; justify-content:center; gap:8px;" onclick="creditTokenToLiveApp()">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="#B6F05A" stroke="#B6F05A" stroke-width="1.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+              <button type="button" class="btn-get-started" style="padding:11px; font-size:13px; background:#4F6958; color:#ffffff; display:inline-flex; align-items:center; justify-content:center; gap:8px;" onclick="creditTokenToLiveApp()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="#C6D568" stroke="#C6D568" stroke-width="1.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
                 <span id="vaultApplyUnitsText">Apply to Meter (+111.0 kWh)</span>
               </button>
               <div style="display:flex; gap:8px;">
-                <button type="button" class="btn-get-started" style="flex:1; padding:11px; font-size:12px; background:#f4f2eb; color:#0B0F0D; display:inline-flex; align-items:center; justify-content:center; gap:6px;" onclick="copyTokenToClipboard()">
+                <button type="button" class="btn-get-started" style="flex:1; padding:11px; font-size:12px; background:#f4f2eb; color:#17231F; display:inline-flex; align-items:center; justify-content:center; gap:6px;" onclick="copyTokenToClipboard()">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                   <span>Copy Token</span>
                 </button>
-                <button type="button" class="btn-get-started" style="flex:1; padding:11px; font-size:12px; background:#f4f2eb; color:#0B0F0D; display:inline-flex; align-items:center; justify-content:center; gap:6px;" onclick="shareStsReceipt()">
+                <button type="button" class="btn-get-started" style="flex:1; padding:11px; font-size:12px; background:#f4f2eb; color:#17231F; display:inline-flex; align-items:center; justify-content:center; gap:6px;" onclick="shareStsReceipt()">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
                   <span>Share Receipt</span>
                 </button>
@@ -2096,7 +2096,7 @@
           <div class="cinema-top-bar">
             <div class="cinema-brand-wrap">
               <img src="/assets/media/media-046af6945ba2.svg" alt="S.E.E." style="width:18px; height:18px; display:block;">
-              <span style="font-size:13px; font-weight:800; color:#F4F1E8; letter-spacing:0.4px;" id="cinemaStudioEyebrow">S.E.E. FOCUS STUDIO</span>
+              <span style="font-size:13px; font-weight:800; color:#EAE8DC; letter-spacing:0.4px;" id="cinemaStudioEyebrow">S.E.E. FOCUS STUDIO</span>
             </div>
             <button type="button" class="cinema-close-btn" onclick="closeCinema4KOverlay()" style="display:inline-flex; align-items:center; gap:5px;">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
@@ -2120,7 +2120,7 @@
               </div>
               <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
                 <div style="text-align:right;">
-                  <div style="font-family:'JetBrains Mono', monospace; font-size:22px; font-weight:800; color:#B6F05A; line-height:1.1;" id="cinemaValueDisplay">24°C</div>
+                  <div style="font-family:'JetBrains Mono', monospace; font-size:22px; font-weight:800; color:#C6D568; line-height:1.1;" id="cinemaValueDisplay">24°C</div>
                   <div style="font-size:12px; color:#dfe7e0; font-weight:700;" id="cinemaWattDisplay">920W Active</div>
                 </div>
                 <div class="appliance-power-btn" id="cinemaPowerBtn" onclick="toggleTuningDevicePower()" title="Toggle Power">
@@ -2153,7 +2153,7 @@
   <!-- ==============================================================
        CORE APPLICATION JAVASCRIPT ENGINE
        ============================================================== -->
-  <script src="/src/app-logic.js?v=flagship3"></script>
-  <script src="/src/api-bridge.js?v=flagship3" defer></script>
+  <script src="/src/app-logic.js?v=flagship4"></script>
+  <script src="/src/api-bridge.js?v=flagship4" defer></script>
 </body>
 </html>

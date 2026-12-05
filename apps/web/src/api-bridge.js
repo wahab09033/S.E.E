@@ -38,32 +38,32 @@
 
     const panel = document.createElement('div');
     panel.id = 'seeLiveBridgePanel';
-    panel.style.cssText = 'margin-top:12px; padding:12px; background:#0B0F0D; color:#F4F1E8; border-radius:14px; border:1px solid #2E3230;';
+    panel.style.cssText = 'margin-top:12px; padding:12px; background:#17231F; color:#EAE8DC; border-radius:14px; border:1px solid #303936;';
     panel.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <span style="font-size:12px; font-weight:800; color:#B6F05A; text-transform:uppercase; letter-spacing:0.5px;">Live Backend Bridge</span>
-        <span id="bridgeConnPill" style="font-size:12px; font-weight:800; color:#B6F05A;">Connected</span>
+        <span style="font-size:12px; font-weight:800; color:#C6D568; text-transform:uppercase; letter-spacing:0.5px;">Live Backend Bridge</span>
+        <span id="bridgeConnPill" style="font-size:12px; font-weight:800; color:#C6D568;">Connected</span>
       </div>
       <div id="bridgeAdapterBadges" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; font-size:12px;">
-        <div style="background:#151A17; border:1px solid #2E3230; border-radius:8px; padding:6px; text-align:center;">
-          <div style="color:#9DA6A0; font-size:11px;">Tuya IoT</div>
-          <div id="badgeTuyaStatus" style="font-weight:800; color:#F4F1E8;">Simulator</div>
+        <div style="background:#202C28; border:1px solid #303936; border-radius:8px; padding:6px; text-align:center;">
+          <div style="color:#A5AAA0; font-size:11px;">Tuya IoT</div>
+          <div id="badgeTuyaStatus" style="font-weight:800; color:#EAE8DC;">Simulator</div>
         </div>
-        <div style="background:#151A17; border:1px solid #2E3230; border-radius:8px; padding:6px; text-align:center;">
-          <div style="color:#9DA6A0; font-size:11px;">Solarman</div>
-          <div id="badgeSolarmanStatus" style="font-weight:800; color:#F4F1E8;">Simulator</div>
+        <div style="background:#202C28; border:1px solid #303936; border-radius:8px; padding:6px; text-align:center;">
+          <div style="color:#A5AAA0; font-size:11px;">Solarman</div>
+          <div id="badgeSolarmanStatus" style="font-weight:800; color:#EAE8DC;">Simulator</div>
         </div>
-        <div style="background:#151A17; border:1px solid #2E3230; border-radius:8px; padding:6px; text-align:center;">
-          <div style="color:#9DA6A0; font-size:11px;">VTPass STS</div>
-          <div id="badgeVtpassStatus" style="font-weight:800; color:#F4F1E8;">Simulator</div>
+        <div style="background:#202C28; border:1px solid #303936; border-radius:8px; padding:6px; text-align:center;">
+          <div style="color:#A5AAA0; font-size:11px;">VTPass STS</div>
+          <div id="badgeVtpassStatus" style="font-weight:800; color:#EAE8DC;">Simulator</div>
         </div>
       </div>
       <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:8px;">
-        <input id="inputBindClampId" type="text" placeholder="Tuya DB CT Clamp Device ID (optional)" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #2E3230; background:#151A17; color:#F4F1E8; font-size:12px; font-family:'JetBrains Mono',monospace;">
-        <input id="inputBindStationId" type="text" placeholder="Solarman Inverter Station ID (optional)" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #2E3230; background:#151A17; color:#F4F1E8; font-size:12px; font-family:'JetBrains Mono',monospace;">
-        <input id="inputBindGeyserId" type="text" placeholder="Tuya 20A Geyser Breaker ID (dev-9)" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #2E3230; background:#151A17; color:#F4F1E8; font-size:12px; font-family:'JetBrains Mono',monospace;">
+        <input id="inputBindClampId" type="text" placeholder="Tuya DB CT Clamp Device ID (optional)" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #303936; background:#202C28; color:#EAE8DC; font-size:12px; font-family:'JetBrains Mono',monospace;">
+        <input id="inputBindStationId" type="text" placeholder="Solarman Inverter Station ID (optional)" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #303936; background:#202C28; color:#EAE8DC; font-size:12px; font-family:'JetBrains Mono',monospace;">
+        <input id="inputBindGeyserId" type="text" placeholder="Tuya 20A Geyser Breaker ID (dev-9)" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #303936; background:#202C28; color:#EAE8DC; font-size:12px; font-family:'JetBrains Mono',monospace;">
       </div>
-      <button type="button" id="btnSaveHardwareBindings" style="width:100%; padding:8px 10px; border-radius:9px; border:none; background:#B6F05A; color:#0B0F0D; font-size:12px; font-weight:800; cursor:pointer;">
+      <button type="button" id="btnSaveHardwareBindings" style="width:100%; padding:8px 10px; border-radius:9px; border:none; background:#C6D568; color:#17231F; font-size:12px; font-weight:800; cursor:pointer;">
         Save Real Hardware IDs
       </button>
     `;
@@ -107,7 +107,7 @@
       if (!el) return;
       const isLive = String(status).startsWith('live');
       el.innerText = isLive ? 'LIVE' : 'Simulator';
-      el.style.color = isLive ? '#B6F05A' : '#F4F1E8';
+      el.style.color = isLive ? '#C6D568' : '#EAE8DC';
     };
     setBadge('badgeTuyaStatus', bridgeState.adapters.tuya);
     setBadge('badgeSolarmanStatus', bridgeState.adapters.solarman);
@@ -162,7 +162,7 @@
           }, 8000);
         }
         const pill = document.getElementById('bridgeConnPill');
-        if (pill) { pill.innerText = 'Connected (Sync)'; pill.style.color = '#B6F05A'; }
+        if (pill) { pill.innerText = 'Connected (Sync)'; pill.style.color = '#C6D568'; }
       } else {
         const pill = document.getElementById('bridgeConnPill');
         if (pill) { pill.innerText = 'Reconnecting…'; pill.style.color = '#E29B6D'; }
@@ -171,7 +171,7 @@
     es.onopen = () => {
       sseErrors = 0;
       const pill = document.getElementById('bridgeConnPill');
-      if (pill) { pill.innerText = 'Connected'; pill.style.color = '#B6F05A'; }
+      if (pill) { pill.innerText = 'Connected'; pill.style.color = '#C6D568'; }
     };
     bridgeState.sse = es;
   }

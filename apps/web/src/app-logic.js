@@ -229,9 +229,9 @@
       const activeEl = el || document.getElementById(targetBandId);
       if (activeEl) {
         activeEl.classList.add('active');
-        activeEl.style.borderColor = '#3B6614';
+        activeEl.style.borderColor = '#4F6958';
         activeEl.style.background = '#f4f7f2';
-        activeEl.insertAdjacentHTML('beforeend', '<span class="option-badge-active" style="font-size:12px; font-weight:800; background:#3B6614; color:#ffffff; padding:2px 8px; border-radius:100px;">CURRENT</span>');
+        activeEl.insertAdjacentHTML('beforeend', '<span class="option-badge-active" style="font-size:12px; font-weight:800; background:#4F6958; color:#ffffff; padding:2px 8px; border-radius:100px;">CURRENT</span>');
       }
       const curProp = linkedProperties.find(p => p.id === activePropertyId);
       if (curProp) {
@@ -263,10 +263,10 @@
       document.querySelectorAll('#settingsInverterPrioritySection .pill-selector').forEach(p => {
         const isMatch = p === el || (p.getAttribute('onclick') || '').includes(`'${currentInverterPriority}'`);
         p.classList.toggle('active', isMatch);
-        p.style.borderColor = isMatch ? '#3B6614' : '#e2ddd3';
+        p.style.borderColor = isMatch ? '#4F6958' : '#e2ddd3';
         p.style.background = isMatch ? '#f4f7f2' : '#ffffff';
         p.style.fontWeight = isMatch ? '800' : '600';
-        p.style.color = isMatch ? '#0B0F0D' : '#55625a';
+        p.style.color = isMatch ? '#17231F' : '#55625a';
       });
       if (currentInverterPriority === 'battery' && typeof applyDeviceScene === 'function') {
         applyDeviceScene('inverter_save', null);
@@ -442,7 +442,7 @@
       if (head) head.innerText = `${bandASupplyHours.toFixed(1)}h / 20.0h supplied`;
       if (badge) {
         badge.innerText = pct >= 90 ? `${pct}% · On Track` : `${pct}% · Below SLA`;
-        badge.style.color = pct >= 90 ? '#B6F05A' : '#E29B6D';
+        badge.style.color = pct >= 90 ? '#C6D568' : '#E29B6D';
       }
       if (fill) {
         fill.style.width = pct + '%';
@@ -458,7 +458,7 @@
             <div style="display:flex; gap:9px; min-width:0;">
               <div class="activity-dot ${ev.type === 'warn' ? 'warn' : (ev.type === 'neutral' ? 'neutral' : '')}"></div>
               <div style="min-width:0;">
-                <div style="font-size:13px; font-weight:800; color:#0B0F0D;">${escapeInsightsHtml(ev.title)}</div>
+                <div style="font-size:13px; font-weight:800; color:#17231F;">${escapeInsightsHtml(ev.title)}</div>
                 <div style="font-size:12px; color:#526057; font-weight:600; line-height:1.35; margin-top:1px;">${escapeInsightsHtml(ev.detail)}</div>
               </div>
             </div>
@@ -556,10 +556,10 @@
       document.querySelectorAll('.pill-unit').forEach(p => {
         const isMatch = p === el || (p.getAttribute('onclick') || '').includes(`'${unit}'`);
         p.classList.toggle('active', isMatch);
-        p.style.borderColor = isMatch ? '#3B6614' : '#e2ddd3';
+        p.style.borderColor = isMatch ? '#4F6958' : '#e2ddd3';
         p.style.background = isMatch ? '#f4f7f2' : '#ffffff';
         p.style.fontWeight = isMatch ? '800' : '600';
-        p.style.color = isMatch ? '#0B0F0D' : '#55625a';
+        p.style.color = isMatch ? '#17231F' : '#55625a';
       });
       updateTokenBalanceDisplays();
       const sample = (unit === 'kWh')
@@ -580,12 +580,12 @@
         const safeMeter = typeof escapeInsightsHtml === 'function' ? escapeInsightsHtml(p.meterNo) : p.meterNo;
         const safeBand = typeof escapeInsightsHtml === 'function' ? escapeInsightsHtml(p.band) : p.band;
         const rightSpan = isAct
-          ? '<span style="font-size:12px; font-weight:800; color:#3B6614; display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Active</span>'
+          ? '<span style="font-size:12px; font-weight:800; color:#4F6958; display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Active</span>'
           : '<span style="font-size:12px; color:#55625a; font-weight:700;">Switch</span>';
         return `
-          <div class="property-link-row ${isAct ? 'active' : ''}" data-prop-id="${p.id}" onclick="switchActiveMeter('${safeLabel.replace(/'/g, "\\'")}', '${safeMeter.replace(/'/g, "\\'")}', this)" style="padding:10px 12px; border-radius:10px; border:${isAct ? '1.5px solid #3B6614' : '1px solid #e2ddd3'}; background:${isAct ? '#f4f7f2' : '#ffffff'}; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+          <div class="property-link-row ${isAct ? 'active' : ''}" data-prop-id="${p.id}" onclick="switchActiveMeter('${safeLabel.replace(/'/g, "\\'")}', '${safeMeter.replace(/'/g, "\\'")}', this)" style="padding:10px 12px; border-radius:10px; border:${isAct ? '1.5px solid #4F6958' : '1px solid #e2ddd3'}; background:${isAct ? '#f4f7f2' : '#ffffff'}; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
             <div>
-              <div style="font-size:13px; font-weight:${isAct ? '800' : '700'}; color:#0B0F0D;">${safeLabel}</div>
+              <div style="font-size:13px; font-weight:${isAct ? '800' : '700'}; color:#17231F;">${safeLabel}</div>
               <div style="font-size:12px; color:#55625a;">Meter: ${safeMeter} · Band ${safeBand}</div>
             </div>
             ${rightSpan}
@@ -715,17 +715,17 @@
       });
       if (el) {
         el.classList.add('active');
-        el.style.borderColor = '#3B6614';
+        el.style.borderColor = '#4F6958';
         el.style.background = '#f4f7f2';
         el.style.fontWeight = '800';
-        el.style.color = '#0B0F0D';
+        el.style.color = '#17231F';
       }
       if (typeof saveAppState === 'function') saveAppState();
       toast('Low balance alarm set to ' + label);
     }
 
     function toggleChannel(el, channelName) {
-      const checkSvg = '<svg class="channel-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3B6614" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      const checkSvg = '<svg class="channel-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#4F6958" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
       const circleSvg = '<svg class="channel-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8c978f" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>';
       if (el.classList.contains('active')) {
         el.classList.remove('active');
@@ -737,9 +737,9 @@
         toast(channelName + ' disabled');
       } else {
         el.classList.add('active');
-        el.style.borderColor = '#3B6614';
+        el.style.borderColor = '#4F6958';
         el.style.background = '#f4f7f2';
-        el.style.color = '#0B0F0D';
+        el.style.color = '#17231F';
         el.style.fontWeight = '800';
         el.innerHTML = `${checkSvg} <span>${channelName}</span>`;
         toast(channelName + ' enabled');
@@ -966,7 +966,7 @@
       const mins = Math.round((backupHrs - h) * 60);
       const runway = h > 0 ? `~${h}h ${mins}m` : `~${Math.max(5, mins)}m`;
 
-      const row = (k, v) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#fbfaf7; border:1px solid #e8e4d8; border-radius:10px;"><span style="font-size:12.5px; color:#526057; font-weight:600;">${k}</span><span style="font-size:13px; color:#0B0F0D; font-weight:800;">${v}</span></div>`;
+      const row = (k, v) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#fbfaf7; border:1px solid #e8e4d8; border-radius:10px;"><span style="font-size:12.5px; color:#526057; font-weight:600;">${k}</span><span style="font-size:13px; color:#17231F; font-weight:800;">${v}</span></div>`;
 
       if (sourceKey === 'solar') {
         return {
@@ -2126,7 +2126,7 @@
 
           // Subtle oscilloscope grid baselines (±230V peaks and 0V zero-crossing)
           sineCtx.save();
-          sineCtx.strokeStyle = 'rgba(182, 240, 90, 0.12)';
+          sineCtx.strokeStyle = 'rgba(198, 213, 104, 0.12)';
           sineCtx.lineWidth = 1;
           sineCtx.setLineDash([4, 4]);
           [cy, cy - h * 0.28, cy + h * 0.28].forEach(gy => {
@@ -2149,7 +2149,7 @@
             if (x === 0) sineCtx.moveTo(x, y);
             else sineCtx.lineTo(x, y);
           }
-          sineCtx.strokeStyle = '#3B6614';
+          sineCtx.strokeStyle = '#4F6958';
           sineCtx.lineWidth = 1.6;
           sineCtx.stroke();
 
@@ -2162,7 +2162,7 @@
             if (x === 0) sineCtx.moveTo(x, y);
             else sineCtx.lineTo(x, y);
           }
-          sineCtx.strokeStyle = isBlackout ? '#C77F52' : (isSurge ? '#dff0a2' : '#B6F05A');
+          sineCtx.strokeStyle = isBlackout ? '#B77F66' : (isSurge ? '#dff0a2' : '#C6D568');
           sineCtx.lineWidth = 2.4;
           sineCtx.stroke();
 
@@ -2254,8 +2254,8 @@
           chipLabel = 'Meter-Only · Estimated Flow';
         }
         statusChip.innerHTML = `<img class="v-icon v-icon-sm" src="${SEE_BRAND.symbol}" alt="S.E.E." style="width:14px; height:14px; display:block;"><span>${chipLabel}</span>`;
-        statusChip.style.color = isBlackout ? '#E29B6D' : '#B6F05A';
-        statusChip.style.borderColor = isBlackout ? 'rgba(199, 127, 82, 0.55)' : '#2E3230';
+        statusChip.style.color = isBlackout ? '#E29B6D' : '#C6D568';
+        statusChip.style.borderColor = isBlackout ? 'rgba(183, 127, 102, 0.55)' : '#303936';
       }
 
       // Drive live directional SVG conduits (Hybrid 3D stage)
@@ -2268,32 +2268,32 @@
 
       if (lineSolar) {
         lineSolar.setAttribute('class', isSurge ? 'flow-conduit-active fast' : 'flow-conduit-active');
-        lineSolar.setAttribute('stroke', '#B6F05A');
+        lineSolar.setAttribute('stroke', '#C6D568');
       }
       if (lineGrid) {
         if (isBlackout) {
           lineGrid.setAttribute('class', 'flow-conduit-active paused');
-          lineGrid.setAttribute('stroke', '#C77F52');
-          dotGrid?.setAttribute('fill', '#C77F52');
+          lineGrid.setAttribute('stroke', '#B77F66');
+          dotGrid?.setAttribute('fill', '#B77F66');
         } else if (gridKw <= 0.05) {
           lineGrid.setAttribute('class', 'flow-conduit-active paused');
-          lineGrid.setAttribute('stroke', '#9DA6A0');
-          dotGrid?.setAttribute('fill', '#9DA6A0');
+          lineGrid.setAttribute('stroke', '#A5AAA0');
+          dotGrid?.setAttribute('fill', '#A5AAA0');
         } else {
           lineGrid.setAttribute('class', 'flow-conduit-active');
-          lineGrid.setAttribute('stroke', '#F4F1E8');
-          dotGrid?.setAttribute('fill', '#F4F1E8');
+          lineGrid.setAttribute('stroke', '#EAE8DC');
+          dotGrid?.setAttribute('fill', '#EAE8DC');
         }
       }
       if (lineBat) {
         if (batDischargeKw > 0) {
           lineBat.setAttribute('class', 'flow-conduit-active fast');
-          lineBat.setAttribute('stroke', '#C77F52');
-          dotBat?.setAttribute('fill', '#C77F52');
+          lineBat.setAttribute('stroke', '#B77F66');
+          dotBat?.setAttribute('fill', '#B77F66');
         } else if (batChargeKw > 0) {
           lineBat.setAttribute('class', 'flow-conduit-active reverse fast');
-          lineBat.setAttribute('stroke', '#B6F05A');
-          dotBat?.setAttribute('fill', '#B6F05A');
+          lineBat.setAttribute('stroke', '#C6D568');
+          dotBat?.setAttribute('fill', '#C6D568');
         } else {
           lineBat.setAttribute('class', 'flow-conduit-active paused');
           lineBat.setAttribute('stroke', '#6A736E');
@@ -2302,7 +2302,7 @@
       }
       if (lineHome) {
         lineHome.setAttribute('class', loadKw >= 3.0 ? 'flow-conduit-active fast' : 'flow-conduit-active');
-        lineHome.setAttribute('stroke', isBlackout ? '#C77F52' : '#B6F05A');
+        lineHome.setAttribute('stroke', isBlackout ? '#B77F66' : '#C6D568');
       }
 
       // Drive pure-vector non-solar architectural schematic
@@ -2320,16 +2320,16 @@
         const nsBoxGrid = document.getElementById('nsBoxGrid');
         const nsLineGrid = document.getElementById('nsLineGrid');
         const nsLineHome = document.getElementById('nsLineHome');
-        if (nsDotGrid) nsDotGrid.setAttribute('fill', isBlackout ? '#C77F52' : '#B6F05A');
-        if (nsBoxGrid) nsBoxGrid.setAttribute('stroke', isBlackout ? '#C77F52' : '#2E3230');
+        if (nsDotGrid) nsDotGrid.setAttribute('fill', isBlackout ? '#B77F66' : '#C6D568');
+        if (nsBoxGrid) nsBoxGrid.setAttribute('stroke', isBlackout ? '#B77F66' : '#303936');
         if (nsLineGrid) {
           nsLineGrid.setAttribute('class', isBlackout ? 'flow-conduit-active paused' : 'flow-conduit-active');
-          nsLineGrid.setAttribute('stroke', isBlackout ? '#C77F52' : '#F4F1E8');
+          nsLineGrid.setAttribute('stroke', isBlackout ? '#B77F66' : '#EAE8DC');
         }
         if (nsLineHome) {
           const homePowered = !isBlackout || hasBat || hasGen;
           nsLineHome.setAttribute('class', !homePowered ? 'flow-conduit-active paused' : (loadKw >= 3.0 ? 'flow-conduit-active fast' : 'flow-conduit-active'));
-          nsLineHome.setAttribute('stroke', isBlackout ? '#C77F52' : '#B6F05A');
+          nsLineHome.setAttribute('stroke', isBlackout ? '#B77F66' : '#C6D568');
         }
 
         const brBat = document.getElementById('nsBranchBat');
@@ -2345,18 +2345,18 @@
           const nsDotBat = document.getElementById('nsDotBat');
           if (nsLineBat) {
             nsLineBat.setAttribute('class', isBlackout ? 'flow-conduit-active fast' : 'flow-conduit-active paused');
-            nsLineBat.setAttribute('stroke', isBlackout ? '#C77F52' : '#6A736E');
+            nsLineBat.setAttribute('stroke', isBlackout ? '#B77F66' : '#6A736E');
           }
-          if (nsDotBat) nsDotBat.setAttribute('fill', isBlackout ? '#C77F52' : '#9DA6A0');
+          if (nsDotBat) nsDotBat.setAttribute('fill', isBlackout ? '#B77F66' : '#A5AAA0');
         } else if (hasGen) {
           setSvgText('nsValGen', isBlackout ? `${loadKw.toFixed(1)} kW · Active` : `${generatorFuelPct}% · Standby`);
           const nsLineGen = document.getElementById('nsLineGen');
           const nsDotGen = document.getElementById('nsDotGen');
           if (nsLineGen) {
             nsLineGen.setAttribute('class', isBlackout ? 'flow-conduit-active fast' : 'flow-conduit-active paused');
-            nsLineGen.setAttribute('stroke', isBlackout ? '#C77F52' : '#6A736E');
+            nsLineGen.setAttribute('stroke', isBlackout ? '#B77F66' : '#6A736E');
           }
-          if (nsDotGen) nsDotGen.setAttribute('fill', isBlackout ? '#C77F52' : '#9DA6A0');
+          if (nsDotGen) nsDotGen.setAttribute('fill', isBlackout ? '#B77F66' : '#A5AAA0');
         } else {
           setSvgText('nsDirectVal', isBlackout ? 'Grid Feeder Offline · Restore Grid' : `${kwhLeft} kWh left · ₦${burnPerHr.toLocaleString()}/hr burn`);
         }
@@ -2370,7 +2370,7 @@
         } else {
           sineVal.innerText = (isSurge && hasSolar) ? '50.06 Hz · 232.0 V · 0.98 PF' : '50.04 Hz · 231.2 V · 0.96 PF';
         }
-        sineVal.style.color = isBlackout ? '#E29B6D' : '#F4F1E8';
+        sineVal.style.color = isBlackout ? '#E29B6D' : '#EAE8DC';
       }
 
       // Compute exact Live Power Mix percentages summing to 100%
@@ -2534,8 +2534,8 @@
 
       if (isAcOn) {
         sw?.classList.remove('off');
-        if (lbl) { lbl.innerText = 'ON'; lbl.style.color = '#B6F05A'; }
-        if (arc) arc.style.stroke = '#B6F05A';
+        if (lbl) { lbl.innerText = 'ON'; lbl.style.color = '#C6D568'; }
+        if (arc) arc.style.stroke = '#C6D568';
         toast('Living Room AC turned ON (Cooling)');
       } else {
         sw?.classList.add('off');
@@ -2613,7 +2613,7 @@
       const bannerLed = document.getElementById('climateBannerLed');
       if (bannerLed) {
         bannerLed.innerText = isAcOn ? currentTemp + '°C' : 'OFF';
-        bannerLed.style.color = isAcOn ? '#B6F05A' : '#7b8a80';
+        bannerLed.style.color = isAcOn ? '#C6D568' : '#7b8a80';
       }
       if (typeof recalculateAllHouseholdWatts === 'function') {
         recalculateAllHouseholdWatts();
@@ -2695,7 +2695,7 @@
         return `
           <div class="appliance-motion-overlay">
             <div class="pump-impeller-wrap">
-              <svg class="pump-rotor-blades" viewBox="0 0 24 24" fill="none" stroke="#B6F05A" stroke-width="2.5" shape-rendering="geometricPrecision"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              <svg class="pump-rotor-blades" viewBox="0 0 24 24" fill="none" stroke="#C6D568" stroke-width="2.5" shape-rendering="geometricPrecision"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
             </div>
           </div>
         `;
@@ -2841,7 +2841,7 @@
         const priorityClass = d.priority === 'essential' ? 'essential' : (d.priority === 'shed' ? 'shed' : '');
         const priorityLabel = d.priority === 'essential' ? 'Essential 24/7' : (d.priority === 'shed' ? 'Shed on Blackout' : 'Eco-Smart');
         const isOff = !d.state ? 'off' : '';
-        const linkBtn = d.link ? `<button type="button" style="background:none; border:none; color:#3B6614; font-weight:800; font-size:11px; cursor:pointer;" onclick="event.stopPropagation(); navTo('${d.link}')">Climate Dial ›</button>` : '';
+        const linkBtn = d.link ? `<button type="button" style="background:none; border:none; color:#4F6958; font-weight:800; font-size:11px; cursor:pointer;" onclick="event.stopPropagation(); navTo('${d.link}')">Climate Dial ›</button>` : '';
         const imgSrc = APPLIANCE_IMAGES[d.imgKey] || APPLIANCE_IMAGES[d.cat] || APPLIANCE_IMAGES['utility'];
         const transpCls = (typeof isTransparentHardwareAsset === 'function' && isTransparentHardwareAsset(d.cat)) ? 'transparent-asset' : '';
         const motionOverlay = getApplianceMotionOverlay(d.cat, d.state, d.controlVal);
@@ -2868,7 +2868,7 @@
                   <div>
                     <div class="device-title-text">${d.name}</div>
                     <div class="device-meta-sub">
-                      <span style="font-weight:700; color:#0B0F0D;">${d.room}</span> · 
+                      <span style="font-weight:700; color:#17231F;">${d.room}</span> · 
                       <span class="device-priority-tag ${priorityClass}">${priorityLabel}</span>
                       ${linkBtn}
                     </div>
@@ -3251,7 +3251,7 @@
         if (dev.cat === 'climate') {
           document.querySelectorAll('#fs4KMotionOverlay .ac-led-temp, #cinemaMotionOverlay .ac-led-temp').forEach(el => {
             el.innerText = dev.state ? `${Math.round(val)}°C` : 'OFF';
-            el.style.color = dev.state ? '#B6F05A' : '#6c7a70';
+            el.style.color = dev.state ? '#C6D568' : '#6c7a70';
           });
           motionEls.forEach(m => {
             m.querySelectorAll('.ac-breeze-wrap').forEach(wrap => {
@@ -3296,11 +3296,11 @@
             const blades = m.querySelector('.pump-rotor-blades');
             if (blades) {
               blades.style.animationDuration = duration + 's';
-              blades.style.stroke = pct > 0.65 ? '#ff9800' : '#B6F05A';
+              blades.style.stroke = pct > 0.65 ? '#ff9800' : '#C6D568';
             }
             const wrap = m.querySelector('.pump-impeller-wrap');
             if (wrap) {
-              wrap.style.boxShadow = `0 0 ${Math.round(6 + pct * 16)}px rgba(182, 240, 90, ${(0.4 + pct * 0.55).toFixed(2)})`;
+              wrap.style.boxShadow = `0 0 ${Math.round(6 + pct * 16)}px rgba(198, 213, 104, ${(0.4 + pct * 0.55).toFixed(2)})`;
             }
           });
           setTelemetryText(`Turbine: ${rpm.toLocaleString()} RPM · Thrust: ${flowLmin} L/min · Cavitation: ${pct > 0.6 ? 'Rapid' : 'Nominal'}`);
@@ -3310,7 +3310,7 @@
           const pct = Math.max(0, Math.min(1, (val - 40) / 35));
           const duration = (2.4 - pct * 1.95).toFixed(2);
           const duty = Math.round(25 + pct * 75);
-          const glowColor = pct > 0.65 ? '#ff5722' : '#C77F52';
+          const glowColor = pct > 0.65 ? '#ff5722' : '#B77F66';
 
           motionEls.forEach(m => {
             m.querySelectorAll('.heat-thermal-line').forEach(el => {
@@ -3359,7 +3359,7 @@
             const glow = m.querySelector('.tv-ambient-glow');
             if (glow) {
               glow.style.opacity = (0.25 + (pct * 0.75)).toFixed(2);
-              glow.style.boxShadow = `inset 0 0 ${Math.round(8 + pct * 14)}px rgba(182, 240, 90, ${(0.3 + pct * 0.5).toFixed(2)}), 0 0 ${Math.round(10 + pct * 18)}px rgba(182, 240, 90, ${(0.2 + pct * 0.5).toFixed(2)})`;
+              glow.style.boxShadow = `inset 0 0 ${Math.round(8 + pct * 14)}px rgba(198, 213, 104, ${(0.3 + pct * 0.5).toFixed(2)}), 0 0 ${Math.round(10 + pct * 18)}px rgba(198, 213, 104, ${(0.2 + pct * 0.5).toFixed(2)})`;
             }
             const beam = m.querySelector('.tv-scan-beam');
             if (beam) {
@@ -3395,7 +3395,7 @@
             const pulse = m.querySelector('.ev-electron-border-pulse');
             if (pulse) {
               pulse.style.animationDuration = Math.max(0.25, parseFloat(spinSpeed)) + 's';
-              pulse.style.borderColor = pct > 0.6 ? '#B6F05A' : '#3B6614';
+              pulse.style.borderColor = pct > 0.6 ? '#C6D568' : '#4F6958';
             }
           });
           setTelemetryText(`Charge Transfer: ${val}A (${kwRate} kW) · +${Math.round(val * 4.4)} km/h Rate`);
@@ -3521,12 +3521,12 @@
         const drawEl = document.getElementById('climatePowerDraw');
         const bannerLed = document.getElementById('climateBannerLed');
         sw?.classList.toggle('off', !isAcOn);
-        if (lbl) { lbl.innerText = isAcOn ? 'ON' : 'OFF'; lbl.style.color = isAcOn ? '#B6F05A' : '#6e7a72'; }
-        if (arc) arc.style.stroke = isAcOn ? '#B6F05A' : '#25352a';
+        if (lbl) { lbl.innerText = isAcOn ? 'ON' : 'OFF'; lbl.style.color = isAcOn ? '#C6D568' : '#6e7a72'; }
+        if (arc) arc.style.stroke = isAcOn ? '#C6D568' : '#25352a';
         if (drawEl) drawEl.innerText = liveW + ' W';
         if (bannerLed) {
           bannerLed.innerText = isAcOn ? (dev.controlVal + '°C') : 'OFF';
-          bannerLed.style.color = isAcOn ? '#B6F05A' : '#7b8a80';
+          bannerLed.style.color = isAcOn ? '#C6D568' : '#7b8a80';
         }
       }
 
@@ -3636,12 +3636,12 @@
         const drawEl = document.getElementById('climatePowerDraw');
         const bannerLed = document.getElementById('climateBannerLed');
         sw?.classList.toggle('off', !isAcOn);
-        if (lbl) { lbl.innerText = isAcOn ? 'ON' : 'OFF'; lbl.style.color = isAcOn ? '#B6F05A' : '#6e7a72'; }
-        if (arc) arc.style.stroke = isAcOn ? '#B6F05A' : '#25352a';
+        if (lbl) { lbl.innerText = isAcOn ? 'ON' : 'OFF'; lbl.style.color = isAcOn ? '#C6D568' : '#6e7a72'; }
+        if (arc) arc.style.stroke = isAcOn ? '#C6D568' : '#25352a';
         if (drawEl) drawEl.innerText = (isAcOn ? dev.watts : 0) + ' W';
         if (bannerLed) {
           bannerLed.innerText = isAcOn ? (dev.controlVal + '°C') : 'OFF';
-          bannerLed.style.color = isAcOn ? '#B6F05A' : '#7b8a80';
+          bannerLed.style.color = isAcOn ? '#C6D568' : '#7b8a80';
         }
       }
       recalculateAllHouseholdWatts();
@@ -3898,7 +3898,7 @@
             const priorityClass = d.priority === 'essential' ? 'essential' : (d.priority === 'shed' ? 'shed' : '');
             const priorityLabel = d.priority === 'essential' ? 'Essential 24/7' : (d.priority === 'shed' ? 'Shed on Blackout' : 'Eco-Smart');
             const isOff = !d.state ? 'off' : '';
-            const climateLink = (d.cat === 'climate' && d.link) ? `<button style="background:none; border:none; color:#3B6614; font-weight:800; font-size:11px; cursor:pointer;" onclick="event.stopPropagation(); closeRoomDetailModal(); navTo('climate');">Climate Dial ›</button>` : '';
+            const climateLink = (d.cat === 'climate' && d.link) ? `<button style="background:none; border:none; color:#4F6958; font-weight:800; font-size:11px; cursor:pointer;" onclick="event.stopPropagation(); closeRoomDetailModal(); navTo('climate');">Climate Dial ›</button>` : '';
             const imgSrc = APPLIANCE_IMAGES[d.imgKey] || APPLIANCE_IMAGES[d.cat] || APPLIANCE_IMAGES['utility'];
             const motionOverlay = getApplianceMotionOverlay(d.cat, d.state);
 
@@ -3975,9 +3975,9 @@
       const tempText = document.getElementById('climateTempText');
       const bannerLed = document.getElementById('climateBannerLed');
       sw?.classList.toggle('off', !isAcOn);
-      if (lbl) { lbl.innerText = isAcOn ? 'ON' : 'OFF'; lbl.style.color = isAcOn ? '#B6F05A' : '#6e7a72'; }
+      if (lbl) { lbl.innerText = isAcOn ? 'ON' : 'OFF'; lbl.style.color = isAcOn ? '#C6D568' : '#6e7a72'; }
       if (arc) {
-        arc.style.stroke = isAcOn ? '#B6F05A' : '#25352a';
+        arc.style.stroke = isAcOn ? '#C6D568' : '#25352a';
         const pct = (currentTemp - 16) / 14;
         arc.setAttribute('stroke-dashoffset', String(477 - (pct * 310)));
       }
@@ -3985,7 +3985,7 @@
       if (drawEl) drawEl.innerText = (isAcOn ? dev1.watts : 0) + ' W';
       if (bannerLed) {
         bannerLed.innerText = isAcOn ? (currentTemp + '°C') : 'OFF';
-        bannerLed.style.color = isAcOn ? '#B6F05A' : '#7b8a80';
+        bannerLed.style.color = isAcOn ? '#C6D568' : '#7b8a80';
       }
     }
 
@@ -4538,7 +4538,7 @@
           <div class="vending-history-card">
             <div class="vending-history-top">
               <div>
-                <div style="font-size:13px; font-weight:800; color:#0B0F0D;">₦${tx.amountNgn.toLocaleString()} · +${tx.kwh.toFixed(1)} kWh</div>
+                <div style="font-size:13px; font-weight:800; color:#17231F;">₦${tx.amountNgn.toLocaleString()} · +${tx.kwh.toFixed(1)} kWh</div>
                 <div style="font-size:12px; font-weight:600; color:#55625a; margin-top:1px;">${safeDate} · ${safeDisco} ${safeMeter} · ${safeMethod}</div>
               </div>
               <span class="vending-history-status ${tx.applied ? '' : 'pending'}">${tx.applied ? 'Applied' : 'Ready to Load'}</span>
@@ -4889,8 +4889,8 @@
         const isSel = i === selectedInsightsPointIdx;
         return `
           <g>
-            ${isSel ? `<line x1="${pt.x.toFixed(1)}" y1="${pt.y.toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${yBottom}" stroke="#3B6614" stroke-width="1.5" stroke-dasharray="2 2"/>` : ''}
-            <circle class="chart-point-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${isSel ? 5.5 : 3.5}" fill="${isSel ? '#B6F05A' : '#ffffff'}" stroke="${isSel ? '#0B0F0D' : '#3B6614'}" stroke-width="${isSel ? 2.5 : 2}"/>
+            ${isSel ? `<line x1="${pt.x.toFixed(1)}" y1="${pt.y.toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${yBottom}" stroke="#4F6958" stroke-width="1.5" stroke-dasharray="2 2"/>` : ''}
+            <circle class="chart-point-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${isSel ? 5.5 : 3.5}" fill="${isSel ? '#C6D568' : '#ffffff'}" stroke="${isSel ? '#17231F' : '#4F6958'}" stroke-width="${isSel ? 2.5 : 2}"/>
             <circle class="chart-point-hit" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="15" fill="transparent" onclick="selectInsightsPoint(${i})"/>
           </g>
         `;
@@ -5266,7 +5266,7 @@
       if (isTourRunning) return;
       isTourRunning = true;
       const tourBtn = document.getElementById('btnTour');
-      tourBtn.innerHTML = `<svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="#B6F05A"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span>Tour Playing...</span>`;
+      tourBtn.innerHTML = `<svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="#C6D568"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span>Tour Playing...</span>`;
 
       const tourSteps = [
         { screen: 'splash', time: 1800, tip: 'Step 1: Solar Villa Onboarding Splash' },
@@ -5291,7 +5291,7 @@
         await new Promise(r => setTimeout(r, step.time));
       }
 
-      tourBtn.innerHTML = `<svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="#3B6614"><path d="M8 5v14l11-7z"/></svg><span>Auto-Play Tour</span>`;
+      tourBtn.innerHTML = `<svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="#4F6958"><path d="M8 5v14l11-7z"/></svg><span>Auto-Play Tour</span>`;
       isTourRunning = false;
       navTo('home');
       toast('Tour complete! All features active and functional.');
