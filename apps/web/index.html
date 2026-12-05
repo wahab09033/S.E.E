@@ -19,10 +19,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship6">
-<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship6">
-<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship6">
-<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship6">
+<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship7">
+<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship7">
+<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship7">
+<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship7">
 </head>
 <body>
 
@@ -449,40 +449,45 @@
 
               <!-- SEAMLESS 3D VILLA STAGE (HYBRID) OR ARCHITECTURAL SCHEMATIC (NON-SOLAR) -->
               <div class="villa-3d-stage" id="flowVillaStage">
-                <img id="flowVillaPhoto" src="/assets/media/media-6f3e871ec1ca.jpg" alt="3D Solar Villa">
-                <svg class="flow-svg-overlay" id="flowVectorConduits" viewBox="0 0 360 212" preserveAspectRatio="none" aria-hidden="true">
-                  <!-- Solar (top-left) -> Hub (180,104) -->
-                  <path class="flow-conduit-bg" d="M 76 28 C 118 28, 138 72, 174 100"/>
-                  <path id="flowLineSolar" class="flow-conduit-active" stroke="#C6D568" d="M 76 28 C 118 28, 138 72, 174 100"/>
-                  <rect x="12" y="16" width="66" height="22" rx="11" fill="rgba(23,35,31,0.88)" stroke="#303936" stroke-width="1"/>
-                  <circle cx="24" cy="27" r="3.5" fill="#C6D568"/>
-                  <text x="33" y="30.5" fill="#EAE8DC" font-size="10" font-weight="600">SOLAR</text>
+                <img id="flowVillaPhoto" src="/assets/media/see-villa-3d-hero.jpg" alt="S.E.E. 3D Solar Smart Villa">
+                <svg class="flow-svg-overlay" id="flowVectorConduits" viewBox="0 0 600 340" preserveAspectRatio="none" aria-hidden="true">
+                  <!-- Solar (top-left) -> Hub (300,170) -->
+                  <path class="flow-conduit-bg" vector-effect="non-scaling-stroke" d="M 96 42 C 176 42, 224 114, 300 170"/>
+                  <path id="flowLineSolar" class="flow-conduit-active" vector-effect="non-scaling-stroke" stroke="#C6D568" d="M 96 42 C 176 42, 224 114, 300 170"/>
 
-                  <!-- Grid (top-right) -> Hub (180,104) -->
-                  <path class="flow-conduit-bg" d="M 288 28 C 244 28, 222 72, 186 100"/>
-                  <path id="flowLineGrid" class="flow-conduit-active" stroke="#EAE8DC" d="M 288 28 C 244 28, 222 72, 186 100"/>
-                  <rect x="288" y="16" width="60" height="22" rx="11" fill="rgba(23,35,31,0.88)" stroke="#303936" stroke-width="1"/>
-                  <circle id="flowDotGrid" cx="300" cy="27" r="3.5" fill="#EAE8DC"/>
-                  <text x="309" y="30.5" fill="#EAE8DC" font-size="10" font-weight="600">GRID</text>
+                  <!-- Grid (top-right) -> Hub (300,170) -->
+                  <path class="flow-conduit-bg" vector-effect="non-scaling-stroke" d="M 504 42 C 424 42, 376 114, 300 170"/>
+                  <path id="flowLineGrid" class="flow-conduit-active" vector-effect="non-scaling-stroke" stroke="#EAE8DC" d="M 504 42 C 424 42, 376 114, 300 170"/>
 
-                  <!-- Battery (bottom-left) <-> Hub (180,104) -->
-                  <path class="flow-conduit-bg" d="M 64 166 C 110 166, 136 132, 174 108"/>
-                  <path id="flowLineBattery" class="flow-conduit-active paused" stroke="#B77F66" d="M 64 166 C 110 166, 136 132, 174 108"/>
-                  <rect x="12" y="155" width="52" height="22" rx="11" fill="rgba(23,35,31,0.88)" stroke="#303936" stroke-width="1"/>
-                  <circle id="flowDotBattery" cx="24" cy="166" r="3.5" fill="#83998A"/>
-                  <text x="33" y="169.5" fill="#EAE8DC" font-size="10" font-weight="600">LFP</text>
+                  <!-- Battery (bottom-left LFP wall) <-> Hub (300,170) -->
+                  <path class="flow-conduit-bg" vector-effect="non-scaling-stroke" d="M 90 272 C 172 272, 224 222, 300 170"/>
+                  <path id="flowLineBattery" class="flow-conduit-active paused" vector-effect="non-scaling-stroke" stroke="#B77F66" d="M 90 272 C 172 272, 224 222, 300 170"/>
 
-                  <!-- Hub (180,104) -> Home Load (bottom-right) -->
-                  <path class="flow-conduit-bg" d="M 186 108 C 224 132, 248 166, 286 166"/>
-                  <path id="flowLineHome" class="flow-conduit-active" stroke="#C6D568" d="M 186 108 C 224 132, 248 166, 286 166"/>
-                  <rect x="284" y="155" width="64" height="22" rx="11" fill="rgba(23,35,31,0.88)" stroke="#303936" stroke-width="1"/>
-                  <circle cx="296" cy="166" r="3.5" fill="#C6D568"/>
-                  <text x="305" y="169.5" fill="#EAE8DC" font-size="10" font-weight="600">HOME</text>
-
-                  <!-- Central Inverter Hub -->
-                  <circle cx="180" cy="104" r="8" fill="#17231F" stroke="#C6D568" stroke-width="2"/>
-                  <circle cx="180" cy="104" r="3" fill="#C6D568"/>
+                  <!-- Hub (300,170) -> Home Load (bottom-right) -->
+                  <path class="flow-conduit-bg" vector-effect="non-scaling-stroke" d="M 300 170 C 376 222, 428 272, 504 272"/>
+                  <path id="flowLineHome" class="flow-conduit-active" vector-effect="non-scaling-stroke" stroke="#C6D568" d="M 300 170 C 376 222, 428 272, 504 272"/>
                 </svg>
+
+                <!-- CRISP NON-STRETCHING HTML OVERLAY PILLS & CENTRAL INVERTER HUB -->
+                <div class="flow-stage-hud" id="flowStageHud">
+                  <button type="button" class="flow-stage-pill pill-tl" onclick="openSourceInspectorModal('solar')" title="Inspect Solar PV">
+                    <svg class="flow-pill-dot" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3.6" fill="#C6D568"/></svg>
+                    <span>SOLAR</span>
+                  </button>
+                  <button type="button" class="flow-stage-pill pill-tr" onclick="openSourceInspectorModal('grid')" title="Inspect Grid Feeder">
+                    <svg class="flow-pill-dot" viewBox="0 0 8 8" aria-hidden="true"><circle id="flowDotGrid" cx="4" cy="4" r="3.6" fill="#EAE8DC"/></svg>
+                    <span>GRID</span>
+                  </button>
+                  <button type="button" class="flow-stage-pill pill-bl" onclick="openSourceInspectorModal('battery')" title="Inspect LFP Battery">
+                    <svg class="flow-pill-dot" viewBox="0 0 8 8" aria-hidden="true"><circle id="flowDotBattery" cx="4" cy="4" r="3.6" fill="#83998A"/></svg>
+                    <span>LFP</span>
+                  </button>
+                  <button type="button" class="flow-stage-pill pill-br" onclick="navTo('devices')" title="Inspect Home Load">
+                    <svg class="flow-pill-dot" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="3.6" fill="#C6D568"/></svg>
+                    <span>HOME</span>
+                  </button>
+                  <div class="flow-hub-core" aria-hidden="true"><span></span></div>
+                </div>
 
                 <!-- PURE-VECTOR ARCHITECTURAL SCHEMATIC FOR NON-SOLAR HOUSEHOLDS (NO FAKE SOLAR PANELS) -->
                 <svg class="flow-nonsolar-svg" id="flowNonSolarSchematic" viewBox="0 0 360 212" preserveAspectRatio="xMidYMid meet" aria-label="Grid and Meter Power Topology">
@@ -2183,7 +2188,7 @@
   <!-- ==============================================================
        CORE APPLICATION JAVASCRIPT ENGINE
        ============================================================== -->
-  <script src="/src/app-logic.js?v=flagship6"></script>
-  <script src="/src/api-bridge.js?v=flagship6" defer></script>
+  <script src="/src/app-logic.js?v=flagship7"></script>
+  <script src="/src/api-bridge.js?v=flagship7" defer></script>
 </body>
 </html>

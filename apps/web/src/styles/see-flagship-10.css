@@ -909,3 +909,105 @@ body[data-theme="light"] {
   align-items: center;
   justify-content: center;
 }
+
+/* ==========================================================================
+   3D ENERGY FLOW STAGE — ULTRA-SHARP ARCHITECTURAL RENDER & CRISP GLASS HUD
+   ========================================================================== */
+.villa-3d-stage {
+  background: #17231F !important;
+  border: 1px solid rgba(234, 232, 220, 0.1) !important;
+  border-radius: 22px !important;
+  height: 248px;
+}
+.villa-3d-stage #flowVillaPhoto {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 48%;
+  filter: contrast(1.03) saturate(1.02) !important;
+}
+.villa-3d-stage.outage-active #flowVillaPhoto {
+  filter: brightness(0.76) saturate(0.65) !important;
+}
+.villa-3d-stage::after {
+  box-shadow: inset 0 0 32px 10px rgba(23, 35, 31, 0.72) !important;
+}
+.villa-3d-stage.non-solar-stage .flow-stage-hud {
+  display: none !important;
+}
+.flow-stage-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  pointer-events: none;
+}
+.flow-stage-pill {
+  position: absolute;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(23, 35, 31, 0.78);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(234, 232, 220, 0.14);
+  color: #EAE8DC;
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(23, 35, 31, 0.34);
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.flow-stage-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(198, 213, 104, 0.5);
+  background: rgba(32, 44, 40, 0.9);
+}
+.flow-stage-pill:active {
+  transform: scale(0.97);
+}
+.flow-stage-pill.pill-tl { top: 14px; left: 14px; }
+.flow-stage-pill.pill-tr { top: 14px; right: 14px; }
+.flow-stage-pill.pill-bl { bottom: 42px; left: 14px; }
+.flow-stage-pill.pill-br { bottom: 42px; right: 14px; }
+.flow-pill-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  display: block;
+}
+.flow-hub-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(23, 35, 31, 0.92);
+  border: 2px solid #C6D568;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(23, 35, 31, 0.48);
+}
+.flow-hub-core span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #C6D568;
+  display: block;
+}
+.flow-conduit-bg {
+  stroke: rgba(234, 232, 220, 0.18) !important;
+  stroke-width: 1.8 !important;
+}
+.flow-conduit-active {
+  stroke-width: 2.2 !important;
+  stroke-dasharray: 5 8 !important;
+}
