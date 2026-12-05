@@ -3050,7 +3050,9 @@
             sessionStorage.setItem('see_splash_visited', '1');
           }
         } catch (e) {}
+        if (typeof startSplashLivingHero === 'function') startSplashLivingHero();
       } else {
+        if (typeof stopSplashLivingHero === 'function') stopSplashLivingHero();
         phoneViewport?.classList.remove('splash-mode');
         phoneViewport?.classList.remove('dark-telemetry-mode');
         const isDark = currentAppTheme === 'dark';
@@ -6547,4 +6549,156 @@
       };
       reader.readAsDataURL(file);
       event.target.value = '';
+    }
+
+    /* ========================================================================
+       LIVING ARCHITECTURAL SPLASH HERO (60FPS KEN BURNS + PARALLAX + GLASS PINS)
+       ======================================================================== */
+    const _splashHeroState = {
+      running: false,
+      rafId: 0,
+      startTs: 0,
+      targetPx: 0,
+      targetPy: 0,
+      curPx: 0,
+      curPy: 0,
+      tickTimer: null,
+      sheenTimer: null,
+      tickStep: 0,
+      boundMove: null,
+      boundLeave: null
+    };
+
+    function _triggerSplashSheen() {
+      const btn = document.getElementById('btnGetStarted');
+      if (!btn || !_splashHeroState.running) return;
+      btn.classList.remove('sheen-sweep');
+      void btn.offsetWidth;
+      btn.classList.add('sheen-sweep');
+      setTimeout(() => btn.classList.remove('sheen-sweep'), 960);
+    }
+
+    function _tickSplashHeroTelemetry() {
+      if (!_splashHeroState.running) return;
+      const solarSeq = ['3.4 kW', '3.5 kW', '3.6 kW', '3.4 kW', '3.3 kW', '3.5 kW'];
+      const reserveSeq = ['78% LFP', '79% LFP', '79% LFP', '78% LFP', '78% LFP', '80% LFP'];
+      _splashHeroState.tickStep = (_splashHeroState.tickStep + 1) % solarSeq.length;
+      const solarEl = document.getElementById('splashPinSolarVal');
+      const resEl = document.getElementById('splashPinReserveVal');
+      if (solarEl) solarEl.innerText = solarSeq[_splashHeroState.tickStep];
+      if (resEl) resEl.innerText = reserveSeq[_splashHeroState.tickStep];
+    }
+
+    function _loopSplashLivingHero(ts) {
+      if (!_splashHeroState.running) {
+        _splashHeroState.rafId = 0;
+        return;
+      }
+      if (!_splashHeroState.startTs) _splashHeroState.startTs = ts;
+      const elapsed = (ts - _splashHeroState.startTs) / 1000;
+
+      // Smooth spring-damped pointer parallax
+      _splashHeroState.curPx += (_splashHeroState.targetPx - _splashHeroState.curPx) * 0.06;
+      _splashHeroState.curPy += (_splashHeroState.targetPy - _splashHeroState.curPy) * 0.06;
+
+      // 1. Slow cinematic Ken Burns architectural camera drift on the dusk villa
+      const img = document.getElementById('seeSplashHeroImg');
+      if (img) {
+        const scale = 1.036 + Math.sin(elapsed * 0.26) * 0.022;
+        const driftX = Math.sin(elapsed * 0.21) * 8 - _splashHeroState.curPx * 9;
+        const driftY = Math.cos(elapsed * 0.17) * 5 - _splashHeroState.curPy * 6;
+        img.style.transform = `translate3d(${driftX.toFixed(2)}px, ${driftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      }
+
+      // 2. Gentle breathing pulse on live lime beacons
+      const dotScale = 0.90 + 0.18 * (0.5 + 0.5 * Math.sin(elapsed * 2.5));
+      document.querySelectorAll('#screen-splash .see-pin-beacon').forEach((dot, idx) => {
+        const p = 0.52 + 0.48 * (0.5 + 0.5 * Math.sin(elapsed * 2.4 + idx * 1.1));
+        dot.style.opacity = p.toFixed(3);
+        dot.style.transform = `scale(${dotScale.toFixed(3)})`;
+      });
+
+      // 3. Staggered floating motion + subtle depth parallax on the 3 glass telemetry pins
+      if (elapsed > 1.55) {
+        const blend = Math.min(1, (elapsed - 1.55) / 0.85);
+        document.querySelectorAll('#seeSplashPins .see-hero-pin').forEach((pin, idx) => {
+          if (pin.style.transition !== 'none') pin.style.transition = 'none';
+          const floatY = Math.sin(elapsed * 1.05 + idx * 1.95) * 4.5 * blend;
+          const floatX = Math.cos(elapsed * 0.72 + idx * 1.4) * 2.0 * blend;
+          const px = (_splashHeroState.curPx * (11 + idx * 2.5)) * blend;
+          const py = (_splashHeroState.curPy * (8 + idx * 1.8)) * blend;
+          pin.style.transform = `translate3d(${(floatX + px).toFixed(2)}px, ${(floatY + py).toFixed(2)}px, 0)`;
+        });
+      }
+
+      _splashHeroState.rafId = requestAnimationFrame(_loopSplashLivingHero);
+    }
+
+    function startSplashLivingHero() {
+      const splash = document.getElementById('screen-splash');
+      if (!splash) return;
+      stopSplashLivingHero();
+      _splashHeroState.running = true;
+      _splashHeroState.startTs = 0;
+      _splashHeroState.targetPx = 0;
+      _splashHeroState.targetPy = 0;
+      _splashHeroState.curPx = 0;
+      _splashHeroState.curPy = 0;
+
+      // Choreographed staggered reveal (works smoothly regardless of OS reduced-motion)
+      splash.classList.remove('splash-choreo-ready');
+      splash.classList.add('splash-choreo-init');
+      document.querySelectorAll('#seeSplashPins .see-hero-pin').forEach(p => {
+        p.style.transition = '';
+        p.style.transform = '';
+      });
+      void splash.offsetWidth;
+      requestAnimationFrame(() => {
+        if (!_splashHeroState.running) return;
+        splash.classList.remove('splash-choreo-init');
+        splash.classList.add('splash-choreo-ready');
+      });
+
+      // Desktop subtle cursor depth parallax
+      _splashHeroState.boundMove = (e) => {
+        if (!window.matchMedia('(pointer: fine)').matches) return;
+        const rect = splash.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        _splashHeroState.targetPx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+        _splashHeroState.targetPy = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+      };
+      _splashHeroState.boundLeave = () => {
+        _splashHeroState.targetPx = 0;
+        _splashHeroState.targetPy = 0;
+      };
+      splash.addEventListener('pointermove', _splashHeroState.boundMove, { passive: true });
+      splash.addEventListener('pointerleave', _splashHeroState.boundLeave, { passive: true });
+
+      _splashHeroState.rafId = requestAnimationFrame(_loopSplashLivingHero);
+      _splashHeroState.tickTimer = setInterval(_tickSplashHeroTelemetry, 3400);
+      _splashHeroState.sheenTimer = setInterval(_triggerSplashSheen, 6600);
+      setTimeout(_triggerSplashSheen, 1800);
+    }
+
+    function stopSplashLivingHero() {
+      _splashHeroState.running = false;
+      if (_splashHeroState.rafId) {
+        cancelAnimationFrame(_splashHeroState.rafId);
+        _splashHeroState.rafId = 0;
+      }
+      if (_splashHeroState.tickTimer) {
+        clearInterval(_splashHeroState.tickTimer);
+        _splashHeroState.tickTimer = null;
+      }
+      if (_splashHeroState.sheenTimer) {
+        clearInterval(_splashHeroState.sheenTimer);
+        _splashHeroState.sheenTimer = null;
+      }
+      const splash = document.getElementById('screen-splash');
+      if (splash && _splashHeroState.boundMove) {
+        splash.removeEventListener('pointermove', _splashHeroState.boundMove);
+        splash.removeEventListener('pointerleave', _splashHeroState.boundLeave);
+        _splashHeroState.boundMove = null;
+        _splashHeroState.boundLeave = null;
+      }
     }

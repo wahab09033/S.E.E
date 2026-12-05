@@ -2265,6 +2265,179 @@ body.fullscreen-native-app .phone-shell {
 [data-theme="dark"] .modal-sheet-content .option-selection-card.active * {
   color: #17231F !important;
 }
+
+/* ==========================================================================
+   LIVING ARCHITECTURAL SPLASH HERO (CINEMATIC DRIFT + GLASS TELEMETRY PINS)
+   ========================================================================== */
+#screen-splash .see-hero-image {
+  will-change: transform;
+  transform-origin: 54% 46%;
+}
+
+/* Floating frosted-glass architectural telemetry pins anchored on the villa */
+.see-splash-pins {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.see-hero-pin {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 13px 8px 11px;
+  border-radius: 999px;
+  background: rgba(20, 31, 27, 0.62);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(234, 232, 220, 0.20);
+  box-shadow: 0 10px 28px rgba(7, 13, 11, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  will-change: transform, opacity;
+  transition: opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.see-pin-beacon {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.see-pin-beacon.lime {
+  background: #C6D568;
+}
+.see-pin-beacon.sage {
+  background: #EAE8DC;
+}
+.see-pin-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.15;
+}
+.see-pin-label {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: rgba(234, 232, 220, 0.78);
+  text-transform: uppercase;
+}
+.see-pin-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #F5F4EE;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mobile full-bleed pin anchors (upper twilight villa zone) */
+.see-hero-pin.pin-solar   { top: 15%; right: 6%; }
+.see-hero-pin.pin-climate { top: 34%; left: 6%; }
+.see-hero-pin.pin-reserve { top: 43%; right: 6%; }
+
+/* Desktop 2-column split pin anchors (right villa half) */
+@media (min-width: 860px) {
+  .see-hero-pin.pin-solar   { top: 24%; right: 10%; left: auto; }
+  .see-hero-pin.pin-climate { top: 53%; left: 14%; right: auto; }
+  .see-hero-pin.pin-reserve { top: auto; bottom: 13%; right: 9%; left: auto; }
+}
+@media (max-width: 420px) {
+  .see-hero-pin {
+    padding: 7px 11px 7px 10px;
+    gap: 7px;
+  }
+  .see-pin-label { font-size: 11px; }
+  .see-pin-val   { font-size: 12px; }
+  .see-hero-pin.pin-reserve { display: none; }
+}
+
+/* Primary CTA tactile specular sheen & arrow glide */
+#screen-splash .btn-see-get-started {
+  position: relative;
+  overflow: hidden;
+}
+#screen-splash .btn-see-get-started::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -45%;
+  width: 34%;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.38) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(0) skewX(-18deg);
+  pointer-events: none;
+  opacity: 0;
+}
+#screen-splash .btn-see-get-started.sheen-sweep::after {
+  opacity: 1;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+  transform: translateX(460%) skewX(-18deg);
+}
+#screen-splash .btn-see-get-started:hover .see-cta-arrow {
+  transform: translateX(4px);
+}
+
+/* Grounded whisper-quiet utility trust strip at bottom of left column */
+#screen-splash .see-splash-trust-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(234, 232, 220, 0.10);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: rgba(234, 232, 220, 0.56);
+  text-transform: uppercase;
+}
+#screen-splash .see-splash-trust-bar .trust-sep {
+  opacity: 0.45;
+}
+@media (max-width: 859px) {
+  #screen-splash .see-splash-trust-bar {
+    margin-top: 14px;
+    padding-top: 10px;
+    font-size: 11px;
+    justify-content: center;
+  }
+}
+
+/* Choreographed reveal transitions (JS-driven so Windows reduced-motion never freezes them) */
+#screen-splash.splash-choreo-init .see-brand-area,
+#screen-splash.splash-choreo-init .see-hl-line,
+#screen-splash.splash-choreo-init .see-description,
+#screen-splash.splash-choreo-init .see-cta-container,
+#screen-splash.splash-choreo-init .see-splash-trust-bar,
+#screen-splash.splash-choreo-init .see-hero-pin {
+  opacity: 0 !important;
+  transform: translateY(14px);
+  animation: none !important;
+}
+#screen-splash.splash-choreo-ready .see-brand-area,
+#screen-splash.splash-choreo-ready .see-hl-line,
+#screen-splash.splash-choreo-ready .see-description,
+#screen-splash.splash-choreo-ready .see-cta-container,
+#screen-splash.splash-choreo-ready .see-splash-trust-bar,
+#screen-splash.splash-choreo-ready .see-hero-pin {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: translateY(0);
+  transition: opacity 0.62s cubic-bezier(0.16, 1, 0.3, 1), transform 0.68s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#screen-splash.splash-choreo-ready .see-brand-area      { transition-delay: 0.06s; }
+#screen-splash.splash-choreo-ready .see-hl-line.hl-1    { transition-delay: 0.16s; }
+#screen-splash.splash-choreo-ready .see-hl-line.hl-2    { transition-delay: 0.28s; }
+#screen-splash.splash-choreo-ready .see-description     { transition-delay: 0.38s; }
+#screen-splash.splash-choreo-ready .see-cta-container   { transition-delay: 0.46s; }
+#screen-splash.splash-choreo-ready .see-splash-trust-bar{ transition-delay: 0.54s; }
+#screen-splash.splash-choreo-ready .see-hero-pin.pin-solar   { transition-delay: 0.56s; }
+#screen-splash.splash-choreo-ready .see-hero-pin.pin-climate { transition-delay: 0.70s; }
+#screen-splash.splash-choreo-ready .see-hero-pin.pin-reserve { transition-delay: 0.84s; }
 @media (min-width: 720px) {
   .see-connect-stage {
     width: 280px;
