@@ -2214,12 +2214,33 @@
       if (elLoadStat) elLoadStat.innerText = houseLoadKw.toFixed(1) + ' kW';
       if (elLoadTag) elLoadTag.innerText = `${activeCount} on`;
 
-      // Toggle hardware visibility on Energy Flow Live (zero fake solar panels!)
+      // Always keep the ultra-sharp 3D architectural villa visible — swap to the
+      // solar-free 3D architectural villa when hasSolar is false (zero fake solar panels!)
       const stage = document.getElementById('flowVillaStage');
       if (stage) {
         stage.classList.toggle('outage-active', isBlackout);
-        stage.classList.toggle('non-solar-stage', !hasSolar);
+        stage.classList.remove('non-solar-stage');
       }
+      const villaImg = document.getElementById('flowVillaPhoto');
+      if (villaImg) {
+        const targetSrc = hasSolar ? '/assets/media/see-villa-3d-hero.jpg' : '/assets/media/see-villa-3d-grid.jpg';
+        if (villaImg.getAttribute('src') !== targetSrc) {
+          villaImg.setAttribute('src', targetSrc);
+        }
+        villaImg.alt = hasSolar ? 'S.E.E. 3D Solar Smart Villa' : 'S.E.E. 3D Grid Smart Villa';
+      }
+      const grpSolar = document.getElementById('flowGroupSolar');
+      const pillSolar = document.getElementById('flowPillSolar');
+      if (grpSolar) grpSolar.style.display = hasSolar ? '' : 'none';
+      if (pillSolar) pillSolar.style.display = hasSolar ? '' : 'none';
+
+      const showBackupNode = hasBat || hasGen;
+      const grpBat = document.getElementById('flowGroupBattery');
+      const pillBat = document.getElementById('flowPillBattery');
+      const pillBatLbl = document.getElementById('flowPillBatteryLabel');
+      if (grpBat) grpBat.style.display = showBackupNode ? '' : 'none';
+      if (pillBat) pillBat.style.display = showBackupNode ? '' : 'none';
+      if (pillBatLbl) pillBatLbl.innerText = hasBat ? 'LFP' : 'GEN';
       const btnSurge = document.getElementById('btnFlowSimSurge');
       if (btnSurge) {
         btnSurge.style.display = hasSolar ? '' : 'none';
