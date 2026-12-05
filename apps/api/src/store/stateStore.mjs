@@ -71,7 +71,8 @@ export function createDefaultState(cfg) {
     ],
     verifiedPayments: {},     // { [paystackRef]: { amountNgn, verifiedAt, consumed } }
     idempotencyLedger: {},    // { [idempotencyKey]: { receipt, meterBalanceNgn } }
-    lastSwitchTimestamps: {}  // { [deviceId]: epochMs } for anti-short-cycle protection
+    lastSwitchTimestamps: {}, // { [deviceId]: epochMs } for anti-short-cycle protection
+    accounts: {}              // { [meterDigits]: isolated per-account profile & settings }
   };
 }
 
@@ -90,6 +91,9 @@ export class StateStore {
           parsed.verifiedPayments = parsed.verifiedPayments || {};
           parsed.idempotencyLedger = parsed.idempotencyLedger || {};
           parsed.lastSwitchTimestamps = parsed.lastSwitchTimestamps || {};
+          parsed.accounts = (parsed.accounts && typeof parsed.accounts === 'object' && !Array.isArray(parsed.accounts))
+            ? parsed.accounts
+            : {};
           return parsed;
         }
       }

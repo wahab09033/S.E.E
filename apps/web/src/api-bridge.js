@@ -298,6 +298,32 @@
     }
   }
 
+  let accountPushTimer = null;
+  window.__seePushAccountRecord = function (meterKey, snapshot) {
+    if (!bridgeState.connected || !meterKey) return;
+    const digits = String(meterKey).replace(/\D/g, '').slice(0, 13);
+    if (digits.length < 11) return;
+    if (accountPushTimer) clearTimeout(accountPushTimer);
+    accountPushTimer = setTimeout(() => {
+      apiFetch(`/api/accounts/${digits}`, {
+        method: 'PUT',
+        body: JSON.stringify(snapshot)
+      }).catch(() => {});
+    }, 180);
+  };
+
+  window.__seeFetchAccountRecord = async function (meterKey) {
+    if (!bridgeState.connected || !meterKey) return null;
+    const digits = String(meterKey).replace(/\D/g, '').slice(0, 13);
+    if (digits.length < 11) return null;
+    try {
+      const resp = await apiFetch(`/api/accounts/${digits}`);
+      return resp?.found ? resp.account : null;
+    } catch {
+      return null;
+    }
+  };
+
   async function bootBridge() {
     try {
       // Establish signed HttpOnly SameSite=Strict session cookie before reading state

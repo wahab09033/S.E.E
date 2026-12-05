@@ -1155,102 +1155,183 @@
     }
 
     const SEE_STORAGE_KEY = 'see_app_state_v1';
+    const SEE_ACCOUNTS_DB_KEY = 'see_accounts_db_v2';
+    const SEE_ACTIVE_METER_KEY = 'see_active_meter_v2';
+    let DEFAULT_DEVICES_TEMPLATE = null;
+
+    function normalizeMeterKey(raw) {
+      const digits = String(raw || '').replace(/\D/g, '').slice(0, 13);
+      return digits.length >= 11 ? digits : '01428920412';
+    }
+
+    function getActiveAccountKey() {
+      const prop = typeof getActiveProperty === 'function' ? getActiveProperty() : null;
+      return normalizeMeterKey(prop?.meterNo || (typeof linkedMeterNumber !== 'undefined' ? linkedMeterNumber : '01428920412'));
+    }
+
+    function readAccountsDb() {
+      try {
+        if (typeof localStorage === 'undefined') return {};
+        const raw = localStorage.getItem(SEE_ACCOUNTS_DB_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function writeAccountsDb(db) {
+      try {
+        if (typeof localStorage === 'undefined') return;
+        localStorage.setItem(SEE_ACCOUNTS_DB_KEY, JSON.stringify(db));
+      } catch {}
+    }
+
+    function readAccountRecord(meterKey) {
+      const key = normalizeMeterKey(meterKey);
+      const db = readAccountsDb();
+      return Object.prototype.hasOwnProperty.call(db, key) ? db[key] : null;
+    }
+
+    function cloneDefaultDevices() {
+      if (!DEFAULT_DEVICES_TEMPLATE && typeof householdDevices !== 'undefined' && Array.isArray(householdDevices)) {
+        DEFAULT_DEVICES_TEMPLATE = JSON.parse(JSON.stringify(householdDevices));
+      }
+      return DEFAULT_DEVICES_TEMPLATE ? JSON.parse(JSON.stringify(DEFAULT_DEVICES_TEMPLATE)) : [];
+    }
+
+    function buildAccountSnapshot() {
+      return {
+        v: 2,
+        theme: currentAppTheme,
+        activePropertyId,
+        linkedMeterNumber: typeof linkedMeterNumber !== 'undefined' ? linkedMeterNumber : '0142 8920 412',
+        linkedDisCo: typeof linkedDisCo !== 'undefined' ? linkedDisCo : 'Ikeja Electric',
+        linkedDisCoCode: typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC',
+        currentMeterBal,
+        currentTariffRate,
+        currentDisplayUnit,
+        currentDailySpend,
+        currentInverterPriority,
+        powerSetup: { ...powerSetup },
+        telemetryMode,
+        pairedHardware: { ...pairedHardware },
+        meterType: typeof onboardMeterType !== 'undefined' ? onboardMeterType : 'prepaid',
+        spendCapAutoShed,
+        isBlackout,
+        isSurge,
+        avatar: typeof currentUserAvatar === 'object' && currentUserAvatar
+          ? { type: currentUserAvatar.type || 'preset', id: currentUserAvatar.id || 'sage-mono', dataUrl: currentUserAvatar.dataUrl || '' }
+          : { type: 'preset', id: 'sage-mono', dataUrl: '' },
+        linkedProperties: JSON.parse(JSON.stringify(linkedProperties || [])),
+        devices: typeof householdDevices !== 'undefined' ? householdDevices.map(d => ({
+          id: d.id, name: d.name, room: d.room, cat: d.cat, imgKey: d.imgKey,
+          watts: d.watts, baseWatts: d.baseWatts, state: d.state, priority: d.priority,
+          controllable: d.controllable, controlType: d.controlType, controlVal: d.controlVal,
+          controlMin: d.controlMin, controlMax: d.controlMax, controlStep: d.controlStep,
+          controlUnit: d.controlUnit, controlLabel: d.controlLabel, motionDesc: d.motionDesc
+        })) : [],
+        vendingTransactions: typeof vendingTransactions !== 'undefined' ? JSON.parse(JSON.stringify(vendingTransactions)) : []
+      };
+    }
+
+    function hydrateAccountSnapshot(s) {
+      if (!s || typeof s !== 'object') return false;
+      if (s.theme === 'dark' || s.theme === 'light') setAppTheme(s.theme, true);
+
+      if (Array.isArray(s.linkedProperties) && s.linkedProperties.length > 0) {
+        const cleaned = s.linkedProperties.filter(p => p && p.id !== 'beach');
+        if (cleaned.length > 0) linkedProperties = JSON.parse(JSON.stringify(cleaned));
+      }
+      if (s.activePropertyId && linkedProperties.some(p => p.id === s.activePropertyId)) {
+        activePropertyId = s.activePropertyId;
+      } else {
+        activePropertyId = linkedProperties[0]?.id || 'primary';
+      }
+      if (s.linkedMeterNumber) linkedMeterNumber = s.linkedMeterNumber;
+      if (s.linkedDisCo) linkedDisCo = s.linkedDisCo;
+      if (s.linkedDisCoCode) linkedDisCoCode = s.linkedDisCoCode;
+      if (typeof s.currentMeterBal === 'number') currentMeterBal = s.currentMeterBal;
+      if (typeof s.currentTariffRate === 'number') currentTariffRate = s.currentTariffRate;
+      if (s.currentDisplayUnit) currentDisplayUnit = s.currentDisplayUnit;
+      if (typeof s.currentDailySpend === 'number') currentDailySpend = s.currentDailySpend;
+      if (s.currentInverterPriority) currentInverterPriority = s.currentInverterPriority;
+      if (s.powerSetup && typeof s.powerSetup === 'object') {
+        powerSetup = {
+          hasSolar: 'hasSolar' in s.powerSetup ? !!s.powerSetup.hasSolar : true,
+          hasBattery: 'hasBattery' in s.powerSetup ? !!s.powerSetup.hasBattery : true,
+          hasGenerator: 'hasGenerator' in s.powerSetup ? !!s.powerSetup.hasGenerator : true
+        };
+      }
+      if (s.telemetryMode === 'meter-only' || s.telemetryMode === 'live') telemetryMode = s.telemetryMode;
+      if (s.pairedHardware && typeof s.pairedHardware === 'object') {
+        pairedHardware = {
+          inverter: !!s.pairedHardware.inverter,
+          ctClamp: !!s.pairedHardware.ctClamp,
+          smartPlugs: !!s.pairedHardware.smartPlugs
+        };
+      }
+      if ((s.meterType === 'postpaid' || s.meterType === 'prepaid') && typeof onboardMeterType !== 'undefined') {
+        onboardMeterType = s.meterType;
+      }
+      spendCapAutoShed = !!s.spendCapAutoShed;
+      isBlackout = !!s.isBlackout;
+      isSurge = !!s.isSurge;
+      if (s.avatar && (s.avatar.type === 'custom' || s.avatar.type === 'preset')) {
+        currentUserAvatar = { type: s.avatar.type, id: s.avatar.id || 'sage-mono', dataUrl: s.avatar.dataUrl || '' };
+      } else {
+        currentUserAvatar = { type: 'preset', id: 'sage-mono', dataUrl: '' };
+      }
+      if (Array.isArray(s.devices) && s.devices.length > 0) {
+        householdDevices = JSON.parse(JSON.stringify(s.devices));
+      }
+      if (Array.isArray(s.vendingTransactions)) {
+        vendingTransactions = JSON.parse(JSON.stringify(s.vendingTransactions));
+      }
+      document.getElementById('switchSpendCap')?.classList.toggle('off', !spendCapAutoShed);
+      const capEl = document.getElementById('dailySpendValueDisplay');
+      if (capEl) capEl.textContent = '₦' + currentDailySpend.toLocaleString();
+      renderLinkedPropertiesList();
+      syncActiveAccountModalUI();
+      if (typeof syncPowerSetupControls === 'function') syncPowerSetupControls();
+      return true;
+    }
 
     function saveAppState() {
       try {
         if (typeof localStorage === 'undefined') return;
-        const snapshot = {
-          v: 1,
-          theme: currentAppTheme,
-          activePropertyId,
-          linkedMeterNumber: typeof linkedMeterNumber !== 'undefined' ? linkedMeterNumber : '0142 8920 412',
-          linkedDisCo: typeof linkedDisCo !== 'undefined' ? linkedDisCo : 'Ikeja Electric',
-          linkedDisCoCode: typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC',
-          currentMeterBal,
-          currentTariffRate,
-          currentDisplayUnit,
-          currentDailySpend,
-          currentInverterPriority,
-          powerSetup: { ...powerSetup },
-          telemetryMode,
-          pairedHardware: { ...pairedHardware },
-          meterType: typeof onboardMeterType !== 'undefined' ? onboardMeterType : 'prepaid',
-          spendCapAutoShed,
-          isBlackout,
-          isSurge,
-          linkedProperties,
-          devices: typeof householdDevices !== 'undefined' ? householdDevices.map(d => ({
-            id: d.id, name: d.name, room: d.room, cat: d.cat, imgKey: d.imgKey,
-            watts: d.watts, baseWatts: d.baseWatts, state: d.state, priority: d.priority,
-            controllable: d.controllable, controlType: d.controlType, controlVal: d.controlVal,
-            controlMin: d.controlMin, controlMax: d.controlMax, controlStep: d.controlStep,
-            controlUnit: d.controlUnit, controlLabel: d.controlLabel, motionDesc: d.motionDesc
-          })) : [],
-          vendingTransactions: typeof vendingTransactions !== 'undefined' ? vendingTransactions : []
-        };
-        localStorage.setItem(SEE_STORAGE_KEY, JSON.stringify(snapshot));
+        const meterKey = getActiveAccountKey();
+        const snapshot = buildAccountSnapshot();
+        const db = readAccountsDb();
+        db[meterKey] = snapshot;
+        writeAccountsDb(db);
+        localStorage.setItem(SEE_ACTIVE_METER_KEY, meterKey);
+        localStorage.removeItem('see_user_avatar_v1');
+        if (typeof window.__seePushAccountRecord === 'function') {
+          window.__seePushAccountRecord(meterKey, snapshot);
+        }
       } catch (e) {}
     }
 
     function loadAppState() {
       try {
         if (typeof localStorage === 'undefined') return false;
+        cloneDefaultDevices();
+        const activeKey = localStorage.getItem(SEE_ACTIVE_METER_KEY);
+        if (activeKey) {
+          const rec = readAccountRecord(activeKey);
+          if (rec) return hydrateAccountSnapshot(rec);
+        }
         const raw = localStorage.getItem(SEE_STORAGE_KEY);
         if (!raw) return false;
         const s = JSON.parse(raw);
         if (!s || s.v !== 1) return false;
-
-        if (s.theme === 'dark' || s.theme === 'light') setAppTheme(s.theme, true);
-
-        if (Array.isArray(s.linkedProperties) && s.linkedProperties.length > 0) {
-          // Strip legacy auto-seeded demo 'beach' property so only real linked properties remain
-          const cleaned = s.linkedProperties.filter(p => p && p.id !== 'beach');
-          if (cleaned.length > 0) linkedProperties = cleaned;
+        const ok = hydrateAccountSnapshot(s);
+        if (ok) {
+          saveAppState();
+          localStorage.removeItem(SEE_STORAGE_KEY);
         }
-        if (s.activePropertyId && linkedProperties.some(p => p.id === s.activePropertyId)) {
-          activePropertyId = s.activePropertyId;
-        } else {
-          activePropertyId = linkedProperties[0]?.id || 'primary';
-        }
-        if (s.linkedMeterNumber) linkedMeterNumber = s.linkedMeterNumber;
-        if (s.linkedDisCo) linkedDisCo = s.linkedDisCo;
-        if (s.linkedDisCoCode) linkedDisCoCode = s.linkedDisCoCode;
-        if (typeof s.currentMeterBal === 'number') currentMeterBal = s.currentMeterBal;
-        if (typeof s.currentTariffRate === 'number') currentTariffRate = s.currentTariffRate;
-        if (s.currentDisplayUnit) currentDisplayUnit = s.currentDisplayUnit;
-        if (typeof s.currentDailySpend === 'number') currentDailySpend = s.currentDailySpend;
-        if (s.currentInverterPriority) currentInverterPriority = s.currentInverterPriority;
-        if (s.powerSetup && typeof s.powerSetup === 'object') {
-          powerSetup = {
-            hasSolar: 'hasSolar' in s.powerSetup ? !!s.powerSetup.hasSolar : true,
-            hasBattery: 'hasBattery' in s.powerSetup ? !!s.powerSetup.hasBattery : true,
-            hasGenerator: 'hasGenerator' in s.powerSetup ? !!s.powerSetup.hasGenerator : true
-          };
-        }
-        if (s.telemetryMode === 'meter-only' || s.telemetryMode === 'live') telemetryMode = s.telemetryMode;
-        if (s.pairedHardware && typeof s.pairedHardware === 'object') {
-          pairedHardware = {
-            inverter: !!s.pairedHardware.inverter,
-            ctClamp: !!s.pairedHardware.ctClamp,
-            smartPlugs: !!s.pairedHardware.smartPlugs
-          };
-        }
-        if ((s.meterType === 'postpaid' || s.meterType === 'prepaid') && typeof onboardMeterType !== 'undefined') {
-          onboardMeterType = s.meterType;
-        }
-        spendCapAutoShed = !!s.spendCapAutoShed;
-        isBlackout = !!s.isBlackout;
-        isSurge = !!s.isSurge;
-        if (Array.isArray(s.devices) && s.devices.length > 0) householdDevices = s.devices;
-        if (Array.isArray(s.vendingTransactions) && s.vendingTransactions.length > 0) vendingTransactions = s.vendingTransactions;
-
-        document.getElementById('switchSpendCap')?.classList.toggle('off', !spendCapAutoShed);
-        const capEl = document.getElementById('dailySpendValueDisplay');
-        if (capEl) capEl.textContent = '₦' + currentDailySpend.toLocaleString();
-        renderLinkedPropertiesList();
-        syncActiveAccountModalUI();
-        if (typeof syncPowerSetupControls === 'function') syncPowerSetupControls();
-        return true;
+        return ok;
       } catch (e) {
         return false;
       }
@@ -2270,90 +2351,120 @@
 
       function applyOnboardingMeterProfile(prof) {
         activeGeneratedProfile = prof;
+        cloneDefaultDevices();
+
+        const meterKey = normalizeMeterKey(prof.meterRaw || prof.meterFormatted);
+        const existingAccount = readAccountRecord(meterKey);
 
         const profBand = prof.band || getBandFromRate(prof.rate || currentTariffRate);
         const profMeta = NERC_BAND_TABLE[profBand] || NERC_BAND_TABLE.A;
-        currentTariffRate = prof.rate || profMeta.rate;
-        bandASupplyHours = prof.actualHours || profMeta.actualHours;
+        const chosenPowerSetup = { ...powerSetup };
+        const chosenMeterType = typeof onboardMeterType !== 'undefined' ? onboardMeterType : 'prepaid';
+
+        if (existingAccount) {
+          // Returning meter account -> restore ONLY this account's unique saved database record!
+          hydrateAccountSnapshot(existingAccount);
+          powerSetup = chosenPowerSetup;
+          onboardMeterType = chosenMeterType;
+        } else {
+          // Brand-new meter account -> start 100% clean & isolated (zero leakage from any other account!)
+          currentTariffRate = prof.rate || profMeta.rate;
+          bandASupplyHours = prof.actualHours || profMeta.actualHours;
+          linkedMeterNumber = prof.meterFormatted;
+          linkedDisCo = prof.disco.name;
+          linkedDisCoCode = prof.disco.code;
+          currentMeterBal = prof.balance;
+          currentDailySpend = 5000;
+          currentDisplayUnit = 'NGN';
+          spendCapAutoShed = false;
+          isBlackout = false;
+          isSurge = false;
+          currentUserAvatar = { type: 'preset', id: 'sage-mono', dataUrl: '' };
+          linkedProperties = [
+            {
+              id: 'primary',
+              label: `${prof.disco.area.split(',')[0]} Villa`,
+              holder: prof.fullName,
+              first: prof.first,
+              meterNo: prof.meterFormatted,
+              discoCode: prof.disco.code,
+              discoName: prof.disco.name,
+              band: profBand,
+              rate: currentTariffRate,
+              balance: prof.balance,
+              address: prof.address,
+              occupancyMode: 'owner-occupied',
+              resident: null,
+              members: [],
+              ownerPin: '2026'
+            }
+          ];
+          activePropertyId = 'primary';
+          const freshDevices = cloneDefaultDevices();
+          if (freshDevices.length > 0 && typeof householdDevices !== 'undefined') {
+            householdDevices = freshDevices;
+          }
+          if (typeof vendingTransactions !== 'undefined') {
+            vendingTransactions = [];
+          }
+          powerSetup = chosenPowerSetup;
+          onboardMeterType = chosenMeterType;
+        }
+
+        const activeProp = getActiveProperty();
+        const activeBand = activeProp?.band || profBand;
         const billingTag = isPostpaidMeter() ? 'Postpaid' : 'Prepaid STS';
 
-        linkedMeterNumber = prof.meterFormatted;
-        linkedDisCo = prof.disco.name;
-        linkedDisCoCode = prof.disco.code;
-        currentMeterBal = prof.balance;
-
-        // 1. Update Home Dashboard Greeting
-        const homeGreeting = document.getElementById('homeGreetingName');
-        if (homeGreeting) homeGreeting.innerText = `Hello, ${prof.first}`;
-
-        // 2. Update DisCo Profile Screen (Screen 8)
-        const profHead = document.getElementById('profileHeadlineName');
-        if (profHead) profHead.innerText = `${prof.fullName} · ${prof.disco.area.split(',')[0]}`;
         const profCardSub = document.querySelector('.disco-card-subtitle');
-        if (profCardSub) profCardSub.innerText = `${prof.disco.code} · Band ${profBand} · ${billingTag}`;
+        if (profCardSub) profCardSub.innerText = `${linkedDisCoCode} · Band ${activeBand} · ${billingTag}`;
         const profCardTitle = document.querySelector('.disco-card-title');
-        if (profCardTitle) profCardTitle.innerText = prof.disco.name;
+        if (profCardTitle) profCardTitle.innerText = linkedDisCo;
         const meterCardSub = document.querySelector('.ikedc-meta');
-        if (meterCardSub) meterCardSub.innerText = `${prof.disco.name} · Band ${profBand} · ${billingTag}`;
+        if (meterCardSub) meterCardSub.innerText = `${linkedDisCo} · Band ${activeBand} · ${billingTag}`;
 
-        // 3. Update Accounts Modal
-        const accName = document.getElementById('accountHolderCardName');
-        if (accName) accName.innerText = prof.fullName;
-        const accMeter = document.getElementById('activeAccountMeterDisplay');
-        if (accMeter) accMeter.innerText = prof.meterFormatted;
-        const accAddr = document.getElementById('accountServiceAddress');
-        if (accAddr) accAddr.innerText = prof.address;
-        const accDisCoTag = document.getElementById('accountDisCoTag');
-        if (accDisCoTag) accDisCoTag.innerText = `${prof.disco.code} · Band ${profBand}`;
-        const accPropName = document.getElementById('accountPropertyName');
-        if (accPropName) accPropName.innerText = `${prof.disco.area.split(',')[0]} Villa`;
-        const accPropMeta = document.getElementById('accountPropertyMeta');
-        if (accPropMeta) accPropMeta.innerText = `Meter: ${prof.meterFormatted} · Band ${profBand}`;
-        const accMember = document.getElementById('accountPrimaryMemberName');
-        if (accMember) accMember.innerText = prof.fullName;
-        const accInit = document.getElementById('accountMemberInitials');
-        if (accInit) accInit.innerText = `${prof.first[0]}${prof.last[0]}`;
-
-        // 3b. Update Home bottom card & Vending header
         const homeDisCoLogo = document.getElementById('homeDisCoLogo');
-        if (homeDisCoLogo) homeDisCoLogo.innerText = prof.disco.code.slice(0, 2);
+        if (homeDisCoLogo) homeDisCoLogo.innerText = linkedDisCoCode.slice(0, 2);
         const homeDisCoMeterText = document.getElementById('homeDisCoMeterText');
-        if (homeDisCoMeterText) homeDisCoMeterText.innerText = `${prof.disco.code} Band ${profBand} · ${billingTag}`;
+        if (homeDisCoMeterText) homeDisCoMeterText.innerText = `${linkedDisCoCode} Band ${activeBand} · ${billingTag}`;
         const homeDisCoMeterSub = document.getElementById('homeDisCoMeterSub');
-        if (homeDisCoMeterSub) homeDisCoMeterSub.innerText = prof.meterFormatted;
+        if (homeDisCoMeterSub) homeDisCoMeterSub.innerText = linkedMeterNumber;
 
         const vendName = document.getElementById('vendingDisCoName');
-        if (vendName) vendName.innerText = `${prof.disco.name} (${prof.disco.code})`;
+        if (vendName) vendName.innerText = `${linkedDisCo} (${linkedDisCoCode})`;
         const vendMeta = document.getElementById('vendingMeterMeta');
-        if (vendMeta) vendMeta.innerText = `Band ${profBand} · ₦${currentTariffRate.toFixed(2)}/kWh · Meter ${prof.meterFormatted}`;
+        if (vendMeta) vendMeta.innerText = `Band ${activeBand} · ₦${currentTariffRate.toFixed(2)}/kWh · Meter ${linkedMeterNumber}`;
         if (typeof syncVendingMeterFromProfile === 'function') syncVendingMeterFromProfile(prof);
 
-        // 4. Sync primary linked property, Settings band card & Token Balance across app
-        const primaryProp = linkedProperties.find(p => p.id === 'primary');
-        if (primaryProp) {
-          primaryProp.holder = prof.fullName;
-          primaryProp.first = prof.first;
-          primaryProp.meterNo = prof.meterFormatted;
-          primaryProp.discoCode = prof.disco.code;
-          primaryProp.discoName = prof.disco.name;
-          primaryProp.band = profBand;
-          primaryProp.rate = currentTariffRate;
-          primaryProp.balance = prof.balance;
-          primaryProp.address = prof.address;
-          primaryProp.label = `${prof.disco.area.split(',')[0]} Villa`;
-        }
-        activePropertyId = 'primary';
         if (typeof selectTariffBand === 'function') {
-          selectTariffBand(profBand, currentTariffRate, document.getElementById('tariffBand' + profBand), true);
+          selectTariffBand(activeBand, currentTariffRate, document.getElementById('tariffBand' + activeBand), true);
         }
         syncActiveAccountModalUI();
         updateTokenBalanceDisplays();
+        if (typeof syncPowerSetupControls === 'function') syncPowerSetupControls();
         if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
         if (typeof syncProfileQuickSpecs === 'function') syncProfileQuickSpecs();
+        if (typeof renderInsightsDashboard === 'function') renderInsightsDashboard();
+        if (typeof renderVendingHistory === 'function') renderVendingHistory();
         if (typeof renderAiWelcomeState === 'function') renderAiWelcomeState();
-        if (typeof syncActiveAccountModalUI === 'function') syncActiveAccountModalUI();
-      if (typeof renderAllUserAvatars === 'function') renderAllUserAvatars();
+        if (typeof renderAllUserAvatars === 'function') renderAllUserAvatars();
         if (typeof saveAppState === 'function') saveAppState();
+
+        // Check real backend database for persisted record of this meter
+        if (!existingAccount && typeof window.__seeFetchAccountRecord === 'function') {
+          window.__seeFetchAccountRecord(meterKey).then((serverRec) => {
+            if (serverRec && getActiveAccountKey() === meterKey) {
+              hydrateAccountSnapshot(serverRec);
+              const db = readAccountsDb();
+              db[meterKey] = serverRec;
+              writeAccountsDb(db);
+              if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+              if (typeof syncProfileQuickSpecs === 'function') syncProfileQuickSpecs();
+              if (typeof renderInsightsDashboard === 'function') renderInsightsDashboard();
+              if (typeof renderVendingHistory === 'function') renderVendingHistory();
+              if (typeof renderAllUserAvatars === 'function') renderAllUserAvatars();
+            }
+          }).catch(() => {});
+        }
       }
 
       let connectGlowRafId = null;
@@ -6049,19 +6160,20 @@
 
     function loadSavedAvatar() {
       try {
-        const raw = localStorage.getItem(AVATAR_STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && (parsed.type === 'custom' || parsed.type === 'preset')) {
-            currentUserAvatar = parsed;
-          }
+        const rec = readAccountRecord(getActiveAccountKey());
+        if (rec && rec.avatar && (rec.avatar.type === 'custom' || rec.avatar.type === 'preset')) {
+          currentUserAvatar = { type: rec.avatar.type, id: rec.avatar.id || 'sage-mono', dataUrl: rec.avatar.dataUrl || '' };
+        } else {
+          currentUserAvatar = { type: 'preset', id: 'sage-mono', dataUrl: '' };
         }
-      } catch {}
+      } catch {
+        currentUserAvatar = { type: 'preset', id: 'sage-mono', dataUrl: '' };
+      }
     }
 
     function saveCurrentAvatar() {
       try {
-        localStorage.setItem(AVATAR_STORAGE_KEY, JSON.stringify(currentUserAvatar));
+        saveAppState();
       } catch {}
     }
 

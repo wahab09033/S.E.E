@@ -177,3 +177,65 @@ test('SSE /api/telemetry/stream pushes live telemetry frames', async () => {
     await stop();
   }
 });
+
+test('Per-meter account isolation: separate avatars, residents & settings across accounts', async () => {
+  const { base, stop } = await startTestServer();
+  try {
+    const cookie = await createSessionCookie(base);
+    const authHeaders = { 'Content-Type': 'application/json', Cookie: cookie, Origin: base };
+
+    // Save Account A (Ada Okafor · Band A · custom preset 'copper-mono')
+    const putA = await fetch(`${base}/api/accounts/01428920412`, {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        theme: 'dark',
+        linkedMeterNumber: '0142 8920 412',
+        linkedDisCo: 'Ikeja Electric',
+        linkedDisCoCode: 'IKEDC',
+        currentTariffRate: 209.50,
+        currentMeterBal: 21000,
+        avatar: { type: 'preset', id: 'copper-mono', dataUrl: '' },
+        linkedProperties: [{ id: 'primary', label: 'Lekki Villa', holder: 'Ada Okafor', meterNo: '0142 8920 412', band: 'A', members: [{ name: 'Chidi Okafor', relation: 'Spouse', scope: 'Full Daily Control' }] }]
+      })
+    });
+    assert.equal(putA.status, 200);
+
+    // Save Account B (Itoro Adeyemi · Band C · default 'sage-mono' · 0 members)
+    const putB = await fetch(`${base}/api/accounts/77059283105`, {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        theme: 'light',
+        linkedMeterNumber: '7705 9283 105',
+        linkedDisCo: 'Kaduna Electric',
+        linkedDisCoCode: 'KAEDCO',
+        currentTariffRate: 102.50,
+        currentMeterBal: 34000,
+        avatar: { type: 'preset', id: 'sage-mono', dataUrl: '' },
+        linkedProperties: [{ id: 'primary', label: 'Barnawa Villa', holder: 'Itoro Adeyemi', meterNo: '7705 9283 105', band: 'C', members: [] }]
+      })
+    });
+    assert.equal(putB.status, 200);
+
+    // Verify Account A & B remain 100% isolated from each other + unknown Account C returns found: false
+    const getA = await (await fetch(`${base}/api/accounts/01428920412`, { headers: { Cookie: cookie } })).json();
+    const getB = await (await fetch(`${base}/api/accounts/77059283105`, { headers: { Cookie: cookie } })).json();
+    const getC = await (await fetch(`${base}/api/accounts/55512349876`, { headers: { Cookie: cookie } })).json();
+
+    assert.equal(getA.found, true);
+    assert.equal(getA.account.avatar.id, 'copper-mono');
+    assert.equal(getA.account.theme, 'dark');
+    assert.equal(getA.account.linkedProperties[0].members.length, 1);
+
+    assert.equal(getB.found, true);
+    assert.equal(getB.account.avatar.id, 'sage-mono');
+    assert.equal(getB.account.theme, 'light');
+    assert.equal(getB.account.linkedProperties[0].members.length, 0);
+
+    assert.equal(getC.found, false);
+    assert.equal(getC.account, null);
+  } finally {
+    await stop();
+  }
+});
