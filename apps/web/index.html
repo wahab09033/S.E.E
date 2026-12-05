@@ -19,10 +19,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship16">
-<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship16">
-<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship16">
-<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship16">
+<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship17">
+<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship17">
+<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship17">
+<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship17">
 </head>
 <body>
 
@@ -203,11 +203,14 @@
 
               <!-- Collapsible Discreet Demo Meter Picker -->
               <div class="onboard-inline-drawer" id="onboardDemoDrawer">
-                <div style="font-weight:700; color:var(--see-ink);">Sample verified meters (preview only):</div>
+                <div style="font-weight:700; color:var(--see-ink);">Sample verified meters (Bands A–E):</div>
                 <div class="onboard-demo-row">
-                  <button type="button" class="meter-sample-pill" onclick="fillSampleMeter('01428920412', 'IKEDC')">Lagos · 0142 8920 412</button>
-                  <button type="button" class="meter-sample-pill" onclick="fillSampleMeter('62019482731', 'AEDC')">Abuja · 6201 9482 731</button>
-                  <button type="button" class="meter-sample-pill" onclick="fillSampleMeter('4501829310482', 'EKEDC')">13-Digit · 4501 8293 10482</button>
+                  <button type="button" class="meter-sample-pill" onclick="fillRandomTestMeter()">Random Meter (Any Band)</button>
+                  <button type="button" class="meter-sample-pill" onclick="fillSampleMeter('01428920412', 'IKEDC')">IKEDC · Band A</button>
+                  <button type="button" class="meter-sample-pill" onclick="fillSampleMeter('62019482732', 'AEDC')">AEDC · Band B</button>
+                  <button type="button" class="meter-sample-pill" onclick="fillSampleMeter('4501829310483', 'EKEDC')">EKEDC · Band C</button>
+                  <button type="button" class="meter-sample-pill" onclick="fillSampleMeter('33048192014', 'IBEDC')">IBEDC · Band D</button>
+                  <button type="button" class="meter-sample-pill" onclick="fillSampleMeter('77059283105', 'KAEDCO')">KAEDCO · Band E</button>
                 </div>
               </div>
             </div>
@@ -385,9 +388,9 @@
                     <span>Active circuits</span>
                     <strong id="homeLoadMixSub">9 active</strong>
                   </div>
-                  <div class="f-vs-row" onclick="openActivityLogModal()" title="View Band A Supply Log">
-                    <span>Band A SLA</span>
-                    <strong>19.4h / 20h</strong>
+                  <div class="f-vs-row" onclick="openActivityLogModal()" title="View Tariff Band Supply Log">
+                    <span id="homeSlaLabel">Band A SLA</span>
+                    <strong id="homeSlaVal">19.4h / 20h</strong>
                   </div>
                 </div>
               </div>
@@ -1179,6 +1182,22 @@
                     </div>
                     <span style="font-size:12px; color:#526057; font-weight:700;">Select</span>
                   </div>
+
+                  <div class="option-selection-card" id="tariffBandD" onclick="selectTariffBand('D', 68.00, this)" style="padding:10px 12px; border-radius:12px; border:1px solid #e2ddd3; background:#ffffff; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                    <div>
+                      <div style="font-size:13px; font-weight:700; color:#17231F;">Band D · District Feeder</div>
+                      <div style="font-size:12px; color:#526057;">Min 8 hrs/day · ₦68.00 / kWh</div>
+                    </div>
+                    <span style="font-size:12px; color:#526057; font-weight:700;">Select</span>
+                  </div>
+
+                  <div class="option-selection-card" id="tariffBandE" onclick="selectTariffBand('E', 52.00, this)" style="padding:10px 12px; border-radius:12px; border:1px solid #e2ddd3; background:#ffffff; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+                    <div>
+                      <div style="font-size:13px; font-weight:700; color:#17231F;">Band E · Basic Supply Feeder</div>
+                      <div style="font-size:12px; color:#526057;">Min 4 hrs/day · ₦52.00 / kWh</div>
+                    </div>
+                    <span style="font-size:12px; color:#526057; font-weight:700;">Select</span>
+                  </div>
                 </div>
               </div>
 
@@ -1820,7 +1839,7 @@
                   <svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
                   </svg>
-                  <span class="disco-menu-label">Band A SLA &amp; Outage Log</span>
+                  <span class="disco-menu-label" id="profileSlaRowLabel">Band A SLA &amp; Outage Log</span>
                 </div>
                 <div class="disco-menu-row-arrow" style="display:flex; align-items:center; gap:6px;">
                   <span id="profileSlaPill" style="font-size:12px; font-weight:800; color:#525955;">19.4h / 20h</span>
@@ -2199,7 +2218,7 @@
   <!-- ==============================================================
        CORE APPLICATION JAVASCRIPT ENGINE
        ============================================================== -->
-  <script src="/src/app-logic.js?v=flagship16"></script>
-  <script src="/src/api-bridge.js?v=flagship16" defer></script>
+  <script src="/src/app-logic.js?v=flagship17"></script>
+  <script src="/src/api-bridge.js?v=flagship17" defer></script>
 </body>
 </html>

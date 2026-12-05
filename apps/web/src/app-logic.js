@@ -148,11 +148,31 @@
       }
     ];
 
+    const NERC_BAND_TABLE = {
+      A: { band: 'A', rate: 209.50, minHours: 20, actualHours: 19.4, tier: 'Priority 33kV', label: 'Band A (20+ hrs/day)' },
+      B: { band: 'B', rate: 140.80, minHours: 16, actualHours: 16.2, tier: 'Standard 11kV', label: 'Band B (16+ hrs/day)' },
+      C: { band: 'C', rate: 102.50, minHours: 12, actualHours: 12.6, tier: 'Mixed Feeder', label: 'Band C (12+ hrs/day)' },
+      D: { band: 'D', rate: 68.00, minHours: 8, actualHours: 8.5, tier: 'District Feeder', label: 'Band D (8+ hrs/day)' },
+      E: { band: 'E', rate: 52.00, minHours: 4, actualHours: 4.8, tier: 'Basic Feeder', label: 'Band E (4+ hrs/day)' }
+    };
+    const NERC_BAND_LIST = [
+      NERC_BAND_TABLE.A,
+      NERC_BAND_TABLE.B,
+      NERC_BAND_TABLE.C,
+      NERC_BAND_TABLE.D,
+      NERC_BAND_TABLE.E
+    ];
+
     function getBandFromRate(rate) {
       if (rate >= 200) return 'A';
-      if (rate >= 64) return 'B';
-      if (rate >= 48) return 'C';
-      return 'D';
+      if (rate >= 120) return 'B';
+      if (rate >= 85) return 'C';
+      if (rate >= 60) return 'D';
+      return 'E';
+    }
+
+    function getBandMetaFromRate(rate) {
+      return NERC_BAND_TABLE[getBandFromRate(rate)] || NERC_BAND_TABLE.A;
     }
 
     function updateTokenBalanceDisplays() {
@@ -216,9 +236,11 @@
       toast('Daily spend cap: ₦' + currentDailySpend.toLocaleString());
     }
 
-    function selectTariffBand(band, rate, el) {
-      currentTariffRate = rate || 209.50;
-      const targetBandId = 'tariffBand' + band;
+    function selectTariffBand(band, rate, el, silent) {
+      const meta = NERC_BAND_TABLE[band] || getBandMetaFromRate(rate || 209.50);
+      currentTariffRate = rate || meta.rate;
+      bandASupplyHours = meta.actualHours;
+      const targetBandId = 'tariffBand' + meta.band;
       document.querySelectorAll('.option-selection-card').forEach(c => {
         c.classList.remove('active');
         c.style.borderColor = '#e2ddd3';
@@ -235,24 +257,27 @@
       }
       const curProp = linkedProperties.find(p => p.id === activePropertyId);
       if (curProp) {
-        curProp.band = band;
+        curProp.band = meta.band;
         curProp.rate = currentTariffRate;
       }
       const homeMeterText = document.getElementById('homeDisCoMeterText');
       if (homeMeterText) {
         const code = typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC';
-        homeMeterText.innerText = `${code} Band ${band} · Prepaid STS`;
+        homeMeterText.innerText = `${code} Band ${meta.band} · ${isPostpaidMeter() ? 'Postpaid' : 'Prepaid STS'}`;
       }
       updateTokenBalanceDisplays();
       const vendMeta = document.getElementById('vendingMeterMeta');
       if (vendMeta) {
-        vendMeta.innerText = vendMeta.innerText.replace(/Band [A-E] · ₦[\d,.]+\/kWh/, `Band ${band} · ₦${currentTariffRate.toFixed(2)}/kWh`);
+        vendMeta.innerText = vendMeta.innerText.replace(/Band [A-E] · ₦[\d,.]+\/kWh/, `Band ${meta.band} · ₦${currentTariffRate.toFixed(2)}/kWh`);
       }
+      if (typeof syncProfileQuickSpecs === 'function') syncProfileQuickSpecs();
+      if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+      if (typeof updateFlowTelemetrySummary === 'function') updateFlowTelemetrySummary();
       if (typeof renderInsightsDashboard === 'function') renderInsightsDashboard();
       if (typeof recalculateAllHouseholdWatts === 'function') recalculateAllHouseholdWatts();
-      if (typeof renderVendingDashboard === 'function') renderVendingDashboard(band);
+      if (typeof renderVendingDashboard === 'function') renderVendingDashboard(meta.band);
       if (typeof saveAppState === 'function') saveAppState();
-      toast('Tariff set to Band ' + band + ' (₦' + currentTariffRate.toFixed(2) + '/kWh)');
+      if (!silent) toast('Tariff set to Band ' + meta.band + ' (₦' + currentTariffRate.toFixed(2) + '/kWh · ' + meta.minHours + 'h+ SLA)');
     }
 
     function selectInverterPriority(mode, el) {
@@ -348,8 +373,15 @@
         const cnt = (pairedHardware.inverter ? 1 : 0) + (pairedHardware.ctClamp ? 1 : 0) + (pairedHardware.smartPlugs ? 1 : 0);
         hwPill.innerText = telemetryMode === 'meter-only' ? 'Not Paired' : `${cnt} Paired`;
       }
+      const bandMeta = getBandMetaFromRate(currentTariffRate);
       const slaPill = document.getElementById('profileSlaPill');
-      if (slaPill) slaPill.innerText = `${bandASupplyHours.toFixed(1)}h / 20h`;
+      if (slaPill) slaPill.innerText = `${Math.min(bandMeta.minHours + 2, bandASupplyHours || bandMeta.actualHours).toFixed(1)}h / ${bandMeta.minHours}h`;
+      const slaRowLbl = document.getElementById('profileSlaRowLabel');
+      if (slaRowLbl) slaRowLbl.innerText = `Band ${bandMeta.band} SLA & Outage Log`;
+      const homeSlaLbl = document.getElementById('homeSlaLabel');
+      if (homeSlaLbl) homeSlaLbl.innerText = `Band ${bandMeta.band} SLA`;
+      const homeSlaVal = document.getElementById('homeSlaVal');
+      if (homeSlaVal) homeSlaVal.innerText = `${Math.min(bandMeta.minHours + 2, bandASupplyHours || bandMeta.actualHours).toFixed(1)}h / ${bandMeta.minHours}h`;
 
       const profLbl = document.getElementById('profileTokenLabel');
       if (profLbl) profLbl.innerText = isPostpaidMeter() ? 'Est. Current Bill Due' : 'Token Meter Balance';
@@ -433,13 +465,16 @@
     }
 
     function renderActivityLogModal() {
-      const pct = Math.max(10, Math.min(100, Math.round((bandASupplyHours / 20) * 100)));
+      const bandMeta = getBandMetaFromRate(currentTariffRate);
+      const targetHrs = bandMeta.minHours || 20;
+      const actualHrs = Math.min(targetHrs + 2, bandASupplyHours || bandMeta.actualHours);
+      const pct = Math.max(10, Math.min(100, Math.round((actualHrs / targetHrs) * 100)));
       const head = document.getElementById('slaHoursHeadline');
       const badge = document.getElementById('slaComplianceBadge');
       const fill = document.getElementById('slaProgressFill');
       const genEl = document.getElementById('slaGenCompare');
       const feed = document.getElementById('activityLogFeed');
-      if (head) head.innerText = `${bandASupplyHours.toFixed(1)}h / 20.0h supplied`;
+      if (head) head.innerText = `${actualHrs.toFixed(1)}h / ${targetHrs.toFixed(1)}h (Band ${bandMeta.band})`;
       if (badge) {
         badge.innerText = pct >= 90 ? `${pct}% · On Track` : `${pct}% · Below SLA`;
         badge.style.color = pct >= 90 ? '#C6D568' : '#E29B6D';
@@ -1579,6 +1614,10 @@
             disco: NIGERIAN_DISCOS[0], // IKEDC
             address: 'Plot 14 Admiralty Way, Lekki Phase 1, Lagos',
             feeder: 'Ikeja 33kV Express · Band A',
+            band: 'A',
+            rate: 209.50,
+            minHours: 20,
+            actualHours: 19.4,
             tariffBand: 'Band A (20+ hrs/day)',
             balance: 21000,
             meterRaw: '01428920412',
@@ -1609,6 +1648,15 @@
           else disco = NIGERIAN_DISCOS[absH % NIGERIAN_DISCOS.length];
         }
 
+        // Deterministic NERC Service Band across ALL 5 bands (A, B, C, D, E)
+        // Explicit sample meters map predictably; any arbitrary test meter picks realistically across Bands A–E
+        let bandInfo;
+        if (clean === '62019482732') bandInfo = NERC_BAND_TABLE.B;
+        else if (clean === '4501829310483') bandInfo = NERC_BAND_TABLE.C;
+        else if (clean === '33048192014') bandInfo = NERC_BAND_TABLE.D;
+        else if (clean === '77059283105') bandInfo = NERC_BAND_TABLE.E;
+        else bandInfo = NERC_BAND_LIST[(absH + Number(clean.slice(-2) || 0)) % NERC_BAND_LIST.length];
+
         const fn = NIGERIAN_FIRST_NAMES[(absH >> 3) % NIGERIAN_FIRST_NAMES.length];
         const ln = NIGERIAN_LAST_NAMES[(absH >> 7) % NIGERIAN_LAST_NAMES.length];
         const addr = disco.addresses[(absH >> 11) % disco.addresses.length];
@@ -1620,8 +1668,12 @@
           fullName: `${fn} ${ln}`,
           disco: disco,
           address: addr,
-          feeder: `${disco.feeder} · Band A`,
-          tariffBand: 'Band A (20+ hrs/day)',
+          band: bandInfo.band,
+          rate: bandInfo.rate,
+          minHours: bandInfo.minHours,
+          actualHours: bandInfo.actualHours,
+          feeder: `${disco.feeder} · Band ${bandInfo.band}`,
+          tariffBand: bandInfo.label,
           balance: bal,
           meterRaw: clean,
           meterFormatted: fmt(clean)
@@ -1754,12 +1806,13 @@
           const bandEl = document.getElementById('onboardTariffBand');
           const balEl = document.getElementById('onboardInitialBal');
 
+          const profRate = prof.rate || currentTariffRate;
           if (holderEl) holderEl.innerText = prof.fullName;
           if (addrEl) addrEl.innerText = prof.address;
-          if (bandEl) bandEl.innerText = `${prof.feeder} · ₦${currentTariffRate.toFixed(2)}/kWh`;
+          if (bandEl) bandEl.innerText = `${prof.feeder} · ₦${profRate.toFixed(2)}/kWh`;
           if (balEl) {
             balEl.innerText = currentDisplayUnit === 'kWh'
-              ? `${(prof.balance / Math.max(1, currentTariffRate)).toFixed(1)} kWh`
+              ? `${(prof.balance / Math.max(1, profRate)).toFixed(1)} kWh`
               : `₦${prof.balance.toLocaleString()}`;
           }
 
@@ -1848,6 +1901,16 @@
         submitOnboardingMeter({ animate: true });
       }
 
+      function fillRandomTestMeter() {
+        const randomDisco = NIGERIAN_DISCOS[Math.floor(Math.random() * NIGERIAN_DISCOS.length)];
+        let randDigits = '';
+        for (let i = 0; i < 11; i++) {
+          randDigits += String(Math.floor(Math.random() * 10));
+        }
+        if (/^(\d)\1+$/.test(randDigits)) randDigits = '41829034712';
+        fillSampleMeter(randDigits, randomDisco.code, true);
+      }
+
       function fillSampleMeter(mDigits, discoCode, isInstant = false) {
         const demo = document.getElementById('onboardDemoDrawer');
         if (demo) demo.classList.remove('open');
@@ -1906,6 +1969,12 @@
       function applyOnboardingMeterProfile(prof) {
         activeGeneratedProfile = prof;
 
+        const profBand = prof.band || getBandFromRate(prof.rate || currentTariffRate);
+        const profMeta = NERC_BAND_TABLE[profBand] || NERC_BAND_TABLE.A;
+        currentTariffRate = prof.rate || profMeta.rate;
+        bandASupplyHours = prof.actualHours || profMeta.actualHours;
+        const billingTag = isPostpaidMeter() ? 'Postpaid' : 'Prepaid STS';
+
         linkedMeterNumber = prof.meterFormatted;
         linkedDisCo = prof.disco.name;
         linkedDisCoCode = prof.disco.code;
@@ -1919,11 +1988,11 @@
         const profHead = document.getElementById('profileHeadlineName');
         if (profHead) profHead.innerText = `${prof.fullName} · ${prof.disco.area.split(',')[0]}`;
         const profCardSub = document.querySelector('.disco-card-subtitle');
-        if (profCardSub) profCardSub.innerText = `${prof.disco.code} · Band A · Prepaid STS`;
+        if (profCardSub) profCardSub.innerText = `${prof.disco.code} · Band ${profBand} · ${billingTag}`;
         const profCardTitle = document.querySelector('.disco-card-title');
         if (profCardTitle) profCardTitle.innerText = prof.disco.name;
         const meterCardSub = document.querySelector('.ikedc-meta');
-        if (meterCardSub) meterCardSub.innerText = `${prof.disco.name} · Band A · Prepaid STS`;
+        if (meterCardSub) meterCardSub.innerText = `${prof.disco.name} · Band ${profBand} · ${billingTag}`;
 
         // 3. Update Accounts Modal
         const accName = document.getElementById('accountHolderCardName');
@@ -1933,11 +2002,11 @@
         const accAddr = document.getElementById('accountServiceAddress');
         if (accAddr) accAddr.innerText = prof.address;
         const accDisCoTag = document.getElementById('accountDisCoTag');
-        if (accDisCoTag) accDisCoTag.innerText = `${prof.disco.code} 33kV`;
+        if (accDisCoTag) accDisCoTag.innerText = `${prof.disco.code} · Band ${profBand}`;
         const accPropName = document.getElementById('accountPropertyName');
         if (accPropName) accPropName.innerText = `${prof.disco.area.split(',')[0]} Villa`;
         const accPropMeta = document.getElementById('accountPropertyMeta');
-        if (accPropMeta) accPropMeta.innerText = `Meter: ${prof.meterFormatted} · Band A`;
+        if (accPropMeta) accPropMeta.innerText = `Meter: ${prof.meterFormatted} · Band ${profBand}`;
         const accMember = document.getElementById('accountPrimaryMemberName');
         if (accMember) accMember.innerText = prof.fullName;
         const accInit = document.getElementById('accountMemberInitials');
@@ -1947,17 +2016,17 @@
         const homeDisCoLogo = document.getElementById('homeDisCoLogo');
         if (homeDisCoLogo) homeDisCoLogo.innerText = prof.disco.code.slice(0, 2);
         const homeDisCoMeterText = document.getElementById('homeDisCoMeterText');
-        if (homeDisCoMeterText) homeDisCoMeterText.innerText = `${prof.disco.code} Band A · Prepaid STS`;
+        if (homeDisCoMeterText) homeDisCoMeterText.innerText = `${prof.disco.code} Band ${profBand} · ${billingTag}`;
         const homeDisCoMeterSub = document.getElementById('homeDisCoMeterSub');
         if (homeDisCoMeterSub) homeDisCoMeterSub.innerText = prof.meterFormatted;
 
         const vendName = document.getElementById('vendingDisCoName');
         if (vendName) vendName.innerText = `${prof.disco.name} (${prof.disco.code})`;
         const vendMeta = document.getElementById('vendingMeterMeta');
-        if (vendMeta) vendMeta.innerText = `Band A · ₦${currentTariffRate.toFixed(2)}/kWh · Meter ${prof.meterFormatted}`;
+        if (vendMeta) vendMeta.innerText = `Band ${profBand} · ₦${currentTariffRate.toFixed(2)}/kWh · Meter ${prof.meterFormatted}`;
         if (typeof syncVendingMeterFromProfile === 'function') syncVendingMeterFromProfile(prof);
 
-        // 4. Sync primary linked property & Token Balance across app
+        // 4. Sync primary linked property, Settings band card & Token Balance across app
         const primaryProp = linkedProperties.find(p => p.id === 'primary');
         if (primaryProp) {
           primaryProp.holder = prof.fullName;
@@ -1965,11 +2034,16 @@
           primaryProp.meterNo = prof.meterFormatted;
           primaryProp.discoCode = prof.disco.code;
           primaryProp.discoName = prof.disco.name;
+          primaryProp.band = profBand;
+          primaryProp.rate = currentTariffRate;
           primaryProp.balance = prof.balance;
           primaryProp.address = prof.address;
           primaryProp.label = `${prof.disco.area.split(',')[0]} Villa`;
         }
         activePropertyId = 'primary';
+        if (typeof selectTariffBand === 'function') {
+          selectTariffBand(profBand, currentTariffRate, document.getElementById('tariffBand' + profBand), true);
+        }
         renderLinkedPropertiesList();
         updateTokenBalanceDisplays();
         if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
@@ -4347,7 +4421,7 @@
       if (bandOverride) {
         vendingActiveMeter.band = 'Band ' + bandOverride;
       } else {
-        vendingActiveMeter.band = currentTariffRate >= 200 ? 'Band A' : (currentTariffRate >= 64 ? 'Band B' : (currentTariffRate >= 48 ? 'Band C' : 'Band D'));
+        vendingActiveMeter.band = 'Band ' + getBandFromRate(currentTariffRate);
       }
       const nameEl = document.getElementById('vendingDisCoName');
       const metaEl = document.getElementById('vendingMeterMeta');
@@ -4985,7 +5059,7 @@
         readoutEl.innerText = `${activePt.label} · ${activePt.val.toFixed(1)} kWh · ₦${activePt.costNgn.toLocaleString()}`;
       }
       if (peakPillEl) {
-        const bandLabel = currentTariffRate >= 200 ? 'Band A' : (currentTariffRate >= 64 ? 'Band B' : (currentTariffRate >= 48 ? 'Band C' : 'Band D'));
+        const bandLabel = 'Band ' + getBandFromRate(currentTariffRate);
         peakPillEl.innerText = isBlackout ? 'Grid Offline · Inverter' : `${bandLabel} · ₦${currentTariffRate.toFixed(1)}/kWh`;
       }
     }

@@ -88,10 +88,18 @@ export class VtpassAdapter {
       };
     }
 
-    // Deterministic local simulator fallback
+    // Deterministic local simulator fallback across ALL 5 NERC Bands (A–E)
     const names = ['Ada Okafor', 'Chinedu Eze', 'Tunde Adeyemi', 'Amina Bello', 'Ngozi Nwosu', 'Femi Balogun'];
+    const bandCatalog = [
+      { band: 'A', rate: 209.50, minHours: 20 },
+      { band: 'B', rate: 140.80, minHours: 16 },
+      { band: 'C', rate: 102.50, minHours: 12 },
+      { band: 'D', rate: 68.00, minHours: 8 },
+      { band: 'E', rate: 52.00, minHours: 4 }
+    ];
     const hash = [...digits].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 997, 7);
     const customerName = digits === '01428920412' ? 'Ada Okafor' : names[hash % names.length];
+    const pickedBand = digits === '01428920412' ? bandCatalog[0] : bandCatalog[hash % bandCatalog.length];
     return {
       simulated: true,
       provider: 'S.E.E. Local DisCo Simulator',
@@ -102,8 +110,9 @@ export class VtpassAdapter {
       meterType: normType,
       customerName,
       address: digits === '01428920412' ? 'Plot 14 Admiralty Way, Lekki Phase 1, Lagos' : `Plot ${10 + (hash % 45)}, ${disco.area}`,
-      band: disco.band,
-      tariffRate: disco.rate,
+      band: pickedBand.band,
+      tariffRate: pickedBand.rate,
+      minDailyHours: pickedBand.minHours,
       arrearsNgn: 0,
       minPurchaseNgn: 500
     };
