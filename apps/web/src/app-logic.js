@@ -2014,12 +2014,20 @@
         ov.setAttribute('aria-hidden', 'false');
         if (typeof updateDynamicIslandStatus === 'function') updateDynamicIslandStatus('connecting');
 
-        // Apply profile state cleanly in the background while logo breathes
-        applyOnboardingMeterProfile(prof);
+        // Apply profile state cleanly in the background while logo glows up & down
+        const syncPromise = Promise.resolve().then(() => {
+          applyOnboardingMeterProfile(prof);
+        });
 
-        const loadDurationMs = reducedMotion ? 320 : 1450;
+        // Base aesthetic floor of 3.2s (two full 1.6s glow-up & glow-down cycles)
+        // regardless of internet speed; if backend sync takes longer, waits for both.
+        const MIN_CONNECT_AESTHETIC_MS = 3200;
+        const floorPromise = new Promise((resolve) => {
+          connectHandshakeTimers.push(setTimeout(resolve, MIN_CONNECT_AESTHETIC_MS));
+        });
 
-        connectHandshakeTimers.push(setTimeout(() => {
+        Promise.all([floorPromise, syncPromise]).then(() => {
+          if (!isMeterConnecting) return;
           navTo('home');
           const homeEl = document.getElementById('screen-home');
           if (homeEl) {
@@ -2028,16 +2036,16 @@
           }
           if (typeof updateDynamicIslandStatus === 'function') updateDynamicIslandStatus('home');
           ov.classList.add('exiting');
-        }, loadDurationMs));
 
-        connectHandshakeTimers.push(setTimeout(() => {
-          ov.classList.remove('active', 'exiting');
-          ov.setAttribute('aria-hidden', 'true');
-          document.getElementById('screen-home')?.classList.remove('see-home-reveal');
-          isMeterConnecting = false;
-          if (btn) btn.disabled = false;
-          toast(`Meter ${prof.meterFormatted} connected · ${setupLbl} active`);
-        }, loadDurationMs + 200));
+          connectHandshakeTimers.push(setTimeout(() => {
+            ov.classList.remove('active', 'exiting');
+            ov.setAttribute('aria-hidden', 'true');
+            document.getElementById('screen-home')?.classList.remove('see-home-reveal');
+            isMeterConnecting = false;
+            if (btn) btn.disabled = false;
+            toast(`Meter ${prof.meterFormatted} connected · ${setupLbl} active`);
+          }, 320));
+        });
       }
 
       function submitOnboardingMeter(opts) {

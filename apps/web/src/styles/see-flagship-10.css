@@ -1011,3 +1011,36 @@ body[data-theme="light"] {
   stroke-width: 2.2 !important;
   stroke-dasharray: 5 8 !important;
 }
+
+/* ==========================================================================
+   S.E.E. CONNECT HANDSHAKE — LARGE EMBLEM & 3s+ CINEMATIC GLOW-UP / GLOW-DOWN
+   ========================================================================== */
+.see-connect-overlay {
+  transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+.see-connect-logo-pulse {
+  width: 136px !important;
+  height: 136px !important;
+  will-change: opacity, transform, filter;
+}
+@media (min-width: 720px) {
+  .see-connect-logo-pulse {
+    width: 168px !important;
+    height: 168px !important;
+  }
+}
+.see-connect-overlay.active .see-connect-logo-pulse {
+  animation: seeLogoGlowCycle 1.6s cubic-bezier(0.42, 0, 0.22, 1) infinite !important;
+}
+@keyframes seeLogoGlowCycle {
+  0%, 100% {
+    opacity: 0.26;
+    transform: scale(0.92);
+    filter: brightness(0.76) drop-shadow(0 0 0px rgba(198, 213, 104, 0));
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.07);
+    filter: brightness(1.24) drop-shadow(0 0 28px rgba(198, 213, 104, 0.44));
+  }
+}
