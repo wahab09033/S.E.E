@@ -362,8 +362,24 @@
     }
 
     function syncProfileQuickSpecs() {
+      const code = (typeof linkedDisCoCode !== 'undefined' && linkedDisCoCode) ? linkedDisCoCode : 'IKEDC';
+      const DISCO_TITLES = {
+        IKEDC: 'Ikeja Electric',
+        EKEDC: 'Eko Electricity',
+        AEDC: 'Abuja Electricity',
+        IBEDC: 'Ibadan Electricity',
+        EEDC: 'Enugu Electricity',
+        PHED: 'Port Harcourt Electric',
+        KEDCO: 'Kano Electricity',
+        BEDC: 'Benin Electricity',
+        KAEDCO: 'Kaduna Electric',
+        JED: 'Jos Electricity',
+        YEDC: 'Yola Electricity'
+      };
       const mono = document.getElementById('profileDisCoMonogram');
-      if (mono) mono.innerText = (typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC').slice(0, 2);
+      if (mono) mono.innerText = code.slice(0, 2);
+      const cardTitle = document.querySelector('#screen-profile .profile-disco-card .disco-card-title');
+      if (cardTitle) cardTitle.innerText = DISCO_TITLES[code] || (code + ' Electric');
       const pw = document.getElementById('profilePowerSetupVal');
       if (pw) pw.innerText = getPowerSetupLabel();
       const tel = document.getElementById('profileTelemetryVal');

@@ -2823,6 +2823,8 @@ body.fullscreen-native-app .phone-shell {
 }
 
 /* Light Mode Frosted-Glass Surface Illumination on Hover / Touch */
+.profile-disco-card:hover,
+.profile-disco-card.see-touch-active,
 .source-col:hover,
 .source-col.see-touch-active,
 .home-disco-bar:hover,
@@ -2937,6 +2939,8 @@ body.fullscreen-native-app .phone-shell {
 }
 
 /* Dark Mode Frosted-Glass Illumination on Hover / Touch */
+[data-theme="dark"] .profile-disco-card:hover,
+[data-theme="dark"] .profile-disco-card.see-touch-active,
 [data-theme="dark"] .source-col:hover,
 [data-theme="dark"] .source-col.see-touch-active,
 [data-theme="dark"] .home-disco-bar:hover,
@@ -3007,6 +3011,48 @@ body.fullscreen-native-app .phone-shell {
 [data-theme="dark"] .dock-tab.see-touch-active {
   background: rgba(198, 213, 104, 0.14) !important;
   color: #F5F4EE !important;
+}
+
+/* Profile Screen Avatar, DisCo Card, Spec Strip & Menu Rows Tactile Illumination */
+.profile-avatar-centered {
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), filter 0.18s ease, border-color 0.18s ease !important;
+}
+.profile-avatar-centered:hover,
+.profile-avatar-centered.see-touch-active {
+  transform: translateY(-2px) scale(1.04);
+  filter: brightness(1.07);
+}
+.profile-avatar-centered:active {
+  transform: scale(0.96) !important;
+}
+.profile-disco-card .disco-card-arrow,
+.disco-menu-board-row .disco-menu-row-arrow svg {
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.profile-disco-card:hover .disco-card-arrow,
+.profile-disco-card.see-touch-active .disco-card-arrow,
+.disco-menu-board-row:hover .disco-menu-row-arrow svg,
+.disco-menu-board-row.see-touch-active .disco-menu-row-arrow svg {
+  transform: translateX(3px);
+}
+.profile-spec-cell {
+  cursor: pointer;
+}
+#screen-profile .profile-spec-cell:hover,
+#screen-profile .profile-spec-cell.see-touch-active {
+  background: rgba(198, 213, 104, 0.22) !important;
+  border-radius: 0 !important;
+}
+#screen-profile .disco-menu-board-row:hover,
+#screen-profile .disco-menu-board-row.see-touch-active {
+  background: rgba(198, 213, 104, 0.20) !important;
+  border-radius: 0 !important;
+}
+[data-theme="dark"] #screen-profile .profile-spec-cell:hover,
+[data-theme="dark"] #screen-profile .profile-spec-cell.see-touch-active,
+[data-theme="dark"] #screen-profile .disco-menu-board-row:hover,
+[data-theme="dark"] #screen-profile .disco-menu-board-row.see-touch-active {
+  background: rgba(198, 213, 104, 0.14) !important;
 }
 
 /* Keep nested inner controls flush without double drop shadows */
