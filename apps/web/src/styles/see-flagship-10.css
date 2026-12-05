@@ -1028,18 +1028,17 @@ body[data-theme="light"] {
 }
 .see-connect-halo-core {
   position: absolute;
-  width: 128px;
-  height: 128px;
+  width: 176px;
+  height: 176px;
   border-radius: 50%;
-  background: rgba(198, 213, 104, 0.28);
-  box-shadow: 0 0 64px 28px rgba(198, 213, 104, 0.42);
+  background: rgba(198, 213, 104, 0.42);
+  filter: blur(34px);
   opacity: 0;
   pointer-events: none;
   will-change: transform, opacity;
 }
 [data-theme="light"] .see-connect-halo-core {
-  background: rgba(131, 153, 138, 0.24);
-  box-shadow: 0 0 58px 26px rgba(198, 213, 104, 0.55);
+  background: rgba(198, 213, 104, 0.52);
 }
 .see-connect-halo-ring {
   position: absolute;
