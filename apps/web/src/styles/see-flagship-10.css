@@ -194,7 +194,7 @@ body[data-theme="light"] {
   background: transparent;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: #5C6862;
   cursor: pointer;
@@ -287,12 +287,12 @@ body[data-theme="light"] {
 .source-col-main { display: flex !important; flex-direction: row !important; justify-content: space-between !important; align-items: center !important; width: 100% !important; }
 .source-col-head { display: flex; align-items: center; gap: 5px; }
 .source-col-head svg { display: none; }
-.source-name { font-size: 11px !important; font-weight: 500 !important; color: #5C6862 !important; }
+.source-name { font-size: 12px !important; font-weight: 500 !important; color: #5C6862 !important; }
 [data-theme="dark"] .source-name { color: #9EA69D !important; }
 .source-col-right { text-align: left !important; }
 .source-val { font-size: 15px !important; font-weight: 600 !important; letter-spacing: -0.02em !important; color: #17231F !important; }
 [data-theme="dark"] .source-val { color: #F5F4EE !important; }
-.source-meta-tag { font-size: 10.5px !important; font-weight: 500 !important; color: #5C6862 !important; }
+.source-meta-tag { font-size: 12px !important; font-weight: 500 !important; color: #5C6862 !important; }
 [data-theme="dark"] .source-meta-tag { color: #83998A !important; }
 .source-status-dot { width: 6px !important; height: 6px !important; background: #698674 !important; }
 [data-theme="dark"] .source-status-dot { background: #C6D568 !important; }
@@ -326,7 +326,7 @@ body[data-theme="light"] {
   background: rgba(23, 35, 31, 0.06) !important;
   color: #5C6862 !important;
   border: none !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
   padding: 4px 10px !important;
   border-radius: 999px !important;
@@ -370,13 +370,13 @@ body[data-theme="light"] {
   height: 78%;
   border-radius: 18px;
   background: linear-gradient(180deg, #D5E37D 0%, #B8C95E 48%, #7E9A84 100%);
-  box-shadow: 0 -4px 16px rgba(198, 213, 104, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
   position: relative;
   transition: height 0.65s cubic-bezier(0.16, 1, 0.3, 1), background 0.35s ease;
 }
 .f-capsule-liquid.warn-fill {
   background: linear-gradient(180deg, #D69B7E 0%, #B77F66 100%);
-  box-shadow: 0 -4px 16px rgba(183, 127, 102, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .f-capsule-meniscus {
   position: absolute;
@@ -473,7 +473,7 @@ body[data-theme="light"] {
   background: linear-gradient(180deg, #D2E07A 0%, #B8C75B 100%);
   color: #17231F;
   font-weight: 600;
-  box-shadow: 0 6px 18px rgba(198, 213, 104, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  box-shadow: 0 6px 18px rgba(7, 13, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 .f-pill-sec {
   height: 42px;
@@ -652,7 +652,7 @@ body[data-theme="light"] {
   background: linear-gradient(180deg, #D2E07A 0%, #B8C75B 100%) !important;
   color: #17231F !important;
   border-radius: 999px !important;
-  box-shadow: 0 10px 26px rgba(198, 213, 104, 0.25), inset 0 1px 0 rgba(255,255,255,0.5) !important;
+  box-shadow: 0 10px 26px rgba(7, 13, 11, 0.36), inset 0 1px 0 rgba(255,255,255,0.5) !important;
 }
 #screen-splash .btn-see-returning {
   border-radius: 999px !important;
@@ -704,7 +704,7 @@ body[data-theme="light"] {
   color: #17231F !important;
   border-radius: 999px !important;
   font-weight: 600 !important;
-  box-shadow: 0 8px 20px rgba(198, 213, 104, 0.25), inset 0 1px 0 rgba(255,255,255,0.45) !important;
+  box-shadow: 0 8px 20px rgba(7, 13, 11, 0.28), inset 0 1px 0 rgba(255,255,255,0.45) !important;
 }
 
 /* Keep extra padding on scrollable screens so content clears floating Liquid Glass dock */
