@@ -1202,8 +1202,8 @@
         const meterFillPct = Math.max(6, Math.min(100, Math.round((kwhLeft / 150) * 100)));
         const lowMeter = kwhLeft < 30 || runwayDays < 2.0;
         if (titleEl) titleEl.innerText = 'Prepaid Unit Runway';
-        if (pctEl) pctEl.innerText = kwhLeft.toFixed(0);
-        if (kwhEl) kwhEl.innerText = 'kWh left';
+        if (pctEl) pctEl.innerText = `${meterFillPct}%`;
+        if (kwhEl) kwhEl.innerText = `${kwhLeft.toFixed(0)} kWh`;
         if (badgeEl) badgeEl.innerText = lowMeter ? 'Low credit · Top up' : `~${runwayDays.toFixed(1)} days left`;
         if (vesselFillEl) {
           vesselFillEl.style.height = Math.max(12, meterFillPct) + '%';
