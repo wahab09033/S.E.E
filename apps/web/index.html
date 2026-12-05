@@ -19,10 +19,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship31">
-<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship31">
-<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship31">
-<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship31">
+<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship32">
+<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship32">
+<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship32">
+<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship32">
 </head>
 <body>
 
@@ -721,12 +721,15 @@
                 <div class="insights-point-readout" id="insightsPointReadout">Sat · 19.6 kWh · ₦2,598</div>
                 <div class="insights-point-pill" id="insightsPeakPill">Band A · ₦209.5/kWh</div>
               </div>
-              <svg id="insightsChartSvg" class="chart-svg-elem" viewBox="0 0 320 112" aria-label="Household energy consumption trend">
-                <g id="insightsChartGrid"></g>
-                <path id="chartWaveArea" d="M 10 85 L 310 85 L 310 100 L 10 100 Z" fill="rgba(59, 102, 20, 0.12)"/>
-                <path id="chartWaveLine" d="M 10 85 L 310 85" fill="none" stroke="#4F6958" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                <g id="insightsChartPoints"></g>
-              </svg>
+              <div class="insights-chart-stage" id="insightsChartStage" title="Touch or drag anywhere across the chart to inspect amount">
+                <div class="insights-scrub-tooltip" id="insightsScrubTooltip" aria-live="polite"></div>
+                <svg id="insightsChartSvg" class="chart-svg-elem" viewBox="0 0 320 112" aria-label="Household energy consumption trend">
+                  <g id="insightsChartGrid"></g>
+                  <path id="chartWaveArea" d="M 10 85 L 310 85 L 310 100 L 10 100 Z" fill="rgba(59, 102, 20, 0.12)"/>
+                  <path id="chartWaveLine" d="M 10 85 L 310 85" fill="none" stroke="#4F6958" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <g id="insightsChartPoints"></g>
+                </svg>
+              </div>
               <div class="insights-x-labels" id="insightsChartLabels"></div>
             </div>
 
@@ -2347,7 +2350,7 @@
   <!-- ==============================================================
        CORE APPLICATION JAVASCRIPT ENGINE
        ============================================================== -->
-  <script src="/src/app-logic.js?v=flagship31"></script>
-  <script src="/src/api-bridge.js?v=flagship31" defer></script>
+  <script src="/src/app-logic.js?v=flagship32"></script>
+  <script src="/src/api-bridge.js?v=flagship32" defer></script>
 </body>
 </html>

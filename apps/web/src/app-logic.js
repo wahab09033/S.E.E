@@ -5798,36 +5798,119 @@
 
       const linePath = buildSmoothSvgPath(coords);
       const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${yBottom} L ${coords[0].x.toFixed(1)} ${yBottom} Z`;
-      if (typeof morphInsightsCurve === 'function') {
+      const shapeKey = `${currentInsightsPeriod}:${slotKwhValues.map(v => v.toFixed(2)).join(',')}`;
+      const shapeChanged = lineEl._lastShapeKey !== shapeKey;
+      lineEl._lastShapeKey = shapeKey;
+
+      if (shapeChanged && typeof morphInsightsCurve === 'function') {
         morphInsightsCurve(lineEl, areaEl, coords, yBottom);
       } else {
         lineEl.setAttribute('d', linePath);
         areaEl.setAttribute('d', areaPath);
       }
 
-      pointsEl.innerHTML = coords.map((pt, i) => {
-        const isSel = i === selectedInsightsPointIdx;
-        return `
+      window._insightsChartCoords = coords;
+      window._insightsChartYBottom = yBottom;
+
+      const renderActiveOverlay = (selIdx, customPt) => {
+        const pt = customPt || coords[selIdx] || coords[0];
+        pointsEl.innerHTML = coords.map((c, i) => {
+          const isSel = !customPt && i === selIdx;
+          return `
+            <g>
+              ${isSel ? `<line x1="${c.x.toFixed(1)}" y1="${c.y.toFixed(1)}" x2="${c.x.toFixed(1)}" y2="${yBottom}" stroke="#4F6958" stroke-width="1.5" stroke-dasharray="2 2"/>` : ''}
+              ${isSel ? `<circle class="chart-point-halo" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="10"/>` : ''}
+              <circle class="chart-point-dot" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isSel ? 5.5 : 3.5}" fill="${isSel ? '#C6D568' : '#ffffff'}" stroke="${isSel ? '#17231F' : '#4F6958'}" stroke-width="${isSel ? 2.5 : 2}"/>
+            </g>
+          `;
+        }).join('') + (customPt ? `
           <g>
-            ${isSel ? `<line x1="${pt.x.toFixed(1)}" y1="${pt.y.toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${yBottom}" stroke="#4F6958" stroke-width="1.5" stroke-dasharray="2 2"/>` : ''}
-            ${isSel ? `<circle class="chart-point-halo" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="10"/>` : ''}
-            <circle class="chart-point-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${isSel ? 5.5 : 3.5}" fill="${isSel ? '#C6D568' : '#ffffff'}" stroke="${isSel ? '#17231F' : '#4F6958'}" stroke-width="${isSel ? 2.5 : 2}"/>
-            <circle class="chart-point-hit" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="15" fill="transparent" onclick="selectInsightsPoint(${i})"/>
+            <line x1="${pt.x.toFixed(1)}" y1="${pt.y.toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${yBottom}" stroke="#4F6958" stroke-width="1.5" stroke-dasharray="2 2"/>
+            <circle class="chart-point-halo" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="10"/>
+            <circle class="chart-point-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="5.5" fill="#C6D568" stroke="#17231F" stroke-width="2.5"/>
           </g>
-        `;
-      }).join('');
+        ` : '');
 
-      labelsEl.innerHTML = cfg.labels.map((lbl, i) =>
-        `<span class="${i === selectedInsightsPointIdx ? 'selected' : ''}" onclick="selectInsightsPoint(${i})">${lbl}</span>`
-      ).join('');
+        labelsEl.innerHTML = cfg.labels.map((lbl, i) =>
+          `<span class="${i === selIdx ? 'selected' : ''}" onclick="selectInsightsPoint(${i})">${lbl}</span>`
+        ).join('');
 
-      const activePt = coords[selectedInsightsPointIdx] || coords[0];
-      if (readoutEl && activePt) {
-        readoutEl.innerText = `${activePt.label} · ${activePt.val.toFixed(1)} kWh · ₦${activePt.costNgn.toLocaleString()}`;
-      }
+        if (readoutEl && pt) {
+          readoutEl.innerText = `${pt.label} · ${pt.val.toFixed(1)} kWh · ₦${pt.costNgn.toLocaleString()}`;
+        }
+        const tipEl = document.getElementById('insightsScrubTooltip');
+        if (tipEl && pt) {
+          const pctX = Math.max(14, Math.min(86, (pt.x / 320) * 100));
+          tipEl.style.left = pctX.toFixed(1) + '%';
+          tipEl.innerHTML = `<span class="scrub-amt">₦${pt.costNgn.toLocaleString()}</span><span class="scrub-sep">·</span><span>${pt.val.toFixed(1)} kWh</span>`;
+        }
+      };
+
+      window._renderInsightsChartOverlay = renderActiveOverlay;
+      renderActiveOverlay(selectedInsightsPointIdx, null);
+
       if (peakPillEl) {
         const bandLabel = 'Band ' + getBandFromRate(currentTariffRate);
         peakPillEl.innerText = isBlackout ? 'Grid Offline · Inverter' : `${bandLabel} · ₦${currentTariffRate.toFixed(1)}/kWh`;
+      }
+
+      // Bind full-surface touch / click / drag scrubbing anywhere across the chart (once)
+      const stageEl = document.getElementById('insightsChartStage');
+      if (stageEl && !stageEl._scrubBound) {
+        stageEl._scrubBound = true;
+        let isDragging = false;
+        const scrubAtClientX = (clientX, snapToNearest) => {
+          const liveCoords = window._insightsChartCoords;
+          const svg = document.getElementById('insightsChartSvg');
+          if (!liveCoords || liveCoords.length < 2 || !svg) return;
+          const rect = svg.getBoundingClientRect();
+          if (!rect.width) return;
+          const svgX = Math.max(liveCoords[0].x, Math.min(liveCoords[liveCoords.length - 1].x, ((clientX - rect.left) / rect.width) * 320));
+
+          // Find nearest index + continuous segment interpolation along the curve
+          let nearestIdx = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < liveCoords.length; i++) {
+            const d = Math.abs(liveCoords[i].x - svgX);
+            if (d < bestDist) { bestDist = d; nearestIdx = i; }
+          }
+          selectedInsightsPointIdx = nearestIdx;
+
+          if (snapToNearest || bestDist < 10) {
+            window._renderInsightsChartOverlay?.(nearestIdx, null);
+            return;
+          }
+          // Smoothly interpolate exact value & amount right where the user touches between dots
+          let seg = 0;
+          for (let i = 0; i < liveCoords.length - 1; i++) {
+            if (svgX >= liveCoords[i].x && svgX <= liveCoords[i + 1].x) { seg = i; break; }
+          }
+          const a = liveCoords[seg];
+          const b = liveCoords[Math.min(liveCoords.length - 1, seg + 1)];
+          const frac = Math.max(0, Math.min(1, (svgX - a.x) / Math.max(0.01, b.x - a.x)));
+          const interpPt = {
+            x: svgX,
+            y: a.y + (b.y - a.y) * frac,
+            val: a.val + (b.val - a.val) * frac,
+            costNgn: Math.round(a.costNgn + (b.costNgn - a.costNgn) * frac),
+            label: liveCoords[nearestIdx].label
+          };
+          window._renderInsightsChartOverlay?.(nearestIdx, interpPt);
+        };
+
+        stageEl.addEventListener('pointerdown', (e) => {
+          isDragging = true;
+          scrubAtClientX(e.clientX, false);
+        });
+        stageEl.addEventListener('pointermove', (e) => {
+          if (isDragging || e.pointerType === 'mouse') {
+            scrubAtClientX(e.clientX, false);
+          }
+        });
+        window.addEventListener('pointerup', () => { isDragging = false; });
+        stageEl.addEventListener('click', (e) => {
+          scrubAtClientX(e.clientX, false);
+        });
       }
     }
 
