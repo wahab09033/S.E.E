@@ -1975,6 +1975,7 @@
         if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
         if (typeof syncProfileQuickSpecs === 'function') syncProfileQuickSpecs();
         if (typeof renderAiWelcomeState === 'function') renderAiWelcomeState();
+        if (typeof renderAllUserAvatars === 'function') renderAllUserAvatars();
         if (typeof saveAppState === 'function') saveAppState();
       }
 
@@ -5527,6 +5528,154 @@
         setTimeout(() => openHardwarePairingModal(), 60);
       } else if (modalParam === 'activity') {
         setTimeout(() => openActivityLogModal(), 60);
+      } else if (modalParam === 'avatar') {
+        setTimeout(() => openAvatarPickerModal(), 60);
       }
       console.log('S.E.E. Real App Initialized in mode:', modeParam || 'phone', 'view:', initView, 'theme:', currentAppTheme, 'power:', getPowerSetupLabel());
+      if (typeof renderAllUserAvatars === 'function') renderAllUserAvatars();
     });
+
+    // ==============================================================
+    // SLEEK USER AVATAR & CUSTOM PHOTO UPLOAD SYSTEM
+    // ==============================================================
+    const AVATAR_STORAGE_KEY = 'see_user_avatar_v1';
+    let currentUserAvatar = { type: 'preset', id: 'sage-mono', dataUrl: '' };
+
+    function getUserInitials() {
+      const raw = (activeGeneratedProfile && activeGeneratedProfile.fullName)
+        ? activeGeneratedProfile.fullName.trim()
+        : ((typeof linkedHolderName === 'string' && linkedHolderName.trim()) ? linkedHolderName.trim() : 'Ada Okafor');
+      const parts = raw.split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return raw.slice(0, 2).toUpperCase();
+    }
+
+    function buildAvatarSvg(presetId, initials) {
+      const safeInit = String(initials || 'AO').replace(/[<>&"]/g, '').slice(0, 2);
+      switch (presetId) {
+        case 'onyx-mono':
+          return `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#17231F"/><circle cx="40" cy="40" r="34" fill="none" stroke="#303936" stroke-width="1.5"/><text x="40" y="49" text-anchor="middle" fill="#C6D568" font-family="-apple-system,BlinkMacSystemFont,Inter,sans-serif" font-size="27" font-weight="600" letter-spacing="-0.6">${safeInit}</text></svg>`;
+        case 'copper-mono':
+          return `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#B77F66"/><circle cx="40" cy="40" r="34" fill="none" stroke="rgba(248,247,242,0.28)" stroke-width="1.5"/><text x="40" y="49" text-anchor="middle" fill="#F8F7F2" font-family="-apple-system,BlinkMacSystemFont,Inter,sans-serif" font-size="27" font-weight="600" letter-spacing="-0.6">${safeInit}</text></svg>`;
+        case 'sand-mono':
+          return `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#EAE8DC"/><circle cx="40" cy="40" r="34" fill="none" stroke="rgba(23,35,31,0.14)" stroke-width="1.5"/><text x="40" y="49" text-anchor="middle" fill="#17231F" font-family="-apple-system,BlinkMacSystemFont,Inter,sans-serif" font-size="27" font-weight="600" letter-spacing="-0.6">${safeInit}</text></svg>`;
+        case 'solar-horizon':
+          return `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#17231F"/><circle cx="40" cy="40" r="18" fill="#C6D568"/><rect x="0" y="44" width="80" height="36" fill="#202C28"/><line x1="16" y1="44" x2="64" y2="44" stroke="#EAE8DC" stroke-width="2" stroke-linecap="round"/><line x1="24" y1="53" x2="56" y2="53" stroke="#83998A" stroke-width="2" stroke-linecap="round"/></svg>`;
+        case 'see-prism':
+          return `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#202C28"/><polygon points="40,14 63,27 63,53 40,66 17,53 17,27" fill="none" stroke="#83998A" stroke-width="2.5"/><polygon points="40,22 55,31 55,49 40,58 25,49 25,31" fill="#17231F" stroke="#C6D568" stroke-width="2.2"/><circle cx="40" cy="40" r="6" fill="#C6D568"/></svg>`;
+        case 'wave-pulse':
+          return `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#303936"/><path d="M12 42 Q22 22 32 42 T52 42 T68 42" fill="none" stroke="#C6D568" stroke-width="3.5" stroke-linecap="round"/><path d="M12 52 Q22 36 32 52 T52 52 T68 52" fill="none" stroke="#83998A" stroke-width="2" stroke-linecap="round" opacity="0.8"/></svg>`;
+        case 'arch-home':
+          return `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#17231F"/><path d="M18 39 L40 21 L62 39" fill="none" stroke="#C6D568" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 36 V57 H55 V36" fill="none" stroke="#EAE8DC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="35" y="44" width="10" height="13" rx="2" fill="#83998A"/></svg>`;
+        case 'sage-mono':
+        default:
+          return `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg"><rect width="80" height="80" fill="#4F6958"/><circle cx="40" cy="40" r="34" fill="none" stroke="rgba(248,247,242,0.22)" stroke-width="1.5"/><text x="40" y="49" text-anchor="middle" fill="#F8F7F2" font-family="-apple-system,BlinkMacSystemFont,Inter,sans-serif" font-size="27" font-weight="600" letter-spacing="-0.6">${safeInit}</text></svg>`;
+      }
+    }
+
+    const SEE_AVATAR_PRESETS = [
+      { id: 'sage-mono', label: 'Sage' },
+      { id: 'onyx-mono', label: 'Onyx' },
+      { id: 'copper-mono', label: 'Copper' },
+      { id: 'sand-mono', label: 'Ivory' },
+      { id: 'solar-horizon', label: 'Horizon' },
+      { id: 'see-prism', label: 'Prism' },
+      { id: 'wave-pulse', label: 'Wave' },
+      { id: 'arch-home', label: 'Home' }
+    ];
+
+    function loadSavedAvatar() {
+      try {
+        const raw = localStorage.getItem(AVATAR_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && (parsed.type === 'custom' || parsed.type === 'preset')) {
+            currentUserAvatar = parsed;
+          }
+        }
+      } catch {}
+    }
+
+    function saveCurrentAvatar() {
+      try {
+        localStorage.setItem(AVATAR_STORAGE_KEY, JSON.stringify(currentUserAvatar));
+      } catch {}
+    }
+
+    function renderAllUserAvatars() {
+      loadSavedAvatar();
+      const initials = getUserInitials();
+      const markup = (currentUserAvatar.type === 'custom' && currentUserAvatar.dataUrl)
+        ? `<img src="${currentUserAvatar.dataUrl}" alt="Profile Photo">`
+        : buildAvatarSvg(currentUserAvatar.id || 'sage-mono', initials);
+      document.querySelectorAll('.see-user-avatar-slot').forEach((slot) => {
+        slot.innerHTML = markup;
+      });
+      const removeBtn = document.getElementById('btnRemoveCustomAvatar');
+      if (removeBtn) {
+        removeBtn.style.display = currentUserAvatar.type === 'custom' ? 'inline-flex' : 'none';
+      }
+      renderAvatarPickerGrid();
+    }
+
+    function renderAvatarPickerGrid() {
+      const grid = document.getElementById('avatarPickerGrid');
+      if (!grid) return;
+      const initials = getUserInitials();
+      grid.innerHTML = SEE_AVATAR_PRESETS.map((p) => {
+        const isActive = currentUserAvatar.type === 'preset' && currentUserAvatar.id === p.id;
+        return `
+          <button type="button" class="avatar-choice-btn ${isActive ? 'active' : ''}" onclick="selectAvatarPreset('${p.id}')">
+            <span class="avatar-choice-circle">${buildAvatarSvg(p.id, initials)}</span>
+            <span class="avatar-choice-name">${p.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openAvatarPickerModal() {
+      renderAllUserAvatars();
+      document.getElementById('modalAvatarPicker')?.classList.add('open');
+    }
+
+    function closeAvatarPickerModal() {
+      document.getElementById('modalAvatarPicker')?.classList.remove('open');
+    }
+
+    function selectAvatarPreset(presetId) {
+      currentUserAvatar = { type: 'preset', id: presetId, dataUrl: '' };
+      saveCurrentAvatar();
+      renderAllUserAvatars();
+      if (typeof toast === 'function') toast('Profile avatar updated');
+    }
+
+    function handleAvatarFileUpload(event) {
+      const file = event?.target?.files?.[0];
+      if (!file || !file.type.startsWith('image/')) {
+        if (typeof toast === 'function') toast('Please choose a valid image file.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const size = 256;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minDim = Math.min(img.width, img.height);
+          const sx = (img.width - minDim) / 2;
+          const sy = (img.height - minDim) / 2;
+          ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+          currentUserAvatar = { type: 'custom', id: 'custom', dataUrl };
+          saveCurrentAvatar();
+          renderAllUserAvatars();
+          if (typeof toast === 'function') toast('Profile photo updated');
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }

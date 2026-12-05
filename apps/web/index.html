@@ -19,10 +19,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship4">
-<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship4">
-<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship4">
-<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship4">
+<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship6">
+<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship6">
+<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship6">
+<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship6">
 </head>
 <body>
 
@@ -277,8 +277,8 @@
                ---------------------------------------------------- -->
           <div class="app-screen active" id="screen-home">
             <div class="flagship-topbar" aria-label="S.E.E. Header">
-              <button type="button" class="flagship-avatar-btn" onclick="navTo('profile')" title="Ada Okafor Profile & Settings">
-                <img src="/assets/media/media-eb44ec8bb8b9.jpg" alt="Ada Okafor">
+              <button type="button" class="flagship-avatar-btn" onclick="navTo('profile')" title="Profile & Avatar Settings" aria-label="Open Profile">
+                <span class="see-user-avatar-slot" data-avatar-slot="home"></span>
               </button>
               <button type="button" class="flagship-status-pill" onclick="navTo('flow')" title="Open Live 3D Energy Flow">
                 <span class="f-dot-lime"></span>
@@ -1739,9 +1739,12 @@
           <div class="app-screen" id="screen-profile">
             <!-- CENTERED AVATAR & HEADER -->
             <div class="profile-top-hero">
-              <div class="profile-avatar-centered">
-                <img src="/assets/media/media-eb44ec8bb8b9.jpg" alt="Ada Okafor">
-              </div>
+              <button type="button" class="profile-avatar-centered see-avatar-editable" onclick="openAvatarPickerModal()" title="Change profile photo or pick sleek avatar" aria-label="Change profile avatar">
+                <span class="see-user-avatar-slot" data-avatar-slot="profile"></span>
+                <span class="see-avatar-edit-badge" aria-hidden="true">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                </span>
+              </button>
               <div class="profile-eyebrow-specs">Household &amp; DisCo Utility Specs</div>
               <div class="profile-headline-name" id="profileHeadlineName">Ada Okafor · Lekki Phase 1</div>
             </div>
@@ -2139,6 +2142,33 @@
           </div>
         </div>
 
+        <!-- AVATAR & PROFILE PHOTO PICKER MODAL -->
+        <div class="app-modal-sheet" id="modalAvatarPicker" onclick="if(event.target===this) closeAvatarPickerModal()" role="dialog" aria-modal="true" aria-label="Choose Profile Avatar">
+          <div class="modal-sheet-content avatar-picker-sheet">
+            <div class="modal-sheet-header">
+              <div>
+                <div class="modal-title-main">Profile Avatar</div>
+                <div class="modal-sub-main">Upload a photo or pick a sleek S.E.E. avatar</div>
+              </div>
+              <button type="button" class="modal-close-btn" onclick="closeAvatarPickerModal()" aria-label="Close">×</button>
+            </div>
+
+            <div class="avatar-preview-stage">
+              <div class="avatar-preview-lg">
+                <span class="see-user-avatar-slot" data-avatar-slot="preview"></span>
+              </div>
+              <div class="avatar-upload-actions">
+                <input type="file" id="avatarFileInput" accept="image/*" hidden onchange="handleAvatarFileUpload(event)">
+                <button type="button" class="f-pill-primary" style="padding:0 18px;" onclick="document.getElementById('avatarFileInput').click()">Upload photo</button>
+                <button type="button" class="f-pill-sec" id="btnRemoveCustomAvatar" style="padding:0 14px; display:none;" onclick="selectAvatarPreset('sage-mono')">Use avatar</button>
+              </div>
+            </div>
+
+            <div class="avatar-section-lbl">Sleek S.E.E. Avatars</div>
+            <div class="avatar-picker-grid" id="avatarPickerGrid"></div>
+          </div>
+        </div>
+
         <!-- S.E.E. MINIMAL BREATHING LOGO LOADER -->
         <div class="see-connect-overlay" id="seeConnectOverlay" role="status" aria-label="Loading S.E.E." aria-hidden="true">
           <img class="see-connect-logo-pulse" id="seeConnectLogoImg" src="/assets/media/media-046af6945ba2.svg" alt="S.E.E.">
@@ -2153,7 +2183,7 @@
   <!-- ==============================================================
        CORE APPLICATION JAVASCRIPT ENGINE
        ============================================================== -->
-  <script src="/src/app-logic.js?v=flagship4"></script>
-  <script src="/src/api-bridge.js?v=flagship4" defer></script>
+  <script src="/src/app-logic.js?v=flagship6"></script>
+  <script src="/src/api-bridge.js?v=flagship6" defer></script>
 </body>
 </html>
