@@ -2522,22 +2522,22 @@ body.fullscreen-native-app .phone-shell {
   display: block;
 }
 .f-vessel-wave-back {
-  fill: rgba(198, 213, 104, 0.42);
+  fill: rgba(182, 204, 96, 0.48);
 }
 .f-vessel-wave-front {
-  fill: #648270;
+  fill: #C6D568;
 }
 .f-capsule-liquid.warn-fill .f-vessel-wave-back {
-  fill: rgba(235, 178, 152, 0.42);
+  fill: rgba(235, 178, 152, 0.45);
 }
 .f-capsule-liquid.warn-fill .f-vessel-wave-front {
-  fill: #B77F66;
+  fill: #C99178;
 }
 [data-theme="dark"] .f-vessel-wave-back {
-  fill: rgba(234, 232, 220, 0.24);
+  fill: rgba(198, 213, 104, 0.36);
 }
 [data-theme="dark"] .f-vessel-wave-front {
-  fill: #84A38F;
+  fill: #C6D568;
 }
 .f-vessel-bubbles {
   position: absolute;
@@ -2766,6 +2766,292 @@ body.fullscreen-native-app .phone-shell {
   background: rgba(234, 232, 220, 0.10) !important;
   color: #F5F4EE !important;
   border: 1px solid rgba(234, 232, 220, 0.14) !important;
+}
+
+/* ==========================================================================
+   UNIVERSAL TACTILE ILLUMINATION ("GLOW-UP") ON HOVER & TOUCH ACROSS ALL VIEWS
+   ========================================================================== */
+.flagship-avatar-btn,
+.flagship-status-pill,
+.flagship-icon-btn,
+.source-col,
+.home-alert-banner,
+.home-alert-btn,
+.home-disco-bar,
+.f-energy-capsule,
+.f-vs-row,
+.f-pill-primary,
+.f-pill-mid,
+.f-pill-sec,
+.f-seg-btn,
+.insights-tab-btn,
+.insights-filter-chip,
+.efficiency-tip-card,
+.insights-solar-upgrade-card,
+.appliance-item,
+.room-photo-card,
+.zone-scene-btn,
+.zone-legend-item,
+.dev-tab-pill,
+.devices-filter-chip,
+.btn-add-device,
+.device-item-card,
+.btn-tune-open,
+.btn-step-mini,
+.flow-stage-pill,
+.flow-node-card,
+.flow-sim-pill,
+.profile-disco-card,
+.profile-spec-cell,
+.disco-menu-board-row,
+.vending-preset-btn,
+.vending-pay-opt,
+.vending-pay-cta,
+.vending-history-card,
+.option-selection-card,
+.pill-selector,
+.pill-unit,
+.back-btn-pill,
+.dock-tab,
+.dock-leaf-btn {
+  transition:
+    transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    box-shadow 0.20s ease,
+    filter 0.18s ease !important;
+}
+
+/* Light Mode Frosted-Glass Surface Illumination on Hover / Touch */
+.source-col:hover,
+.source-col.see-touch-active,
+.home-disco-bar:hover,
+.home-disco-bar.see-touch-active,
+.home-alert-banner:hover,
+.home-alert-banner.see-touch-active,
+.flagship-status-pill:hover,
+.flagship-status-pill.see-touch-active,
+.flagship-icon-btn:hover,
+.flagship-icon-btn.see-touch-active,
+.f-pill-sec:hover,
+.f-pill-sec.see-touch-active,
+.f-pill-mid:hover,
+.f-pill-mid.see-touch-active,
+.appliance-item:hover,
+.appliance-item.see-touch-active,
+.room-photo-card:hover,
+.room-photo-card.see-touch-active,
+.zone-scene-btn:not(.active):hover,
+.zone-scene-btn:not(.active).see-touch-active,
+.device-item-card:hover,
+.device-item-card.see-touch-active,
+.flow-node-card:hover,
+.flow-node-card.see-touch-active,
+.flow-sim-pill:not(.active-surge):not(.active-outage):hover,
+.flow-sim-pill:not(.active-surge):not(.active-outage).see-touch-active,
+.vending-preset-btn:not(.active):hover,
+.vending-preset-btn:not(.active).see-touch-active,
+.vending-pay-opt:not(.active):hover,
+.vending-pay-opt:not(.active).see-touch-active,
+.vending-history-card:hover,
+.vending-history-card.see-touch-active,
+.option-selection-card:not(.active):hover,
+.option-selection-card:not(.active).see-touch-active,
+.back-btn-pill:hover,
+.back-btn-pill.see-touch-active {
+  background: rgba(255, 255, 255, 0.90) !important;
+  border-color: rgba(79, 105, 88, 0.36) !important;
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 10px 26px rgba(23, 35, 31, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+}
+
+/* Light Mode Inline Rows, Vessel & Compact Buttons Illumination */
+.f-vs-row:hover,
+.f-vs-row.see-touch-active,
+.zone-legend-item:hover,
+.zone-legend-item.see-touch-active,
+.profile-spec-cell:hover,
+.profile-spec-cell.see-touch-active,
+.disco-menu-board-row:hover,
+.disco-menu-board-row.see-touch-active {
+  background: rgba(198, 213, 104, 0.16) !important;
+  border-radius: 12px;
+}
+.f-energy-capsule:hover,
+.f-energy-capsule.see-touch-active {
+  border-color: rgba(79, 105, 88, 0.42) !important;
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 26px rgba(79, 105, 88, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+}
+.flagship-avatar-btn:hover,
+.flagship-avatar-btn.see-touch-active {
+  transform: translateY(-1.5px) scale(1.04);
+  filter: brightness(1.06);
+}
+.home-alert-btn:hover,
+.home-alert-btn.see-touch-active {
+  background: rgba(183, 127, 102, 0.28) !important;
+  border-color: rgba(183, 127, 102, 0.55) !important;
+  transform: translateY(-1px);
+}
+.f-pill-primary:hover,
+.f-pill-primary.see-touch-active,
+.btn-add-device:hover,
+.btn-add-device.see-touch-active,
+.tip-action-btn:hover,
+.tip-action-btn.see-touch-active,
+.insights-solar-upgrade-btn:hover,
+.insights-solar-upgrade-btn.see-touch-active,
+.vending-pay-cta:hover,
+.vending-pay-cta.see-touch-active {
+  filter: brightness(1.12);
+  transform: translateY(-1.5px);
+  box-shadow: 0 8px 22px rgba(23, 35, 31, 0.22) !important;
+}
+.f-seg-btn:not(.active):hover,
+.insights-tab-btn:not(.active):hover,
+.dev-tab-pill:not(.active):hover,
+.insights-filter-chip:not(.active):hover,
+.devices-filter-chip:not(.active):hover {
+  color: #17231F !important;
+  background: rgba(255, 255, 255, 0.52) !important;
+}
+.flow-stage-pill:hover,
+.flow-stage-pill.see-touch-active {
+  transform: translateY(-1.5px) scale(1.03);
+  border-color: rgba(198, 213, 104, 0.65) !important;
+}
+.dock-tab:hover,
+.dock-tab.see-touch-active {
+  transform: translateY(-1px);
+  background: rgba(23, 35, 31, 0.08) !important;
+}
+.dock-leaf-btn:hover,
+.dock-leaf-btn.see-touch-active {
+  transform: translateY(-2px) scale(1.04);
+  filter: brightness(1.08);
+}
+
+/* Dark Mode Frosted-Glass Illumination on Hover / Touch */
+[data-theme="dark"] .source-col:hover,
+[data-theme="dark"] .source-col.see-touch-active,
+[data-theme="dark"] .home-disco-bar:hover,
+[data-theme="dark"] .home-disco-bar.see-touch-active,
+[data-theme="dark"] .home-alert-banner:hover,
+[data-theme="dark"] .home-alert-banner.see-touch-active,
+[data-theme="dark"] .flagship-status-pill:hover,
+[data-theme="dark"] .flagship-status-pill.see-touch-active,
+[data-theme="dark"] .flagship-icon-btn:hover,
+[data-theme="dark"] .flagship-icon-btn.see-touch-active,
+[data-theme="dark"] .f-pill-sec:hover,
+[data-theme="dark"] .f-pill-sec.see-touch-active,
+[data-theme="dark"] .f-pill-mid:hover,
+[data-theme="dark"] .f-pill-mid.see-touch-active,
+[data-theme="dark"] .appliance-item:hover,
+[data-theme="dark"] .appliance-item.see-touch-active,
+[data-theme="dark"] .room-photo-card:hover,
+[data-theme="dark"] .room-photo-card.see-touch-active,
+[data-theme="dark"] .zone-scene-btn:not(.active):hover,
+[data-theme="dark"] .zone-scene-btn:not(.active).see-touch-active,
+[data-theme="dark"] .device-item-card:hover,
+[data-theme="dark"] .device-item-card.see-touch-active,
+[data-theme="dark"] .flow-node-card:hover,
+[data-theme="dark"] .flow-node-card.see-touch-active,
+[data-theme="dark"] .flow-sim-pill:not(.active-surge):not(.active-outage):hover,
+[data-theme="dark"] .flow-sim-pill:not(.active-surge):not(.active-outage).see-touch-active,
+[data-theme="dark"] .vending-preset-btn:not(.active):hover,
+[data-theme="dark"] .vending-preset-btn:not(.active).see-touch-active,
+[data-theme="dark"] .vending-pay-opt:not(.active):hover,
+[data-theme="dark"] .vending-pay-opt:not(.active).see-touch-active,
+[data-theme="dark"] .vending-history-card:hover,
+[data-theme="dark"] .vending-history-card.see-touch-active,
+[data-theme="dark"] .option-selection-card:not(.active):hover,
+[data-theme="dark"] .option-selection-card:not(.active).see-touch-active,
+[data-theme="dark"] .back-btn-pill:hover,
+[data-theme="dark"] .back-btn-pill.see-touch-active {
+  background: rgba(50, 68, 62, 0.80) !important;
+  border-color: rgba(198, 213, 104, 0.44) !important;
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 12px 28px rgba(4, 10, 8, 0.44),
+    inset 0 1px 0 rgba(198, 213, 104, 0.28) !important;
+}
+[data-theme="dark"] .f-vs-row:hover,
+[data-theme="dark"] .f-vs-row.see-touch-active,
+[data-theme="dark"] .zone-legend-item:hover,
+[data-theme="dark"] .zone-legend-item.see-touch-active,
+[data-theme="dark"] .profile-spec-cell:hover,
+[data-theme="dark"] .profile-spec-cell.see-touch-active,
+[data-theme="dark"] .disco-menu-board-row:hover,
+[data-theme="dark"] .disco-menu-board-row.see-touch-active {
+  background: rgba(198, 213, 104, 0.11) !important;
+}
+[data-theme="dark"] .f-energy-capsule:hover,
+[data-theme="dark"] .f-energy-capsule.see-touch-active {
+  border-color: rgba(198, 213, 104, 0.50) !important;
+  transform: translateY(-2px);
+}
+[data-theme="dark"] .f-seg-btn:not(.active):hover,
+[data-theme="dark"] .insights-tab-btn:not(.active):hover,
+[data-theme="dark"] .dev-tab-pill:not(.active):hover,
+[data-theme="dark"] .insights-filter-chip:not(.active):hover,
+[data-theme="dark"] .devices-filter-chip:not(.active):hover {
+  color: #F5F4EE !important;
+  background: rgba(234, 232, 220, 0.10) !important;
+}
+[data-theme="dark"] .dock-tab:hover,
+[data-theme="dark"] .dock-tab.see-touch-active {
+  background: rgba(198, 213, 104, 0.14) !important;
+  color: #F5F4EE !important;
+}
+
+/* Keep nested inner controls flush without double drop shadows */
+.f-pill-sec:hover,
+.f-pill-sec.see-touch-active,
+.f-pill-mid:hover,
+.f-pill-mid.see-touch-active,
+.zone-scene-btn:not(.active):hover,
+.zone-scene-btn:not(.active).see-touch-active,
+.vending-preset-btn:not(.active):hover,
+.vending-preset-btn:not(.active).see-touch-active,
+.vending-pay-opt:not(.active):hover,
+.vending-pay-opt:not(.active).see-touch-active,
+.option-selection-card:not(.active):hover,
+.option-selection-card:not(.active).see-touch-active {
+  box-shadow: none !important;
+}
+
+/* Instant Tactile Press Compression on All Controls */
+.flagship-avatar-btn:active,
+.flagship-status-pill:active,
+.flagship-icon-btn:active,
+.source-col:active,
+.home-alert-btn:active,
+.home-disco-bar:active,
+.f-energy-capsule:active,
+.f-pill-primary:active,
+.f-pill-mid:active,
+.f-pill-sec:active,
+.appliance-item:active,
+.room-photo-card:active,
+.zone-scene-btn:active,
+.device-item-card:active,
+.flow-stage-pill:active,
+.flow-node-card:active,
+.flow-sim-pill:active,
+.vending-preset-btn:active,
+.vending-pay-opt:active,
+.vending-pay-cta:active,
+.option-selection-card:active,
+.back-btn-pill:active,
+.dock-tab:active,
+.dock-leaf-btn:active {
+  transform: scale(0.98) !important;
+  transition-duration: 0.08s !important;
 }
 @media (min-width: 720px) {
   .see-connect-stage {

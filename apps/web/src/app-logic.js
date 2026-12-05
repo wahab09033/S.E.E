@@ -7242,3 +7242,13 @@
         if (typeof currentScreen === 'string') syncMotionEnginesForScreen(currentScreen);
       }, 80);
     });
+
+    // Global tactile touch illumination delegate (ensures instant glow-up on mobile touchscreens & mouse clicks)
+    const _TOUCH_GLOW_SEL = '.flagship-avatar-btn, .flagship-status-pill, .flagship-icon-btn, .source-col, .home-alert-banner, .home-alert-btn, .home-disco-bar, .f-energy-capsule, .f-vs-row, .f-pill-primary, .f-pill-mid, .f-pill-sec, .appliance-item, .room-photo-card, .zone-scene-btn, .zone-legend-item, .device-item-card, .flow-stage-pill, .flow-node-card, .flow-sim-pill, .profile-spec-cell, .disco-menu-board-row, .vending-preset-btn, .vending-pay-opt, .vending-pay-cta, .vending-history-card, .option-selection-card, .back-btn-pill, .dock-tab, .dock-leaf-btn';
+    document.addEventListener('pointerdown', (e) => {
+      const target = e.target?.closest?.(_TOUCH_GLOW_SEL);
+      if (!target) return;
+      target.classList.add('see-touch-active');
+      clearTimeout(target._touchGlowTimer);
+      target._touchGlowTimer = setTimeout(() => target.classList.remove('see-touch-active'), 220);
+    }, { passive: true });
