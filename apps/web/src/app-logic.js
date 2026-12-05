@@ -1992,7 +1992,6 @@
         stopConnectLogoGlowLoop();
         const logo = document.getElementById('seeConnectLogoImg');
         const core = document.getElementById('seeConnectHaloCore');
-        const ring = document.getElementById('seeConnectHaloRing');
         if (!logo) return;
 
         const CYCLE_MS = 1500; // 1.5s smooth glow-up & glow-down cycle (2+ full breaths in 3.2s)
@@ -2022,10 +2021,6 @@
           if (core) {
             core.style.opacity = (glow * (isDark ? 0.65 : 0.55)).toFixed(3);
             core.style.transform = `scale(${(0.68 + glow * 0.56).toFixed(4)})`;
-          }
-          if (ring) {
-            ring.style.opacity = (Math.sin(glow * Math.PI) * 0.72).toFixed(3);
-            ring.style.transform = `scale(${(0.84 + glow * 0.52).toFixed(4)})`;
           }
 
           connectGlowRafId = requestAnimationFrame(frame);
