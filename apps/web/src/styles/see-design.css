@@ -1682,7 +1682,7 @@
     border-radius: 50%;
     background: #C6D568;
   }
-  .room-photo-card.all-off .room-zone-dot { background: #8c978f; }
+  .room-photo-card.all-off .room-zone-dot { background: #4B5952; }
   .room-info-bar {
     padding: 9px 10px;
     display: flex;
@@ -1879,7 +1879,7 @@
   }
   .device-meta-sub {
     font-size: 10.5px;
-    color: #6e7a72;
+    color: #4B5952;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -1926,7 +1926,7 @@
     letter-spacing: 0.1px;
   }
   .device-item-card.off .device-motion-status-bar {
-    color: #8c978f;
+    color: #4B5952;
   }
   .live-status-dot {
     width: 6px;
@@ -1937,7 +1937,7 @@
     flex-shrink: 0;
   }
   .live-status-dot.active-pulsing {
-    box-shadow: 0 0 6px #C6D568;
+    box-shadow: 0 1px 3px rgba(23, 35, 31, 0.25);
     animation: liveStatusPulse 1.2s infinite;
   }
   .device-item-card.off .live-status-dot {
@@ -2092,7 +2092,7 @@
     align-items: center;
     justify-content: center;
     border: 1.5px solid #C6D568;
-    box-shadow: 0 0 8px rgba(198, 213, 104, 0.5);
+    box-shadow: 0 2px 6px rgba(23, 35, 31, 0.28);
     transform: translateZ(0);
   }
   .pump-rotor-blades {
@@ -2152,7 +2152,7 @@
     position: absolute;
     inset: 4px;
     border-radius: 8px;
-    box-shadow: inset 0 0 14px rgba(198, 213, 104, 0.45), 0 0 16px rgba(198, 213, 104, 0.35);
+    box-shadow: 0 6px 18px rgba(23, 35, 31, 0.34);
     animation: tvAmbientPulse 2.4s infinite ease-in-out alternate;
     transform: translateZ(0);
     will-change: opacity, box-shadow;
@@ -3168,7 +3168,7 @@
   .disco-card-subtitle {
     font-size: 11px;
     font-weight: 600;
-    color: #6e7a72;
+    color: #4B5952;
     margin-top: 2px;
   }
   .disco-card-balance-row {
@@ -3179,7 +3179,7 @@
   .disco-meter-lbl {
     font-size: 11px;
     font-weight: 600;
-    color: #6e7a72;
+    color: #4B5952;
     letter-spacing: 0.1px;
   }
   .disco-meter-amt {
@@ -4582,7 +4582,7 @@
       border-color: #dfd9c8;
     }
     .fs-4k-fps-pill.standby .live-fps-dot {
-      background: #8c978f;
+      background: #4B5952;
       box-shadow: none;
       animation: none;
     }
@@ -4898,7 +4898,7 @@
     color: #ffffff;
     border-color: #C6D568;
     transform: translateY(-1.5px);
-    box-shadow: 0 6px 24px rgba(198, 213, 104, 0.3);
+    box-shadow: 0 6px 20px rgba(23, 35, 31, 0.3);
   }
 
   body.fullscreen-native-app .btn-floating-exit-fullscreen {
