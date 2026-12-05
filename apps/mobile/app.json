@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "S.E.E. Energy",
+    "slug": "see-energy",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0B0F0D",
+    "ios": {
+      "bundleIdentifier": "ng.see.energy",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "S.E.E. uses Bluetooth to pair Wi-Fi smart plugs, DB CT clamps, and Tuya IR bridges in your home.",
+        "NSCameraUsageDescription": "S.E.E. uses the camera to scan prepaid DisCo meter barcodes and inverter Wi-Fi dongles."
+      }
+    },
+    "android": {
+      "package": "ng.see.energy",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B0F0D"
+      },
+      "permissions": [
+        "BLUETOOTH_SCAN",
+        "BLUETOOTH_CONNECT",
+        "CAMERA"
+      ]
+    },
+    "extra": {
+      "apiBaseUrl": "http://localhost:3400"
+    }
+  }
+}

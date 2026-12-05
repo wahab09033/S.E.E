@@ -1,0 +1,5475 @@
+// ==============================================================
+    // CENTRALISED S.E.E. BRAND ASSET REGISTRY & THEME CONTROLLER
+    // ==============================================================
+    const SEE_BRAND = {
+      name: 'S.E.E.',
+      fullName: 'See Everything Energy',
+      symbol: '/assets/media/media-046af6945ba2.svg',
+      symbolLight: '/assets/media/media-8dbec4e20607.svg',
+      symbolMonoBlack: '/assets/media/media-c2b014322523.svg',
+      symbolMonoWhite: '/assets/media/media-c682a9ef67e6.svg',
+      logoHoriz: '/assets/media/media-891ed8699a3f.svg',
+      logoHorizLight: '/assets/media/media-2dca8dd861da.svg',
+      logoPrimary: '/assets/media/media-1142c325dc6f.svg'
+    };
+
+    let currentAppTheme = 'light'; // 'light' | 'dark'
+
+    function setAppTheme(mode, silent) {
+      const next = mode === 'dark' ? 'dark' : 'light';
+      currentAppTheme = next;
+      const vp = document.querySelector('.phone-screen-viewport');
+      if (vp) vp.setAttribute('data-theme', next);
+      if (document.body) document.body.setAttribute('data-theme', next);
+      const pillLight = document.getElementById('pillThemeLight');
+      const pillDark = document.getElementById('pillThemeDark');
+      if (pillLight && pillDark) {
+        pillLight.classList.toggle('active', next === 'light');
+        pillDark.classList.toggle('active', next === 'dark');
+      }
+      const lbl = document.getElementById('btnThemeToggleLabel');
+      if (lbl) lbl.innerText = next === 'dark' ? 'Light Theme' : 'Dark Theme';
+      if (typeof syncProfileQuickSpecs === 'function') syncProfileQuickSpecs();
+      if (!silent) {
+        if (typeof saveAppState === 'function') saveAppState();
+        if (typeof toast === 'function') toast(next === 'dark' ? 'S.E.E. Dark Theme (Deep Onyx) active' : 'S.E.E. Light Theme (Sand Ivory) active');
+      }
+      return currentAppTheme;
+    }
+
+    function toggleAppTheme() {
+      return setAppTheme(currentAppTheme === 'dark' ? 'light' : 'dark');
+    }
+
+    // ==============================================================
+    // FUNCTIONAL OPTION MODALS (SETTINGS, ACCOUNTS, PRIVACY, NOTIFICATIONS)
+    // ==============================================================
+    function closePrecisionModal() {
+      if (typeof closePrecisionTuningModal === 'function') {
+        closePrecisionTuningModal();
+      } else {
+        const p = document.getElementById('modalPrecisionControl');
+        if (p) p.classList.remove('open');
+      }
+    }
+
+    function openFunctionalOptionModal(type) {
+      // Safely close all open modals and drawers
+      document.querySelectorAll('.app-modal-sheet').forEach(m => m.classList.remove('open'));
+
+      const cleanType = (type || 'settings').toLowerCase().trim();
+      const targetId = 'modal' + cleanType.charAt(0).toUpperCase() + cleanType.slice(1) + 'Options';
+      const targetModal = document.getElementById(targetId);
+      if (targetModal) {
+        targetModal.classList.add('open');
+        toast('Opened ' + cleanType.charAt(0).toUpperCase() + cleanType.slice(1) + ' Options');
+      } else {
+        console.warn('Target modal not found:', targetId);
+      }
+    }
+
+    function closeFunctionalOptionModal(type) {
+      const targetId = 'modal' + type.charAt(0).toUpperCase() + type.slice(1) + 'Options';
+      const targetModal = document.getElementById(targetId);
+      if (targetModal) {
+        targetModal.classList.remove('open');
+      }
+    }
+
+    function toggleOptionSwitch(el, featureName) {
+      el.classList.toggle('off');
+      const isEnabled = !el.classList.contains('off');
+      if (el.id === 'switchSpendCap') {
+        spendCapAutoShed = isEnabled;
+        if (spendCapAutoShed) enforceSpendCapPolicy();
+      }
+      if (typeof saveAppState === 'function') saveAppState();
+      toast((featureName || 'Option') + ': ' + (isEnabled ? 'Active ✓' : 'Disabled'));
+    }
+
+    let currentDailySpend = 5000;
+    let currentDisplayUnit = 'NGN'; // 'NGN', 'kWh', or 'Percent'
+    let currentTariffRate = 209.50; // NERC Band A default rate
+    let currentInverterPriority = 'solar'; // 'solar', 'grid', 'battery'
+    let powerSetup = { hasSolar: true, hasBattery: true, hasGenerator: true };
+    let telemetryMode = 'live'; // 'live' | 'meter-only'
+    let pairedHardware = { inverter: true, ctClamp: true, smartPlugs: true };
+    let currentClimateMode = 'cool'; // 'cool' | 'eco' | 'dry' | 'fan'
+    let currentClimateFan = 'auto'; // 'auto' | 'low' | 'med' | 'high'
+    let bandASupplyHours = 19.4;
+    let activityLogEvents = [
+      { type: 'warn', time: '14:12', title: 'Voltage Dip Protected (178V)', detail: 'DB Clamp isolated Living Room AC for 90s until 230V stabilized.' },
+      { type: 'neutral', time: '11:04', title: 'IKEDC Feeder Outage (36m)', detail: 'Seamless 12ms transfer to backup supply. Grid restored at 11:40.' },
+      { type: 'ok', time: '08:30', title: 'Band A Tariff Verified', detail: 'Active rate locked at ₦209.50/kWh · 20h daily SLA window.' }
+    ];
+    let spendCapAutoShed = false;
+    let batteryCapacityKwh = 10.0;
+    let baseBatteryPct = 78;
+    let generatorFuelPct = 85;
+    let activeInspectorSource = 'battery';
+    let activePropertyId = 'primary';
+    let currentHomeAlertType = null;
+
+    let linkedProperties = [
+      {
+        id: 'primary',
+        label: 'Lekki Main Villa',
+        holder: 'Ada Okafor',
+        first: 'Ada',
+        meterNo: '0142 8920 412',
+        discoCode: 'IKEDC',
+        discoName: 'Ikeja Electric',
+        band: 'A',
+        rate: 209.50,
+        balance: 21000,
+        address: 'Plot 14 Admiralty Way, Lekki Phase 1, Lagos State'
+      },
+      {
+        id: 'beach',
+        label: 'Beach House Ilaje Epe',
+        holder: 'Ada Okafor',
+        first: 'Ada',
+        meterNo: '0184 7719 203',
+        discoCode: 'EKEDC',
+        discoName: 'Eko Electric',
+        band: 'B',
+        rate: 140.80,
+        balance: 14500,
+        address: 'Km 42 Epe Expressway, Ilaje Coastal Estate, Lagos'
+      }
+    ];
+
+    function getBandFromRate(rate) {
+      if (rate >= 200) return 'A';
+      if (rate >= 64) return 'B';
+      if (rate >= 48) return 'C';
+      return 'D';
+    }
+
+    function updateTokenBalanceDisplays() {
+      let displayStr = '';
+      const safeRate = Math.max(1, currentTariffRate);
+      const kwhVal = (currentMeterBal / safeRate).toFixed(1);
+
+      if (currentDisplayUnit === 'kWh') {
+        displayStr = kwhVal + ' kWh';
+      } else if (currentDisplayUnit === 'Percent') {
+        const weeklyTarget = Math.max(5000, currentDailySpend * 7);
+        const pct = Math.min(100, Math.round((currentMeterBal / weeklyTarget) * 100));
+        displayStr = pct + '% Cap';
+      } else {
+        displayStr = '₦' + currentMeterBal.toLocaleString();
+      }
+
+      // 1. Home screen balance pill (DisCo meter bar)
+      const homeBal = document.getElementById('homeBarTokenBal');
+      if (homeBal) homeBal.innerText = displayStr;
+
+      const homeMeterSub = document.getElementById('homeDisCoMeterSub');
+      if (homeMeterSub) {
+        const meterId = typeof linkedMeterNumber !== 'undefined' ? linkedMeterNumber : '0142 8920 412';
+        homeMeterSub.innerText = `${meterId} · ~${kwhVal} kWh`;
+      }
+
+      // 2. Profile screen meter display
+      const profBal = document.getElementById('profileTokenDisplay');
+      if (profBal) profBal.innerText = displayStr;
+
+      // 3. Onboarding screen initial balance
+      const onboardBal = document.getElementById('onboardInitialBal');
+      if (onboardBal) onboardBal.innerText = displayStr;
+
+      // 4. Settings modal live preview
+      const preview = document.getElementById('settingsUnitPreview');
+      if (preview) preview.innerText = displayStr;
+
+      // 5. Profile label refinement
+      const profLbl = document.getElementById('profileTokenLabel');
+      if (profLbl) {
+        if (currentDisplayUnit === 'kWh') {
+          profLbl.innerText = 'Token Meter Balance (Energy Units)';
+        } else if (currentDisplayUnit === 'Percent') {
+          profLbl.innerText = 'Weekly Reserve Coverage';
+        } else {
+          profLbl.innerText = 'Token Meter Balance';
+        }
+      }
+    }
+
+    function adjustDailySpendLimit(delta) {
+      currentDailySpend = Math.max(1000, Math.min(25000, currentDailySpend + delta));
+      const disp = document.getElementById('dailySpendValueDisplay');
+      if (disp) disp.textContent = '₦' + currentDailySpend.toLocaleString();
+      updateTokenBalanceDisplays();
+      if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+      if (spendCapAutoShed) enforceSpendCapPolicy();
+      if (typeof saveAppState === 'function') saveAppState();
+      toast('Daily spend cap: ₦' + currentDailySpend.toLocaleString());
+    }
+
+    function selectTariffBand(band, rate, el) {
+      currentTariffRate = rate || 209.50;
+      const targetBandId = 'tariffBand' + band;
+      document.querySelectorAll('.option-selection-card').forEach(c => {
+        c.classList.remove('active');
+        c.style.borderColor = '#e2ddd3';
+        c.style.background = '#ffffff';
+        const badge = c.querySelector('.option-badge-active');
+        if (badge) badge.remove();
+      });
+      const activeEl = el || document.getElementById(targetBandId);
+      if (activeEl) {
+        activeEl.classList.add('active');
+        activeEl.style.borderColor = '#3B6614';
+        activeEl.style.background = '#f4f7f2';
+        activeEl.insertAdjacentHTML('beforeend', '<span class="option-badge-active" style="font-size:12px; font-weight:800; background:#3B6614; color:#ffffff; padding:2px 8px; border-radius:100px;">CURRENT</span>');
+      }
+      const curProp = linkedProperties.find(p => p.id === activePropertyId);
+      if (curProp) {
+        curProp.band = band;
+        curProp.rate = currentTariffRate;
+      }
+      const homeMeterText = document.getElementById('homeDisCoMeterText');
+      if (homeMeterText) {
+        const code = typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC';
+        homeMeterText.innerText = `${code} Band ${band} · Prepaid STS`;
+      }
+      updateTokenBalanceDisplays();
+      const vendMeta = document.getElementById('vendingMeterMeta');
+      if (vendMeta) {
+        vendMeta.innerText = vendMeta.innerText.replace(/Band [A-E] · ₦[\d,.]+\/kWh/, `Band ${band} · ₦${currentTariffRate.toFixed(2)}/kWh`);
+      }
+      if (typeof renderInsightsDashboard === 'function') renderInsightsDashboard();
+      if (typeof recalculateAllHouseholdWatts === 'function') recalculateAllHouseholdWatts();
+      if (typeof renderVendingDashboard === 'function') renderVendingDashboard(band);
+      if (typeof saveAppState === 'function') saveAppState();
+      toast('Tariff set to Band ' + band + ' (₦' + currentTariffRate.toFixed(2) + '/kWh)');
+    }
+
+    function selectInverterPriority(mode, el) {
+      currentInverterPriority = (mode === 'grid' || mode === 'battery') ? mode : 'solar';
+      if (!powerSetup.hasSolar && currentInverterPriority === 'solar') {
+        currentInverterPriority = 'grid';
+      }
+      document.querySelectorAll('#settingsInverterPrioritySection .pill-selector').forEach(p => {
+        const isMatch = p === el || (p.getAttribute('onclick') || '').includes(`'${currentInverterPriority}'`);
+        p.classList.toggle('active', isMatch);
+        p.style.borderColor = isMatch ? '#3B6614' : '#e2ddd3';
+        p.style.background = isMatch ? '#f4f7f2' : '#ffffff';
+        p.style.fontWeight = isMatch ? '800' : '600';
+        p.style.color = isMatch ? '#0B0F0D' : '#55625a';
+      });
+      if (currentInverterPriority === 'battery' && typeof applyDeviceScene === 'function') {
+        applyDeviceScene('inverter_save', null);
+      } else if (typeof syncHomeDashboard === 'function') {
+        syncHomeDashboard();
+      }
+      if (typeof saveAppState === 'function') saveAppState();
+      toast('Inverter priority: ' + currentInverterPriority.toUpperCase());
+    }
+
+    function getPowerSetupLabel() {
+      if (powerSetup.hasSolar && powerSetup.hasBattery) return 'Hybrid Solar';
+      if (powerSetup.hasSolar && !powerSetup.hasBattery) return 'Grid-Tie Solar';
+      if (!powerSetup.hasSolar && powerSetup.hasBattery && powerSetup.hasGenerator) return 'Grid + LFP + Gen';
+      if (!powerSetup.hasSolar && powerSetup.hasBattery) return 'Grid + LFP';
+      if (!powerSetup.hasSolar && !powerSetup.hasBattery && powerSetup.hasGenerator) return 'Grid + Generator';
+      return 'Grid Only';
+    }
+
+    function getPowerSetupPresetId() {
+      if (powerSetup.hasSolar && powerSetup.hasBattery) return 'hybrid';
+      if (!powerSetup.hasSolar && powerSetup.hasBattery) return 'grid-inverter';
+      if (!powerSetup.hasSolar && !powerSetup.hasBattery && !powerSetup.hasGenerator) return 'grid-only';
+      if (!powerSetup.hasSolar && !powerSetup.hasBattery && powerSetup.hasGenerator) return 'grid-gen';
+      return 'custom';
+    }
+
+    function syncPowerSetupControls() {
+      const preset = getPowerSetupPresetId();
+      const label = getPowerSetupLabel();
+
+      document.getElementById('btnPowerHybrid')?.classList.toggle('active', preset === 'hybrid');
+      document.getElementById('btnPowerGridInv')?.classList.toggle('active', preset === 'grid-inverter');
+      document.getElementById('btnPowerGridOnly')?.classList.toggle('active', preset === 'grid-only' || preset === 'grid-gen');
+
+      document.getElementById('settingsPresetHybrid')?.classList.toggle('active', preset === 'hybrid');
+      document.getElementById('settingsPresetGridInv')?.classList.toggle('active', preset === 'grid-inverter');
+      document.getElementById('settingsPresetGridOnly')?.classList.toggle('active', preset === 'grid-only');
+
+      const badge = document.getElementById('settingsPowerBadge');
+      if (badge) badge.innerText = label;
+      const onbSum = document.getElementById('onboardPowerSummary');
+      if (onbSum) onbSum.innerText = label;
+
+      document.getElementById('settingsToggleSolar')?.classList.toggle('active', !!powerSetup.hasSolar);
+      document.getElementById('settingsToggleBattery')?.classList.toggle('active', !!powerSetup.hasBattery);
+      document.getElementById('settingsToggleGen')?.classList.toggle('active', !!powerSetup.hasGenerator);
+
+      document.getElementById('onboardChipSolar')?.classList.toggle('active', !!powerSetup.hasSolar);
+      document.getElementById('onboardChipBattery')?.classList.toggle('active', !!powerSetup.hasBattery);
+      document.getElementById('onboardChipGen')?.classList.toggle('active', !!powerSetup.hasGenerator);
+
+      const prioSec = document.getElementById('settingsInverterPrioritySection');
+      if (prioSec) prioSec.style.display = powerSetup.hasBattery ? '' : 'none';
+      const prioSolar = document.getElementById('pillPrioSolar');
+      if (prioSolar) prioSolar.style.display = powerSetup.hasSolar ? '' : 'none';
+
+      const chip2 = document.getElementById('aiChipPrompt2');
+      if (chip2) {
+        chip2.innerText = powerSetup.hasSolar ? 'Solar peak timing?' : 'How many days left on meter?';
+      }
+    }
+
+    function isPostpaidMeter() {
+      return typeof onboardMeterType !== 'undefined' && onboardMeterType === 'postpaid';
+    }
+
+    function syncProfileQuickSpecs() {
+      const mono = document.getElementById('profileDisCoMonogram');
+      if (mono) mono.innerText = (typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC').slice(0, 2);
+      const pw = document.getElementById('profilePowerSetupVal');
+      if (pw) pw.innerText = getPowerSetupLabel();
+      const tel = document.getElementById('profileTelemetryVal');
+      if (tel) tel.innerText = telemetryMode === 'meter-only' ? 'Meter-Only' : 'Live Paired';
+      const th = document.getElementById('profileThemeVal');
+      if (th) th.innerText = currentAppTheme === 'dark' ? 'Dark' : 'Light';
+      const hwPill = document.getElementById('profileHardwarePill');
+      if (hwPill) {
+        const cnt = (pairedHardware.inverter ? 1 : 0) + (pairedHardware.ctClamp ? 1 : 0) + (pairedHardware.smartPlugs ? 1 : 0);
+        hwPill.innerText = telemetryMode === 'meter-only' ? 'Not Paired' : `${cnt} Paired`;
+      }
+      const slaPill = document.getElementById('profileSlaPill');
+      if (slaPill) slaPill.innerText = `${bandASupplyHours.toFixed(1)}h / 20h`;
+
+      const profLbl = document.getElementById('profileTokenLabel');
+      if (profLbl) profLbl.innerText = isPostpaidMeter() ? 'Est. Current Bill Due' : 'Token Meter Balance';
+      const profSub = document.querySelector('.disco-card-subtitle');
+      if (profSub) {
+        const discoTag = typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC';
+        profSub.innerText = `${discoTag} · Band ${getBandFromRate(currentTariffRate)} · ${isPostpaidMeter() ? 'Postpaid' : 'Prepaid STS'}`;
+      }
+    }
+
+    function renderHardwarePairingModal() {
+      document.getElementById('btnTelLive')?.classList.toggle('active', telemetryMode === 'live');
+      document.getElementById('btnTelMeterOnly')?.classList.toggle('active', telemetryMode === 'meter-only');
+      const box = document.getElementById('hwModeExplainBox');
+      if (box) {
+        box.innerText = telemetryMode === 'meter-only'
+          ? 'Meter-Only mode estimates burn from your vending receipts & tariff band. Pair an inverter or CT clamp to unlock real-time kW and outage logs.'
+          : 'Live telemetry streams real-time kW, voltage, and outage logs from your paired inverter or DB-box CT clamp.';
+      }
+      const setBtn = (id, paired) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        const on = telemetryMode === 'live' && paired;
+        b.classList.toggle('paired', on);
+        b.innerText = on ? 'Paired' : 'Pair';
+      };
+      setBtn('btnPairInverter', pairedHardware.inverter);
+      setBtn('btnPairClamp', pairedHardware.ctClamp);
+      setBtn('btnPairPlugs', pairedHardware.smartPlugs);
+    }
+
+    function openHardwarePairingModal() {
+      document.querySelectorAll('.app-modal-sheet').forEach(m => m.classList.remove('open'));
+      renderHardwarePairingModal();
+      document.getElementById('modalHardwarePairing')?.classList.add('open');
+    }
+
+    function setTelemetryMode(mode, silent) {
+      telemetryMode = mode === 'meter-only' ? 'meter-only' : 'live';
+      if (telemetryMode === 'live' && !pairedHardware.inverter && !pairedHardware.ctClamp && !pairedHardware.smartPlugs) {
+        pairedHardware.ctClamp = true;
+      }
+      renderHardwarePairingModal();
+      syncProfileQuickSpecs();
+      if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+      if (typeof updateFlowTelemetrySummary === 'function') updateFlowTelemetrySummary();
+      if (typeof renderAiWelcomeState === 'function') renderAiWelcomeState();
+      if (typeof saveAppState === 'function') saveAppState();
+      if (!silent) toast(telemetryMode === 'meter-only' ? 'Switched to Meter-Only Mode (Estimated)' : 'Live Sensor Telemetry active');
+    }
+
+    function toggleHardwareDevice(key) {
+      if (!(key in pairedHardware)) return;
+      if (telemetryMode === 'meter-only') {
+        telemetryMode = 'live';
+        pairedHardware[key] = true;
+      } else {
+        pairedHardware[key] = !pairedHardware[key];
+        if (!pairedHardware.inverter && !pairedHardware.ctClamp && !pairedHardware.smartPlugs) {
+          telemetryMode = 'meter-only';
+        }
+      }
+      renderHardwarePairingModal();
+      syncProfileQuickSpecs();
+      if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+      if (typeof updateFlowTelemetrySummary === 'function') updateFlowTelemetrySummary();
+      if (typeof saveAppState === 'function') saveAppState();
+      toast(`${key === 'ctClamp' ? 'CT Clamp' : (key === 'smartPlugs' ? 'Smart Plugs' : 'Inverter Cloud')} ${pairedHardware[key] ? 'paired ✓' : 'unpaired'}`);
+    }
+
+    function recordActivityEvent(type, title, detail) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      activityLogEvents.unshift({ type: type || 'neutral', time: `${hh}:${mm}`, title, detail });
+      if (activityLogEvents.length > 12) activityLogEvents.pop();
+      if (document.getElementById('modalActivityLog')?.classList.contains('open')) {
+        renderActivityLogModal();
+      }
+      syncProfileQuickSpecs();
+    }
+
+    function renderActivityLogModal() {
+      const pct = Math.max(10, Math.min(100, Math.round((bandASupplyHours / 20) * 100)));
+      const head = document.getElementById('slaHoursHeadline');
+      const badge = document.getElementById('slaComplianceBadge');
+      const fill = document.getElementById('slaProgressFill');
+      const genEl = document.getElementById('slaGenCompare');
+      const feed = document.getElementById('activityLogFeed');
+      if (head) head.innerText = `${bandASupplyHours.toFixed(1)}h / 20.0h supplied`;
+      if (badge) {
+        badge.innerText = pct >= 90 ? `${pct}% · On Track` : `${pct}% · Below SLA`;
+        badge.style.color = pct >= 90 ? '#B6F05A' : '#E29B6D';
+      }
+      if (fill) {
+        fill.style.width = pct + '%';
+        fill.classList.toggle('warn', pct < 90);
+      }
+      if (genEl) {
+        const ratio = (680 / Math.max(1, currentTariffRate)).toFixed(1);
+        genEl.innerText = `Gen ~₦680/kWh (${ratio}× Grid)`;
+      }
+      if (feed) {
+        feed.innerHTML = activityLogEvents.map(ev => `
+          <div class="activity-event-row">
+            <div style="display:flex; gap:9px; min-width:0;">
+              <div class="activity-dot ${ev.type === 'warn' ? 'warn' : (ev.type === 'neutral' ? 'neutral' : '')}"></div>
+              <div style="min-width:0;">
+                <div style="font-size:13px; font-weight:800; color:#0B0F0D;">${escapeInsightsHtml(ev.title)}</div>
+                <div style="font-size:12px; color:#526057; font-weight:600; line-height:1.35; margin-top:1px;">${escapeInsightsHtml(ev.detail)}</div>
+              </div>
+            </div>
+            <span style="font-family:'JetBrains Mono',monospace; font-size:12px; color:#526057; font-weight:700; flex-shrink:0;">${escapeInsightsHtml(ev.time)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function openActivityLogModal() {
+      document.querySelectorAll('.app-modal-sheet').forEach(m => m.classList.remove('open'));
+      renderActivityLogModal();
+      document.getElementById('modalActivityLog')?.classList.add('open');
+    }
+
+    function renderAiWelcomeState() {
+      const bubble = document.getElementById('aiWelcomeBubble');
+      const ctxBadge = document.getElementById('aiContextBadge');
+      const setupLbl = getPowerSetupLabel();
+      const discoTag = typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC';
+      const bandLbl = getBandFromRate(currentTariffRate);
+      const curProp = linkedProperties.find(p => p.id === activePropertyId);
+      const locLabel = curProp ? curProp.label : 'your home';
+      const meterLbl = isPostpaidMeter() ? 'Postpaid' : 'Prepaid STS';
+
+      if (ctxBadge) ctxBadge.innerText = telemetryMode === 'meter-only' ? 'Meter-Only' : setupLbl;
+      if (bubble) {
+        const modeTip = telemetryMode === 'meter-only'
+          ? 'Running in Meter-Only mode (estimated draw). Pair a CT clamp or inverter anytime for live kW.'
+          : (powerSetup.hasSolar
+            ? `Live ${setupLbl} telemetry active (${houseLoadKw.toFixed(1)} kW).`
+            : `Live ${setupLbl} monitoring active (${houseLoadKw.toFixed(1)} kW · Band ${bandLbl} grid).`);
+        bubble.innerHTML = `<strong>S.E.E. AI:</strong> Connected to ${escapeInsightsHtml(locLabel)} (${escapeInsightsHtml(discoTag)} Band ${bandLbl} · ${meterLbl}). ${escapeInsightsHtml(modeTip)}`;
+      }
+    }
+
+    function setPowerSetup(patch, silent) {
+      if (patch && typeof patch === 'object') {
+        if ('hasSolar' in patch) powerSetup.hasSolar = !!patch.hasSolar;
+        if ('hasBattery' in patch) powerSetup.hasBattery = !!patch.hasBattery;
+        if ('hasGenerator' in patch) powerSetup.hasGenerator = !!patch.hasGenerator;
+      }
+      if (!powerSetup.hasSolar) {
+        isSurge = false;
+        if (currentInverterPriority === 'solar') {
+          currentInverterPriority = 'grid';
+        }
+      }
+      syncPowerSetupControls();
+      syncProfileQuickSpecs();
+      renderAiWelcomeState();
+      if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+      if (typeof updateFlowTelemetrySummary === 'function') updateFlowTelemetrySummary();
+      if (typeof renderInsightsDashboard === 'function') renderInsightsDashboard();
+      if (typeof renderVendingCalculator === 'function') renderVendingCalculator();
+      if (typeof saveAppState === 'function') saveAppState();
+      if (!silent) toast(`Power profile: ${getPowerSetupLabel()}`);
+    }
+
+    function applyPowerPreset(preset, silent) {
+      if (preset === 'grid-only') {
+        setPowerSetup({ hasSolar: false, hasBattery: false, hasGenerator: false }, silent);
+      } else if (preset === 'grid-gen') {
+        setPowerSetup({ hasSolar: false, hasBattery: false, hasGenerator: true }, silent);
+      } else if (preset === 'grid-inverter') {
+        setPowerSetup({ hasSolar: false, hasBattery: true, hasGenerator: false }, silent);
+      } else {
+        setPowerSetup({ hasSolar: true, hasBattery: true, hasGenerator: true }, silent);
+      }
+    }
+
+    function togglePowerSource(key) {
+      if (!key || !(key in powerSetup)) return;
+      setPowerSetup({ [key]: !powerSetup[key] });
+    }
+
+    function handleHomeHeroRingClick() {
+      if (powerSetup.hasBattery) {
+        openSourceInspectorModal('battery');
+      } else {
+        navTo('vending');
+      }
+    }
+
+    function handleAiSecondChipClick() {
+      if (powerSetup.hasSolar) {
+        sendQuickPrompt('When is solar peak generation?');
+      } else {
+        sendQuickPrompt('How many days left on my meter?');
+      }
+    }
+
+    function selectDisplayUnit(unit, el) {
+      currentDisplayUnit = unit;
+      document.querySelectorAll('.pill-unit').forEach(p => {
+        const isMatch = p === el || (p.getAttribute('onclick') || '').includes(`'${unit}'`);
+        p.classList.toggle('active', isMatch);
+        p.style.borderColor = isMatch ? '#3B6614' : '#e2ddd3';
+        p.style.background = isMatch ? '#f4f7f2' : '#ffffff';
+        p.style.fontWeight = isMatch ? '800' : '600';
+        p.style.color = isMatch ? '#0B0F0D' : '#55625a';
+      });
+      updateTokenBalanceDisplays();
+      const sample = (unit === 'kWh')
+        ? ((currentMeterBal / Math.max(1, currentTariffRate)).toFixed(1) + ' kWh')
+        : (unit === 'Percent'
+          ? Math.min(100, Math.round((currentMeterBal / Math.max(5000, currentDailySpend * 7)) * 100)) + '% Cap'
+          : '₦' + currentMeterBal.toLocaleString());
+      if (typeof saveAppState === 'function') saveAppState();
+      toast('Token balance display set to ' + unit + ' (' + sample + ')');
+    }
+
+    function renderLinkedPropertiesList() {
+      const wrap = document.getElementById('linkedPropertiesList');
+      if (!wrap) return;
+      wrap.innerHTML = linkedProperties.map(p => {
+        const isAct = p.id === activePropertyId;
+        const safeLabel = typeof escapeInsightsHtml === 'function' ? escapeInsightsHtml(p.label) : p.label;
+        const safeMeter = typeof escapeInsightsHtml === 'function' ? escapeInsightsHtml(p.meterNo) : p.meterNo;
+        const safeBand = typeof escapeInsightsHtml === 'function' ? escapeInsightsHtml(p.band) : p.band;
+        const rightSpan = isAct
+          ? '<span style="font-size:12px; font-weight:800; color:#3B6614; display:inline-flex; align-items:center; gap:4px;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Active</span>'
+          : '<span style="font-size:12px; color:#55625a; font-weight:700;">Switch</span>';
+        return `
+          <div class="property-link-row ${isAct ? 'active' : ''}" data-prop-id="${p.id}" onclick="switchActiveMeter('${safeLabel.replace(/'/g, "\\'")}', '${safeMeter.replace(/'/g, "\\'")}', this)" style="padding:10px 12px; border-radius:10px; border:${isAct ? '1.5px solid #3B6614' : '1px solid #e2ddd3'}; background:${isAct ? '#f4f7f2' : '#ffffff'}; display:flex; justify-content:space-between; align-items:center; cursor:pointer;">
+            <div>
+              <div style="font-size:13px; font-weight:${isAct ? '800' : '700'}; color:#0B0F0D;">${safeLabel}</div>
+              <div style="font-size:12px; color:#55625a;">Meter: ${safeMeter} · Band ${safeBand}</div>
+            </div>
+            ${rightSpan}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchActiveMeter(name, meterId, el) {
+      const prevProp = linkedProperties.find(p => p.id === activePropertyId);
+      if (prevProp) prevProp.balance = currentMeterBal;
+
+      const cleanId = (meterId || '').trim();
+      const targetProp = linkedProperties.find(p => p.meterNo === cleanId || (el && el.dataset && el.dataset.propId === p.id))
+        || linkedProperties[0];
+
+      activePropertyId = targetProp.id;
+      linkedMeterNumber = targetProp.meterNo;
+      linkedDisCo = targetProp.discoName;
+      linkedDisCoCode = targetProp.discoCode;
+      currentMeterBal = targetProp.balance;
+      currentTariffRate = targetProp.rate;
+
+      renderLinkedPropertiesList();
+
+      const disp = document.getElementById('activeAccountMeterDisplay');
+      if (disp) disp.textContent = targetProp.meterNo;
+      const accHolder = document.getElementById('accountHolderCardName');
+      if (accHolder) accHolder.textContent = targetProp.holder;
+      const accAddr = document.getElementById('accountServiceAddress');
+      if (accAddr) accAddr.textContent = targetProp.address;
+      const accTag = document.getElementById('accountDisCoTag');
+      if (accTag) accTag.textContent = `${targetProp.discoCode} 33kV`;
+
+      const homeDisCoLogo = document.getElementById('homeDisCoLogo');
+      if (homeDisCoLogo) homeDisCoLogo.textContent = targetProp.discoCode.slice(0, 2);
+      const homeDisCoText = document.getElementById('homeDisCoMeterText');
+      if (homeDisCoText) homeDisCoText.textContent = `${targetProp.discoCode} Band ${targetProp.band} · Prepaid STS`;
+
+      const profTitle = document.querySelector('.disco-card-title');
+      if (profTitle) profTitle.textContent = targetProp.discoName;
+      const profSub = document.querySelector('.disco-card-subtitle');
+      if (profSub) profSub.textContent = `${targetProp.discoCode} · Band ${targetProp.band} · Prepaid STS`;
+      const profHead = document.getElementById('profileHeadlineName');
+      if (profHead) profHead.textContent = `${targetProp.holder} · ${targetProp.label}`;
+
+      if (typeof vendingActiveMeter !== 'undefined') {
+        vendingActiveMeter = {
+          discoCode: targetProp.discoCode,
+          discoName: targetProp.discoName,
+          meterNo: targetProp.meterNo,
+          holder: targetProp.holder,
+          arrearsNgn: 0,
+          band: 'Band ' + targetProp.band
+        };
+      }
+
+      updateTokenBalanceDisplays();
+      if (typeof renderInsightsDashboard === 'function') renderInsightsDashboard();
+      if (typeof recalculateAllHouseholdWatts === 'function') recalculateAllHouseholdWatts();
+      if (typeof renderVendingDashboard === 'function') renderVendingDashboard(targetProp.band);
+      if (typeof saveAppState === 'function') saveAppState();
+      toast('Active Meter switched to: ' + targetProp.label);
+    }
+
+    function promptLinkNewMeter() {
+      const drawer = document.getElementById('accountLinkMeterDrawer');
+      if (!drawer) return;
+      const isHidden = drawer.style.display === 'none' || !drawer.style.display;
+      drawer.style.display = isHidden ? 'block' : 'none';
+      if (isHidden) {
+        document.getElementById('inputAccountNewMeter')?.focus();
+      }
+    }
+
+    function linkAdditionalAccountMeter() {
+      const meterEl = document.getElementById('inputAccountNewMeter');
+      const labelEl = document.getElementById('inputAccountNewLabel');
+      const rawDigits = (meterEl?.value || '').replace(/\D/g, '');
+      if (rawDigits.length < 11 || rawDigits.length > 13) {
+        toast('Enter a valid 11 to 13-digit STS meter number');
+        return;
+      }
+      const formatted = rawDigits.replace(/(\d{4})(?=\d)/g, '$1 ');
+      const existing = linkedProperties.find(p => p.meterNo === formatted);
+      if (existing) {
+        document.getElementById('accountLinkMeterDrawer').style.display = 'none';
+        switchActiveMeter(existing.label, existing.meterNo, null);
+        return;
+      }
+      const prof = typeof hashMeterToProfile === 'function' ? hashMeterToProfile(rawDigits) : null;
+      const customLabel = (labelEl?.value || '').trim() || (prof ? `${prof.disco.area.split(',')[0]} Residence` : 'Linked Property');
+      const newProp = {
+        id: 'prop-' + rawDigits.slice(-4),
+        label: customLabel,
+        holder: prof ? prof.fullName : 'Ada Okafor',
+        first: prof ? prof.first : 'Ada',
+        meterNo: formatted,
+        discoCode: prof ? prof.disco.code : 'IKEDC',
+        discoName: prof ? prof.disco.name : 'Ikeja Electric',
+        band: 'A',
+        rate: 209.50,
+        balance: prof ? prof.balance : 16500,
+        address: prof ? prof.address : 'Verified Nigerian DisCo Feeder'
+      };
+      linkedProperties.push(newProp);
+      if (meterEl) meterEl.value = '';
+      if (labelEl) labelEl.value = '';
+      document.getElementById('accountLinkMeterDrawer').style.display = 'none';
+      switchActiveMeter(newProp.label, newProp.meterNo, null);
+    }
+
+    function copyMeterId(meterId) {
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        navigator.clipboard.writeText(meterId).catch(() => {});
+      }
+      toast('Meter ' + meterId + ' copied to clipboard');
+    }
+
+    function selectThreshold(val, label, el) {
+      document.querySelectorAll('.pill-threshold').forEach(p => {
+        p.classList.remove('active');
+        p.style.borderColor = '#e2ddd3';
+        p.style.background = '#ffffff';
+        p.style.fontWeight = '600';
+        p.style.color = '#55625a';
+      });
+      if (el) {
+        el.classList.add('active');
+        el.style.borderColor = '#3B6614';
+        el.style.background = '#f4f7f2';
+        el.style.fontWeight = '800';
+        el.style.color = '#0B0F0D';
+      }
+      if (typeof saveAppState === 'function') saveAppState();
+      toast('Low balance alarm set to ' + label);
+    }
+
+    function toggleChannel(el, channelName) {
+      const checkSvg = '<svg class="channel-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#3B6614" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+      const circleSvg = '<svg class="channel-check" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#8c978f" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>';
+      if (el.classList.contains('active')) {
+        el.classList.remove('active');
+        el.style.borderColor = '#e2ddd3';
+        el.style.background = '#ffffff';
+        el.style.color = '#8c978f';
+        el.style.fontWeight = '600';
+        el.innerHTML = `${circleSvg} <span>${channelName}</span>`;
+        toast(channelName + ' disabled');
+      } else {
+        el.classList.add('active');
+        el.style.borderColor = '#3B6614';
+        el.style.background = '#f4f7f2';
+        el.style.color = '#0B0F0D';
+        el.style.fontWeight = '800';
+        el.innerHTML = `${checkSvg} <span>${channelName}</span>`;
+        toast(channelName + ' enabled');
+      }
+      if (typeof saveAppState === 'function') saveAppState();
+    }
+
+    let isEnforcingSpendCap = false;
+    function enforceSpendCapPolicy() {
+      if (isEnforcingSpendCap || !spendCapAutoShed || typeof getInsightsMetrics !== 'function' || typeof householdDevices === 'undefined') return false;
+      isEnforcingSpendCap = true;
+      try {
+        const m = getInsightsMetrics();
+        if (m.dailyGridCostNgn <= currentDailySpend) return false;
+        const shedTargets = householdDevices.filter(d => d.state && d.priority === 'shed');
+        if (shedTargets.length === 0) return false;
+        shedTargets.forEach(d => { d.state = false; });
+        recalculateAllHouseholdWatts();
+        if (currentDevicesView === 'devices' && typeof renderAllDevicesList === 'function') renderAllDevicesList();
+        toast(`Spend Cap (₦${currentDailySpend.toLocaleString()}) reached — auto-shed ${shedTargets.length} heavy circuit(s)`);
+        return true;
+      } finally {
+        isEnforcingSpendCap = false;
+      }
+    }
+
+    function buildAuditCsvString() {
+      const m = typeof getInsightsMetrics === 'function' ? getInsightsMetrics() : { liveKw: houseLoadKw, dailyGridCostNgn: 0, solarOffsetPct: 0, enrichedDevices: [] };
+      const escCsv = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const lines = [
+        ['Section', 'Timestamp', 'DisCo', 'Meter', 'Name/Ref', 'Room/Method', 'Status/Priority', 'Load_Watts', 'Daily_kWh', 'Amount_NGN'].join(',')
+      ];
+      const nowIso = new Date().toISOString();
+      const meterId = typeof linkedMeterNumber !== 'undefined' ? linkedMeterNumber : '0142 8920 412';
+      const discoCode = typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC';
+
+      (m.enrichedDevices || []).forEach(d => {
+        lines.push([
+          'Appliance', nowIso, discoCode, meterId,
+          escCsv(d.name), escCsv(d.room), `${d.state ? 'Active' : 'Standby'} (${d.priority})`,
+          d.liveWatts, (d.dailyKwh || 0).toFixed(2), (d.dailyCostNgn || 0)
+        ].join(','));
+      });
+
+      (typeof vendingTransactions !== 'undefined' ? vendingTransactions : []).forEach(tx => {
+        lines.push([
+          'VendingReceipt', escCsv(tx.dateLabel), tx.discoCode, tx.meterNo,
+          escCsv(tx.id), escCsv(tx.method), tx.applied ? 'Applied' : 'Vaulted',
+          0, tx.kwh.toFixed(1), tx.amountNgn
+        ].join(','));
+      });
+
+      return lines.join('\n');
+    }
+
+    function saveSettingsOptions() {
+      if (typeof saveAppState === 'function') saveAppState();
+      closeFunctionalOptionModal('settings');
+      toast('System & Tariff settings saved & persisted ✓');
+    }
+
+    function saveNotificationOptions() {
+      if (typeof saveAppState === 'function') saveAppState();
+      closeFunctionalOptionModal('notifications');
+      toast('Notification preferences saved ✓');
+    }
+
+    function exportTelemetryCSV() {
+      const csvData = buildAuditCsvString();
+      try {
+        if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+          const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.setAttribute('href', url);
+          link.setAttribute('download', `see-audit-${new Date().toISOString().slice(0, 10)}.csv`);
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        }
+      } catch (e) {}
+      toast('Downloaded S.E.E. energy audit CSV ✓');
+      return csvData;
+    }
+
+    const SEE_STORAGE_KEY = 'see_app_state_v1';
+
+    function saveAppState() {
+      try {
+        if (typeof localStorage === 'undefined') return;
+        const snapshot = {
+          v: 1,
+          theme: currentAppTheme,
+          activePropertyId,
+          linkedMeterNumber: typeof linkedMeterNumber !== 'undefined' ? linkedMeterNumber : '0142 8920 412',
+          linkedDisCo: typeof linkedDisCo !== 'undefined' ? linkedDisCo : 'Ikeja Electric',
+          linkedDisCoCode: typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC',
+          currentMeterBal,
+          currentTariffRate,
+          currentDisplayUnit,
+          currentDailySpend,
+          currentInverterPriority,
+          powerSetup: { ...powerSetup },
+          telemetryMode,
+          pairedHardware: { ...pairedHardware },
+          meterType: typeof onboardMeterType !== 'undefined' ? onboardMeterType : 'prepaid',
+          spendCapAutoShed,
+          isBlackout,
+          isSurge,
+          linkedProperties,
+          devices: typeof householdDevices !== 'undefined' ? householdDevices.map(d => ({
+            id: d.id, name: d.name, room: d.room, cat: d.cat, imgKey: d.imgKey,
+            watts: d.watts, baseWatts: d.baseWatts, state: d.state, priority: d.priority,
+            controllable: d.controllable, controlType: d.controlType, controlVal: d.controlVal,
+            controlMin: d.controlMin, controlMax: d.controlMax, controlStep: d.controlStep,
+            controlUnit: d.controlUnit, controlLabel: d.controlLabel, motionDesc: d.motionDesc
+          })) : [],
+          vendingTransactions: typeof vendingTransactions !== 'undefined' ? vendingTransactions : []
+        };
+        localStorage.setItem(SEE_STORAGE_KEY, JSON.stringify(snapshot));
+      } catch (e) {}
+    }
+
+    function loadAppState() {
+      try {
+        if (typeof localStorage === 'undefined') return false;
+        const raw = localStorage.getItem(SEE_STORAGE_KEY);
+        if (!raw) return false;
+        const s = JSON.parse(raw);
+        if (!s || s.v !== 1) return false;
+
+        if (s.theme === 'dark' || s.theme === 'light') setAppTheme(s.theme, true);
+
+        if (Array.isArray(s.linkedProperties) && s.linkedProperties.length > 0) linkedProperties = s.linkedProperties;
+        if (s.activePropertyId) activePropertyId = s.activePropertyId;
+        if (s.linkedMeterNumber) linkedMeterNumber = s.linkedMeterNumber;
+        if (s.linkedDisCo) linkedDisCo = s.linkedDisCo;
+        if (s.linkedDisCoCode) linkedDisCoCode = s.linkedDisCoCode;
+        if (typeof s.currentMeterBal === 'number') currentMeterBal = s.currentMeterBal;
+        if (typeof s.currentTariffRate === 'number') currentTariffRate = s.currentTariffRate;
+        if (s.currentDisplayUnit) currentDisplayUnit = s.currentDisplayUnit;
+        if (typeof s.currentDailySpend === 'number') currentDailySpend = s.currentDailySpend;
+        if (s.currentInverterPriority) currentInverterPriority = s.currentInverterPriority;
+        if (s.powerSetup && typeof s.powerSetup === 'object') {
+          powerSetup = {
+            hasSolar: 'hasSolar' in s.powerSetup ? !!s.powerSetup.hasSolar : true,
+            hasBattery: 'hasBattery' in s.powerSetup ? !!s.powerSetup.hasBattery : true,
+            hasGenerator: 'hasGenerator' in s.powerSetup ? !!s.powerSetup.hasGenerator : true
+          };
+        }
+        if (s.telemetryMode === 'meter-only' || s.telemetryMode === 'live') telemetryMode = s.telemetryMode;
+        if (s.pairedHardware && typeof s.pairedHardware === 'object') {
+          pairedHardware = {
+            inverter: !!s.pairedHardware.inverter,
+            ctClamp: !!s.pairedHardware.ctClamp,
+            smartPlugs: !!s.pairedHardware.smartPlugs
+          };
+        }
+        if ((s.meterType === 'postpaid' || s.meterType === 'prepaid') && typeof onboardMeterType !== 'undefined') {
+          onboardMeterType = s.meterType;
+        }
+        spendCapAutoShed = !!s.spendCapAutoShed;
+        isBlackout = !!s.isBlackout;
+        isSurge = !!s.isSurge;
+        if (Array.isArray(s.devices) && s.devices.length > 0) householdDevices = s.devices;
+        if (Array.isArray(s.vendingTransactions) && s.vendingTransactions.length > 0) vendingTransactions = s.vendingTransactions;
+
+        document.getElementById('switchSpendCap')?.classList.toggle('off', !spendCapAutoShed);
+        const capEl = document.getElementById('dailySpendValueDisplay');
+        if (capEl) capEl.textContent = '₦' + currentDailySpend.toLocaleString();
+        renderLinkedPropertiesList();
+        if (typeof syncPowerSetupControls === 'function') syncPowerSetupControls();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function clearLocalCache() {
+      currentTariffRate = 209.50;
+      currentDailySpend = 5000;
+      currentDisplayUnit = 'NGN';
+      currentInverterPriority = 'solar';
+      powerSetup = { hasSolar: true, hasBattery: true, hasGenerator: true };
+      telemetryMode = 'live';
+      pairedHardware = { inverter: true, ctClamp: true, smartPlugs: true };
+      if (typeof onboardMeterType !== 'undefined') onboardMeterType = 'prepaid';
+      spendCapAutoShed = false;
+      isBlackout = false;
+      isSurge = false;
+      activePropertyId = 'primary';
+      currentMeterBal = 21000;
+      const primaryProp = linkedProperties.find(p => p.id === 'primary');
+      if (primaryProp) {
+        primaryProp.balance = 21000;
+        primaryProp.band = 'A';
+        primaryProp.rate = 209.50;
+      }
+      linkedMeterNumber = '0142 8920 412';
+      linkedDisCo = 'Ikeja Electric';
+      linkedDisCoCode = 'IKEDC';
+      switchActiveMeter('Lekki Main Villa', '0142 8920 412', null);
+      if (typeof applyDeviceScene === 'function') applyDeviceScene('normal', null);
+      selectDisplayUnit('NGN', document.getElementById('pillUnitNGN'));
+      selectTariffBand('A', 209.50, document.getElementById('tariffBandA'));
+      if (typeof syncPowerSetupControls === 'function') syncPowerSetupControls();
+      closeFunctionalOptionModal('privacy');
+      try {
+        if (typeof localStorage !== 'undefined') localStorage.removeItem(SEE_STORAGE_KEY);
+      } catch (e) {}
+      toast('Local cache cleared & factory meter profile restored ✓');
+    }
+
+    function getSourceInspectorConfig(sourceKey) {
+      const m = typeof getInsightsMetrics === 'function' ? getInsightsMetrics() : { liveKw: houseLoadKw, activeCount: 9, solarOffsetPct: 35 };
+      const solarKw = powerSetup.hasSolar ? (isSurge ? 3.4 : 1.2) : 0;
+      const loadKw = Math.max(0.1, houseLoadKw);
+      const gridKw = (isBlackout || solarKw >= loadKw) ? 0.0 : Math.max(0, parseFloat((loadKw - solarKw).toFixed(1)));
+      const effectivePct = Math.max(8, Math.min(100, Math.round(baseBatteryPct + (isSurge ? 4 : (isBlackout ? -6 : 0)) + (currentInverterPriority === 'battery' ? 2 : 0))));
+      const reserveKwh = parseFloat(((effectivePct / 100) * batteryCapacityKwh).toFixed(1));
+      const backupHrs = (reserveKwh / loadKw);
+      const h = Math.floor(backupHrs);
+      const mins = Math.round((backupHrs - h) * 60);
+      const runway = h > 0 ? `~${h}h ${mins}m` : `~${Math.max(5, mins)}m`;
+
+      const row = (k, v) => `<div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; background:#fbfaf7; border:1px solid #e8e4d8; border-radius:10px;"><span style="font-size:12.5px; color:#526057; font-weight:600;">${k}</span><span style="font-size:13px; color:#0B0F0D; font-weight:800;">${v}</span></div>`;
+
+      if (sourceKey === 'solar') {
+        return {
+          title: 'Solar PV Rooftop Array',
+          sub: '5.4 kWp Monocrystalline Array · MPPT Live',
+          metricLbl: 'Current PV Generation',
+          metricVal: `${solarKw.toFixed(1)} kW`,
+          badge: isSurge ? 'PEAK SURGE' : 'ONLINE',
+          btnText: isSurge ? 'Return to Nominal (1.2 kW)' : 'Test Solar Peak Surge (3.4 kW)',
+          rows: [
+            row('Solar Household Coverage', `${m.solarOffsetPct}% of ${loadKw.toFixed(1)} kW draw`),
+            row('Lekki Peak Window', '11:30 AM – 2:30 PM Daily'),
+            row('Array Priority Rule', currentInverterPriority.toUpperCase())
+          ].join('')
+        };
+      }
+      if (sourceKey === 'grid') {
+        return {
+          title: `${typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC'} Utility Feeder`,
+          sub: `Band ${getBandFromRate(currentTariffRate)} · Meter ${typeof linkedMeterNumber !== 'undefined' ? linkedMeterNumber : '0142 8920 412'}`,
+          metricLbl: 'Active Grid Import',
+          metricVal: isBlackout ? '0.0 kW (Offline)' : `${gridKw.toFixed(1)} kW`,
+          badge: isBlackout ? 'OFFLINE' : `BAND ${getBandFromRate(currentTariffRate)}`,
+          btnText: isBlackout ? 'Restore Utility Grid (230V)' : 'Simulate Grid Outage',
+          rows: [
+            row('Tariff Rate', `₦${currentTariffRate.toFixed(2)} / kWh`),
+            row('Nominal Frequency', isBlackout ? '0.00 Hz (Islanded)' : '50.04 Hz · 231V'),
+            row('Prepaid Meter Credit', `₦${currentMeterBal.toLocaleString()} (~${(currentMeterBal / Math.max(1, currentTariffRate)).toFixed(1)} kWh)`)
+          ].join('')
+        };
+      }
+      if (sourceKey === 'generator') {
+        const genRunning = isBlackout && (!powerSetup.hasBattery || effectivePct < 20);
+        const genHourlyNgn = Math.round(loadKw * 680);
+        const gridHourlyNgn = Math.round(loadKw * currentTariffRate);
+        return {
+          title: '15kVA Standby Diesel Generator',
+          sub: 'Automatic Transfer Switch (ATS) · Soundproof',
+          metricLbl: 'Fuel Reserve Status',
+          metricVal: `${generatorFuelPct}% (~14h Runtime)`,
+          badge: genRunning ? 'RUNNING' : 'AUTO STANDBY',
+          btnText: 'Adjust Priority in Settings',
+          rows: [
+            row('ATS Auto-Start Trigger', powerSetup.hasBattery ? 'LFP Battery <= 20% SoC' : 'Grid Outage (> 15s delay)'),
+            row('Est. Diesel Burn Cost', `~₦${genHourlyNgn.toLocaleString()}/hr (~₦680/kWh)`),
+            row('vs Band ' + getBandFromRate(currentTariffRate) + ' Grid Cost', `₦${gridHourlyNgn.toLocaleString()}/hr (${(680 / Math.max(1, currentTariffRate)).toFixed(1)}× cheaper)`)
+          ].join('')
+        };
+      }
+      return {
+        title: 'LFP Hybrid Battery Bank',
+        sub: '10.0 kWh LiFePO₄ Storage · 98% State of Health',
+        metricLbl: 'Usable Backup Reserve',
+        metricVal: `${effectivePct}% (${reserveKwh.toFixed(1)} kWh)`,
+        badge: isBlackout ? 'DISCHARGING' : (solarKw > loadKw ? 'CHARGING' : 'STANDBY'),
+        btnText: currentInverterPriority === 'battery' ? 'Normal Comfort Profile' : 'Enable Battery Saver Mode',
+        rows: [
+          row('Autonomy at Current Load', `${runway} at ${loadKw.toFixed(1)} kW`),
+          row('Minimum Depth Cutoff', '15% Protected Reserve'),
+          row('Active Priority Mode', currentInverterPriority.toUpperCase())
+        ].join('')
+      };
+    }
+
+    function openSourceInspectorModal(sourceKey) {
+      activeInspectorSource = sourceKey || 'battery';
+      const modal = document.getElementById('modalSourceInspector');
+      if (!modal) return;
+      const cfg = getSourceInspectorConfig(activeInspectorSource);
+      document.getElementById('sourceInspectTitle').innerText = cfg.title;
+      document.getElementById('sourceInspectSub').innerText = cfg.sub;
+      document.getElementById('sourceInspectMetricLbl').innerText = cfg.metricLbl;
+      document.getElementById('sourceInspectMetricVal').innerText = cfg.metricVal;
+      document.getElementById('sourceInspectBadge').innerText = cfg.badge;
+      document.getElementById('sourceInspectRows').innerHTML = cfg.rows;
+      document.getElementById('sourceInspectPrimaryBtn').innerText = cfg.btnText;
+      modal.classList.add('open');
+    }
+
+    function closeSourceInspectorModal() {
+      document.getElementById('modalSourceInspector')?.classList.remove('open');
+    }
+
+    function runSourceInspectorPrimaryAction() {
+      closeSourceInspectorModal();
+      if (activeInspectorSource === 'solar') {
+        simulateSolarSurge(true);
+      } else if (activeInspectorSource === 'grid') {
+        simulateOutage(true);
+      } else if (activeInspectorSource === 'generator') {
+        openFunctionalOptionModal('settings');
+      } else {
+        if (currentInverterPriority === 'battery') {
+          currentInverterPriority = 'solar';
+          if (typeof applyDeviceScene === 'function') applyDeviceScene('normal', null);
+        } else {
+          selectInverterPriority('battery', null);
+        }
+      }
+    }
+
+    function executeHomeAlertAction() {
+      if (currentHomeAlertType === 'blackout' || currentHomeAlertType === 'cap') {
+        if (typeof applyDeviceScene === 'function') applyDeviceScene('inverter_save', null);
+      } else if (typeof householdDevices !== 'undefined') {
+        const heavy = householdDevices.find(d => d.state && d.priority === 'shed');
+        if (heavy) {
+          heavy.state = false;
+          recalculateAllHouseholdWatts();
+          if (typeof recordActivityEvent === 'function') {
+            recordActivityEvent('ok', `Load Shed: ${heavy.name}`, `Trimmed ${heavy.watts.toLocaleString()}W live draw to protect cap.`);
+          }
+          toast(`Paused ${heavy.name} — saved ${heavy.watts}W immediately`);
+        }
+      }
+    }
+
+    function syncHomeDashboard() {
+      const m = typeof getInsightsMetrics === 'function'
+        ? getInsightsMetrics()
+        : { liveKw: houseLoadKw, activeCount: 0, solarOffsetPct: 35, dailyGridCostNgn: 1975, estimatedRunwayDays: 6.0 };
+      const hasSolar = !!powerSetup.hasSolar;
+      const hasBat = !!powerSetup.hasBattery;
+      const hasGen = !!powerSetup.hasGenerator;
+
+      const solarKw = hasSolar ? (isSurge ? 3.4 : 1.2) : 0;
+      const loadKw = Math.max(0, houseLoadKw);
+      const gridKw = (isBlackout || solarKw >= loadKw) ? 0.0 : Math.max(0, parseFloat((loadKw - solarKw).toFixed(1)));
+      const batDeltaKw = !hasBat ? 0 : (isBlackout
+        ? -Math.max(0, parseFloat((loadKw - solarKw).toFixed(1)))
+        : (solarKw > loadKw ? parseFloat((solarKw - loadKw).toFixed(1)) : 0));
+
+      // Reconcile instantaneous live power mix (guaranteed to match Energy Flow Live)
+      const liveSolarSupply = hasSolar ? Math.min(solarKw, loadKw) : 0;
+      const liveSolarPct = (hasSolar && loadKw > 0.05) ? Math.round((liveSolarSupply / loadKw) * 100) : 0;
+      const liveGridPct = isBlackout ? 0 : Math.max(0, 100 - liveSolarPct);
+      const liveBatPct = (isBlackout && hasBat) ? Math.max(0, 100 - liveSolarPct) : 0;
+
+      const effectivePct = Math.max(8, Math.min(100, Math.round(baseBatteryPct + (isSurge && hasSolar ? 4 : (isBlackout ? -6 : 0)) + (currentInverterPriority === 'battery' ? 2 : 0))));
+      const reserveKwh = parseFloat(((effectivePct / 100) * batteryCapacityKwh).toFixed(1));
+      const backupHrs = loadKw > 0.05 ? (reserveKwh / loadKw) : 24;
+      const hrs = Math.floor(backupHrs);
+      const mins = Math.round((backupHrs - hrs) * 60);
+      const durText = loadKw <= 0.05 ? '24h+' : (hrs > 0 ? `~${hrs}h ${mins}m` : `~${Math.max(5, mins)}m`);
+      const runwayText = isBlackout ? `LFP active · ${durText}` : `If grid drops · ${durText}`;
+
+      const kwhLeft = currentMeterBal / Math.max(1, currentTariffRate);
+      const runwayDays = m.dailyGridCostNgn > 0 ? (currentMeterBal / m.dailyGridCostNgn) : 14.0;
+      const bandLbl = getBandFromRate(currentTariffRate);
+
+      const titleEl = document.getElementById('homeReserveTitle');
+      const pctEl = document.getElementById('homeGaugePct');
+      const kwhEl = document.getElementById('homeGaugeKwh');
+      const badgeEl = document.getElementById('homeBackupBadge');
+      const ringEl = document.getElementById('gaugeArcRing');
+      const ringWrap = document.getElementById('homeHeroRingWrap');
+
+      const meterOnlyNotice = document.getElementById('homeMeterOnlyNotice');
+      if (meterOnlyNotice) meterOnlyNotice.classList.toggle('visible', telemetryMode === 'meter-only');
+      const loadLblEl = document.getElementById('homeLoadLabel');
+      if (loadLblEl) loadLblEl.innerText = telemetryMode === 'meter-only' ? 'Est. load' : 'Live load';
+
+      const postpaid = isPostpaidMeter();
+      const topupLinkEl = document.getElementById('homeBarTopupLink');
+      const meterTextEl = document.getElementById('homeDisCoMeterText');
+      if (topupLinkEl) topupLinkEl.innerText = postpaid ? 'Pay Bill →' : 'Buy Units →';
+      if (meterTextEl) {
+        const discoTagHome = typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC';
+        meterTextEl.innerText = `${discoTagHome} Band ${bandLbl} · ${postpaid ? 'Postpaid' : 'Prepaid STS'}`;
+      }
+
+      if (hasBat) {
+        if (titleEl) titleEl.innerText = 'LFP Backup Reserve';
+        if (pctEl) pctEl.innerText = effectivePct + '%';
+        if (kwhEl) {
+          kwhEl.innerText = batDeltaKw > 0
+            ? `+${batDeltaKw.toFixed(1)} kW PV`
+            : (batDeltaKw < 0 ? `${batDeltaKw.toFixed(1)} kW` : `${reserveKwh.toFixed(1)} kWh`);
+        }
+        if (badgeEl) badgeEl.innerText = runwayText;
+        if (ringWrap) ringWrap.title = 'Inspect LFP Battery Storage';
+        if (ringEl) {
+          const dashOffset = Math.round(308 * (1 - (effectivePct / 100)));
+          const warnState = isBlackout && effectivePct < 35;
+          ringEl.setAttribute('stroke-dashoffset', String(dashOffset));
+          ringEl.setAttribute('stroke', warnState ? '#C77F52' : '#3B6614');
+          ringEl.classList.toggle('ring-warn', warnState);
+        }
+      } else if (postpaid) {
+        const cycleDay = 18;
+        const cyclePct = Math.round((cycleDay / 30) * 100);
+        const estCycleBill = Math.round(m.dailyGridCostNgn * cycleDay);
+        if (titleEl) titleEl.innerText = 'Monthly Bill Cycle';
+        if (pctEl) pctEl.innerText = `D${cycleDay}`;
+        if (kwhEl) kwhEl.innerText = 'of 30 days';
+        if (badgeEl) badgeEl.innerText = `Est. ₦${(estCycleBill / 1000).toFixed(1)}k due`;
+        if (ringWrap) ringWrap.title = 'Pay Postpaid Electricity Bill';
+        if (ringEl) {
+          const dashOffset = Math.round(308 * (1 - (cyclePct / 100)));
+          ringEl.setAttribute('stroke-dashoffset', String(dashOffset));
+          ringEl.setAttribute('stroke', '#3B6614');
+          ringEl.classList.remove('ring-warn');
+        }
+        const barBalEl = document.getElementById('homeBarTokenBal');
+        const barSubEl = document.getElementById('homeDisCoMeterSub');
+        if (barBalEl) barBalEl.innerText = '₦' + estCycleBill.toLocaleString();
+        if (barSubEl) barSubEl.innerText = `${typeof linkedMeterNumber !== 'undefined' ? linkedMeterNumber : '0142 8920 412'} · Cycle Day ${cycleDay}/30`;
+      } else {
+        const meterFillPct = Math.max(6, Math.min(100, Math.round((kwhLeft / 150) * 100)));
+        const lowMeter = kwhLeft < 30 || runwayDays < 2.0;
+        if (titleEl) titleEl.innerText = 'Prepaid Unit Runway';
+        if (pctEl) pctEl.innerText = kwhLeft.toFixed(1);
+        if (kwhEl) kwhEl.innerText = 'kWh left';
+        if (badgeEl) badgeEl.innerText = lowMeter ? 'Low credit · Top up' : `~${runwayDays.toFixed(1)} days left`;
+        if (ringWrap) ringWrap.title = 'Buy Prepaid STS Units';
+        if (ringEl) {
+          const dashOffset = Math.round(308 * (1 - (meterFillPct / 100)));
+          ringEl.setAttribute('stroke-dashoffset', String(dashOffset));
+          ringEl.setAttribute('stroke', lowMeter ? '#C77F52' : '#3B6614');
+          ringEl.classList.toggle('ring-warn', lowMeter);
+        }
+      }
+
+      const loadEl = document.getElementById('homeLoadStat');
+      const mixEl = document.getElementById('homeLoadMixSub');
+      const spendEl = document.getElementById('homeSpendStat');
+      const capEl = document.getElementById('homeSpendCapSub');
+      if (loadEl) loadEl.innerText = loadKw.toFixed(1) + ' kW';
+      if (mixEl) mixEl.innerText = `${m.activeCount} active`;
+      if (spendEl) spendEl.innerText = '₦' + m.dailyGridCostNgn.toLocaleString();
+      const capShortStr = currentDailySpend >= 1000
+        ? '₦' + (currentDailySpend / 1000).toFixed(currentDailySpend % 1000 === 0 ? 0 : 1) + 'k'
+        : '₦' + currentDailySpend;
+      if (capEl) {
+        const capStr = `${capShortStr} cap`;
+        capEl.innerText = m.dailyGridCostNgn > currentDailySpend ? `Over ${capStr}` : capStr;
+        capEl.style.color = m.dailyGridCostNgn > currentDailySpend ? 'var(--see-alert-warm-text)' : '';
+      }
+
+      const mixSummaryEl = document.getElementById('homeLiveMixSummary');
+      const hbS = document.getElementById('homeMixBarSolar');
+      const hbG = document.getElementById('homeMixBarGrid');
+      const hbB = document.getElementById('homeMixBarBattery');
+
+      if (hasSolar) {
+        if (mixSummaryEl) {
+          mixSummaryEl.innerText = isBlackout
+            ? (hasBat ? `${liveSolarPct}% Solar · ${liveBatPct}% LFP` : `${liveSolarPct}% Solar · Grid Offline`)
+            : `${liveSolarPct}% Solar · ${liveGridPct}% Grid`;
+        }
+        if (hbS) { hbS.style.width = liveSolarPct + '%'; hbS.style.display = liveSolarPct > 0 ? '' : 'none'; }
+        if (hbG) { hbG.style.width = liveGridPct + '%'; hbG.style.display = liveGridPct > 0 ? '' : 'none'; }
+        if (hbB) { hbB.style.width = liveBatPct + '%'; hbB.style.display = liveBatPct > 0 ? '' : 'none'; }
+      } else if (hasBat) {
+        if (mixSummaryEl) {
+          mixSummaryEl.innerText = isBlackout ? '100% LFP Backup · Grid Offline' : '100% Grid · LFP Standby';
+        }
+        if (hbS) { hbS.style.width = '0%'; hbS.style.display = 'none'; }
+        if (hbG) { hbG.style.width = isBlackout ? '0%' : '100%'; hbG.style.display = isBlackout ? 'none' : ''; }
+        if (hbB) { hbB.style.width = isBlackout ? '100%' : '0%'; hbB.style.display = isBlackout ? '' : 'none'; }
+      } else {
+        const budgetPct = Math.min(100, Math.round((m.dailyGridCostNgn / Math.max(500, currentDailySpend)) * 100));
+        if (mixSummaryEl) {
+          mixSummaryEl.innerText = isBlackout
+            ? (hasGen ? 'Grid Offline · Generator Active' : 'Grid Offline · 0.0 kW Supply')
+            : `Daily cap ${budgetPct}% · ₦${m.dailyGridCostNgn.toLocaleString()} / ${capShortStr}`;
+        }
+        const useWarnBar = budgetPct >= 85 || isBlackout;
+        if (hbS) { hbS.style.width = !useWarnBar ? budgetPct + '%' : '0%'; hbS.style.display = (!useWarnBar && budgetPct > 0) ? '' : 'none'; }
+        if (hbG) { hbG.style.width = '0%'; hbG.style.display = 'none'; }
+        if (hbB) { hbB.style.width = useWarnBar ? Math.max(12, budgetPct) + '%' : '0%'; hbB.style.display = useWarnBar ? '' : 'none'; }
+      }
+
+      const sourcesStrip = document.getElementById('homeSourcesStrip');
+      const cardSolar = document.getElementById('cardSolar');
+      const cardGrid = document.getElementById('cardGrid');
+      const cardGen = document.getElementById('cardGen');
+      const visibleSourceCount = 1 + (hasSolar ? 1 : 0) + (hasGen ? 1 : 0);
+
+      if (cardSolar) cardSolar.classList.toggle('hidden-source', !hasSolar);
+      if (cardGen) cardGen.classList.toggle('hidden-source', !hasGen);
+      if (sourcesStrip) {
+        sourcesStrip.classList.toggle('cols-1', visibleSourceCount === 1);
+        sourcesStrip.classList.toggle('cols-2', visibleSourceCount === 2);
+      }
+
+      const valSolar = document.getElementById('homeValSolar');
+      const tagSolar = document.getElementById('tagSolar');
+      if (valSolar) valSolar.innerText = solarKw.toFixed(1) + ' kW';
+      if (tagSolar) tagSolar.innerText = isSurge ? 'Peak PV' : 'Online';
+      if (cardSolar) cardSolar.classList.remove('standby-state', 'outage-state');
+
+      const nameGrid = document.getElementById('homeNameGrid');
+      const valGrid = document.getElementById('homeValGrid');
+      const tagGrid = document.getElementById('tagGrid');
+      const discoTag = typeof linkedDisCoCode !== 'undefined' ? linkedDisCoCode : 'IKEDC';
+      if (nameGrid) nameGrid.innerText = visibleSourceCount === 1 ? `${discoTag} Grid Feeder` : 'Grid';
+      if (valGrid) valGrid.innerText = isBlackout ? '0.0 kW' : gridKw.toFixed(1) + ' kW';
+      if (tagGrid) {
+        tagGrid.innerText = visibleSourceCount === 1
+          ? (isBlackout ? 'Offline · No Backup' : `Band ${bandLbl} · 231.2V`)
+          : (isBlackout ? 'Offline' : 'Band ' + bandLbl);
+      }
+      if (cardGrid) {
+        cardGrid.classList.toggle('outage-state', isBlackout);
+        cardGrid.classList.toggle('standby-state', !isBlackout && gridKw === 0);
+      }
+
+      const valGen = document.getElementById('homeValGen');
+      const tagGen = document.getElementById('tagGen');
+      const genActive = isBlackout && (!hasBat || effectivePct < 20);
+      if (valGen) valGen.innerText = genActive ? `${loadKw.toFixed(1)} kW` : `${generatorFuelPct}% Fuel`;
+      if (tagGen) tagGen.innerText = genActive ? 'Running' : 'Auto';
+      if (cardGen) cardGen.classList.toggle('standby-state', !genActive);
+
+      const greetSub = document.getElementById('homeGreetingSub');
+      if (greetSub) {
+        if (hasSolar) {
+          greetSub.innerText = isBlackout
+            ? (hasBat ? 'Grid offline · Running on Solar + LFP' : 'Grid offline · Solar PV active')
+            : (isSurge ? `Solar peak · Charging LFP (+${batDeltaKw.toFixed(1)} kW)` : `${liveSolarPct}% Solar live · ${currentInverterPriority.charAt(0).toUpperCase() + currentInverterPriority.slice(1)} priority`);
+        } else if (hasBat) {
+          greetSub.innerText = isBlackout
+            ? `Grid offline · LFP supplying ${loadKw.toFixed(1)} kW`
+            : `Band ${bandLbl} Grid · LFP Inverter ready`;
+        } else {
+          greetSub.innerText = isBlackout
+            ? (hasGen ? `Grid offline · Generator supplying ${loadKw.toFixed(1)} kW` : 'Grid offline · No backup storage')
+            : `Band ${bandLbl} Grid · ${postpaid ? 'Postpaid meter' : 'Direct STS meter'}`;
+        }
+      }
+
+      const banner = document.getElementById('homeAlertBanner');
+      const copy = document.getElementById('homeAlertCopy');
+      const btn = document.getElementById('homeAlertActionBtn');
+      const shedHeavy = typeof householdDevices !== 'undefined'
+        ? householdDevices.find(d => d.state && d.priority === 'shed' && d.watts >= 1000)
+        : null;
+
+      if (banner && copy && btn) {
+        if (isBlackout) {
+          currentHomeAlertType = 'blackout';
+          banner.className = 'home-alert-banner visible alert-warn';
+          if (hasBat) {
+            copy.innerText = `Grid outage — LFP supplying ${loadKw.toFixed(1)} kW (${durText})`;
+            btn.innerText = 'Battery Saver';
+          } else if (hasGen) {
+            copy.innerText = `Grid outage — Generator supplying ${loadKw.toFixed(1)} kW (${generatorFuelPct}% fuel)`;
+            btn.innerText = 'Trim Loads';
+          } else {
+            copy.innerText = 'Grid outage — Feeder offline (no backup storage)';
+            btn.innerText = 'Shed Loads';
+          }
+        } else if (m.dailyGridCostNgn > currentDailySpend) {
+          currentHomeAlertType = 'cap';
+          banner.className = 'home-alert-banner visible alert-warn';
+          copy.innerText = `Est. ₦${m.dailyGridCostNgn.toLocaleString()} exceeds ₦${currentDailySpend.toLocaleString()} cap`;
+          btn.innerText = 'Trim Loads';
+        } else if (shedHeavy) {
+          currentHomeAlertType = 'shed';
+          banner.className = 'home-alert-banner visible alert-warn';
+          const shortDevName = shedHeavy.name.replace(/\s*\([^)]*\)/g, '');
+          copy.innerText = `High draw: ${shortDevName} (${shedHeavy.watts.toLocaleString()}W)`;
+          btn.innerText = 'Shed Load';
+        } else {
+          currentHomeAlertType = null;
+          banner.className = 'home-alert-banner';
+        }
+      }
+    }
+
+    // State
+    let currentScreen = 'home';
+    let currentTemp = 24;
+    let isAcOn = true;
+    let isBlackout = false;
+    let isSurge = false;
+    let selectedAmount = 25000;
+    let selectedKwh = 108.1;
+    let currentMeterBal = 21000;
+    let dailySpend = 782;
+    let houseLoadKw = 2.4;
+
+    // View Mode Toggle (Phone vs Board)
+    
+      // ==============================================================
+      // METER ONBOARDING ENGINE
+      // ==============================================================
+            // -------------------------------------------------------------
+      // NIGERIAN DISCO & RESIDENTIAL REGISTRY (PROCEDURAL GENERATOR)
+      // -------------------------------------------------------------
+      const NIGERIAN_DISCOS = [
+        {
+          code: 'IKEDC',
+          name: 'Ikeja Electric',
+          state: 'Lagos State',
+          area: 'GRA Ikeja',
+          addresses: [
+            '12 Isaac John Street, GRA Ikeja, Lagos',
+            '45 Opebi Road, Ikeja, Lagos',
+            'Plot 8 Magodo Phase 2, Shangisha, Lagos',
+            '16 Ajao Estate, Anthony Village, Lagos'
+          ],
+          feeder: 'Ikeja Industrial 33kV Injection Feeder',
+          hotline: '0700-022-5545'
+        },
+        {
+          code: 'EKEDC',
+          name: 'Eko Electricity',
+          state: 'Lagos State',
+          area: 'Lekki Phase 1',
+          addresses: [
+            'Plot 14 Admiralty Way, Lekki Phase 1, Lagos',
+            '7 Banana Island Road, Ikoyi, Lagos',
+            '28 Adeola Odeku St, Victoria Island, Lagos',
+            'Chevy View Estate, Chevron Drive, Lekki'
+          ],
+          feeder: 'Admiralty 33kV Express Feeder',
+          hotline: '0700-123-5664'
+        },
+        {
+          code: 'AEDC',
+          name: 'Abuja Electricity',
+          state: 'FCT Abuja',
+          area: 'Maitama',
+          addresses: [
+            '24 Gana Street, Maitama District, Abuja',
+            '18 Nelson Mandela St, Asokoro, Abuja',
+            '10 Adetokunbo Ademola Cres, Wuse 2, Abuja',
+            'Plot 314 4th Avenue, Gwarinpa Estate, Abuja'
+          ],
+          feeder: 'Maitama 33kV Express Injection Feeder',
+          hotline: '0803-907-0070'
+        },
+        {
+          code: 'IBEDC',
+          name: 'Ibadan Electricity',
+          state: 'Oyo State',
+          area: 'Old Bodija',
+          addresses: [
+            '18 Awolowo Way, Old Bodija, Ibadan',
+            'Secretariat Road, Agodi GRA, Ibadan',
+            'Ibara Housing Estate, Abeokuta, Ogun State'
+          ],
+          feeder: 'Bodija 33kV Commercial Feeder',
+          hotline: '0700-123-7400'
+        },
+        {
+          code: 'EEDC',
+          name: 'Enugu Electricity',
+          state: 'Enugu State',
+          area: 'Independence Layout',
+          addresses: [
+            '8 Independence Layout, GRA Enugu',
+            '14 Park Avenue, GRA Enugu',
+            'Zik Avenue, Fegge, Onitsha, Anambra State'
+          ],
+          feeder: 'Enugu Central 33kV Feeder',
+          hotline: '084-700-100'
+        },
+        {
+          code: 'PHED',
+          name: 'Port Harcourt Electric',
+          state: 'Rivers State',
+          area: 'Trans Amadi',
+          addresses: [
+            '7 Peter Odili Road, Trans Amadi, Port Harcourt',
+            'Forces Avenue, Old GRA, Port Harcourt',
+            '19 Olu Obasanjo Road, Port Harcourt'
+          ],
+          feeder: 'Trans Amadi 33kV Priority Feeder',
+          hotline: '081-3983-4000'
+        },
+        {
+          code: 'KEDCO',
+          name: 'Kano Electricity',
+          state: 'Kano State',
+          area: 'Nassarawa GRA',
+          addresses: [
+            '14 Bompai Road, Nassarawa GRA, Kano',
+            '21 Sultan Road, Nassarawa, Kano'
+          ],
+          feeder: 'Nassarawa 33kV Industrial Feeder',
+          hotline: '0700-555-5332'
+        },
+        {
+          code: 'BEDC',
+          name: 'Benin Electricity',
+          state: 'Edo State',
+          area: 'GRA Benin City',
+          addresses: [
+            '5 Boundary Road, GRA Benin City',
+            '12 Airport Road, GRA Benin City',
+            'Effurun GRA, Warri, Delta State'
+          ],
+          feeder: 'Benin Central 33kV Injection Feeder',
+          hotline: '0803-901-2332'
+        },
+        {
+          code: 'KAEDCO',
+          name: 'Kaduna Electric',
+          state: 'Kaduna State',
+          area: 'Barnawa',
+          addresses: [
+            '22 Malali GRA, Kaduna',
+            'Barnawa Close, Kaduna South'
+          ],
+          feeder: 'Kaduna Central 33kV Feeder',
+          hotline: '0803-123-4567'
+        },
+        {
+          code: 'JED',
+          name: 'Jos Electricity',
+          state: 'Plateau State',
+          area: 'Rayfield',
+          addresses: [
+            '11 Rayfield Resort Road, Jos',
+            'Anglo Jos Industrial Estate, Jos'
+          ],
+          feeder: 'Rayfield 33kV Feeder',
+          hotline: '0706-900-0533'
+        },
+        {
+          code: 'YEDC',
+          name: 'Yola Electricity',
+          state: 'Adamawa State',
+          area: 'Jimeta',
+          addresses: [
+            '3 Karewa GRA, Jimeta, Yola',
+            'Atiku Abubakar Way, Yola'
+          ],
+          feeder: 'Jimeta 33kV Feeder',
+          hotline: '0803-123-9988'
+        }
+      ];
+
+      const NIGERIAN_FIRST_NAMES = [
+        'Ada', 'Chinedu', 'Olumide', 'Amina', 'Emeka', 'Zainab', 'Babatunde',
+        'Ngozi', 'Ibrahim', 'Fatima', 'Oluwaseun', 'Chiamaka', 'Usman', 'Folake',
+        'Abubakar', 'Kehinde', 'Ifeanyi', 'Maryam', 'Temitope', 'Obinna',
+        'Adeola', 'Damilola', 'Ayomide', 'Taiwo', 'Femi', 'Yewande', 'Nkechi',
+        'Chukwuma', 'Uchenna', 'Chinwe', 'Somtochukwu', 'Bello', 'Suleiman',
+        'Aliyu', 'Hadiza', 'Farouk', 'Osaze', 'Efe', 'Oghenekaro', 'Itoro'
+      ];
+
+      const NIGERIAN_LAST_NAMES = [
+        'Okafor', 'Balogun', 'Adeyemi', 'Danjuma', 'Nwosu', 'Bello', 'Ogunleye',
+        'Eze', 'Suleiman', 'Adeleke', 'Anyanwu', 'Garba', 'Oladipo', 'Okeke',
+        'Shehu', 'Fashola', 'Amadi', 'Aliyu', 'Ajayi', 'Ibrahim',
+        'Akinwunmi', 'Bankole', 'Sanwo', 'Okonkwo', 'Ihedioha', 'Nnamani',
+        'Mbah', 'Chukwu', 'YarAdua', 'Balarabe', 'Gwadabe', 'Sani', 'Ribadu',
+        'Malam', 'Briggs', 'Dokubo', 'Okumagba', 'Igbinedion', 'Ovia', 'Alakija'
+      ];
+
+      function hashMeterToProfile(meterDigits, preferredDiscoCode) {
+        const clean = (meterDigits || '').replace(/\D/g, '').slice(0, 13);
+        const fmt = (d) => d.length <= 4 ? d : (d.length <= 8 ? `${d.slice(0,4)} ${d.slice(4)}` : `${d.slice(0,4)} ${d.slice(4,8)} ${d.slice(8)}`);
+        // Canonical demo meter default
+        if (clean === '01428920412' || clean.length < 10) {
+          return {
+            first: 'Ada',
+            last: 'Okafor',
+            fullName: 'Ada Okafor',
+            disco: NIGERIAN_DISCOS[0], // IKEDC
+            address: 'Plot 14 Admiralty Way, Lekki Phase 1, Lagos',
+            feeder: 'Ikeja 33kV Express · Band A',
+            tariffBand: 'Band A (20+ hrs/day)',
+            balance: 21000,
+            meterRaw: '01428920412',
+            meterFormatted: '0142 8920 412'
+          };
+        }
+
+        // Deterministic 32-bit hash
+        let h = 0;
+        for (let i = 0; i < clean.length; i++) {
+          h = (Math.imul(31, h) + clean.charCodeAt(i)) | 0;
+        }
+        const absH = Math.abs(h);
+
+        // Respect explicit user-selected DisCo when passed; otherwise derive deterministically
+        let disco = preferredDiscoCode ? NIGERIAN_DISCOS.find(d => d.code === preferredDiscoCode) : null;
+        if (!disco) {
+          if (clean.startsWith('01') || clean.startsWith('11')) disco = NIGERIAN_DISCOS[0];
+          else if (clean.startsWith('02') || clean.startsWith('22')) disco = NIGERIAN_DISCOS[1];
+          else if (clean.startsWith('03') || clean.startsWith('33')) disco = NIGERIAN_DISCOS[2];
+          else if (clean.startsWith('04') || clean.startsWith('44')) disco = NIGERIAN_DISCOS[3];
+          else if (clean.startsWith('05') || clean.startsWith('55')) disco = NIGERIAN_DISCOS[4];
+          else if (clean.startsWith('06') || clean.startsWith('66')) disco = NIGERIAN_DISCOS[5];
+          else if (clean.startsWith('07') || clean.startsWith('77')) disco = NIGERIAN_DISCOS[6];
+          else if (clean.startsWith('08') || clean.startsWith('88')) disco = NIGERIAN_DISCOS[7];
+          else if (clean.startsWith('09') || clean.startsWith('99')) disco = NIGERIAN_DISCOS[8];
+          else if (clean.startsWith('10')) disco = NIGERIAN_DISCOS[9];
+          else disco = NIGERIAN_DISCOS[absH % NIGERIAN_DISCOS.length];
+        }
+
+        const fn = NIGERIAN_FIRST_NAMES[(absH >> 3) % NIGERIAN_FIRST_NAMES.length];
+        const ln = NIGERIAN_LAST_NAMES[(absH >> 7) % NIGERIAN_LAST_NAMES.length];
+        const addr = disco.addresses[(absH >> 11) % disco.addresses.length];
+        const bal = 14000 + ((absH >> 5) % 49) * 500;
+
+        return {
+          first: fn,
+          last: ln,
+          fullName: `${fn} ${ln}`,
+          disco: disco,
+          address: addr,
+          feeder: `${disco.feeder} · Band A`,
+          tariffBand: 'Band A (20+ hrs/day)',
+          balance: bal,
+          meterRaw: clean,
+          meterFormatted: fmt(clean)
+        };
+      }
+
+      let activeGeneratedProfile = hashMeterToProfile('01428920412');
+      let linkedMeterNumber = activeGeneratedProfile.meterFormatted;
+      let linkedDisCo = activeGeneratedProfile.disco.name;
+      let linkedDisCoCode = activeGeneratedProfile.disco.code;
+
+      let fetchTimer = null;
+      let lastFetchedMeter = '';
+      let onboardMeterType = 'prepaid'; // 'prepaid' | 'postpaid'
+      let onboardVerifiedState = false;
+      let userSelectedDisCo = false;
+
+      function formatMeterSpaced(digits) {
+        if (digits.length <= 4) return digits;
+        if (digits.length <= 8) return digits.slice(0, 4) + ' ' + digits.slice(4);
+        return digits.slice(0, 4) + ' ' + digits.slice(4, 8) + ' ' + digits.slice(8, 13);
+      }
+
+      function setOnboardMeterType(type) {
+        onboardMeterType = type === 'postpaid' ? 'postpaid' : 'prepaid';
+        document.getElementById('btnMeterTypePrepaid')?.classList.toggle('active', onboardMeterType === 'prepaid');
+        document.getElementById('btnMeterTypePostpaid')?.classList.toggle('active', onboardMeterType === 'postpaid');
+        const statusPill = document.getElementById('discoveryStatusPill');
+        if (onboardVerifiedState && statusPill) {
+          statusPill.innerText = onboardMeterType === 'postpaid' ? 'Verified · Postpaid' : 'Verified · Prepaid STS';
+        }
+        if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+        if (typeof syncProfileQuickSpecs === 'function') syncProfileQuickSpecs();
+        if (typeof renderVendingDashboard === 'function') renderVendingDashboard();
+        if (typeof renderAiWelcomeState === 'function') renderAiWelcomeState();
+      }
+
+      function toggleOnboardHelp() {
+        const help = document.getElementById('onboardHelpDrawer');
+        const demo = document.getElementById('onboardDemoDrawer');
+        if (demo) demo.classList.remove('open');
+        if (help) help.classList.toggle('open');
+      }
+
+      function toggleOnboardDemoPicker() {
+        const help = document.getElementById('onboardHelpDrawer');
+        const demo = document.getElementById('onboardDemoDrawer');
+        if (help) help.classList.remove('open');
+        if (demo) demo.classList.toggle('open');
+      }
+
+      function triggerOnboardCameraScan() {
+        const btn = document.getElementById('btnScanMeter');
+        if (btn) btn.innerHTML = '<span>Scanning…</span>';
+        toast('Optical scanner active — reading meter serial barcode...');
+        setTimeout(() => {
+          if (btn) {
+            btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg><span>Scan</span>`;
+          }
+          fillSampleMeter('01428920412', 'IKEDC', true);
+          toast('Scanned meter 0142 8920 412 ✓');
+        }, 420);
+      }
+
+      function skipOnboardingToDemo() {
+        navTo('home');
+        toast('Exploring demo residence · Link your meter anytime in Accounts');
+      }
+
+      function showOnboardError(msg) {
+        const errBox = document.getElementById('onboardErrorBanner');
+        const errTxt = document.getElementById('onboardErrorText');
+        const wrap = document.getElementById('onboardMeterInputWrap');
+        if (errTxt) errTxt.innerText = msg;
+        if (errBox) errBox.classList.add('visible');
+        if (wrap) wrap.classList.add('has-error');
+      }
+
+      function clearOnboardError() {
+        document.getElementById('onboardErrorBanner')?.classList.remove('visible');
+        document.getElementById('onboardMeterInputWrap')?.classList.remove('has-error');
+      }
+
+      function runOnboardVerification(digits, isInstant = false) {
+        const card = document.getElementById('onboardDiscoveryCard');
+        const fetchingBox = document.getElementById('discoveryFetchingBox');
+        const detailsRows = document.getElementById('discoveryDetailsRows');
+        const statusPill = document.getElementById('discoveryStatusPill');
+        const fetchLbl = document.getElementById('discoveryFetchingLabel');
+        const btn = document.getElementById('btnOnboardSubmit');
+        const btnText = document.getElementById('btnOnboardSubmitText');
+        const discoSel = document.getElementById('selectOnboardDisCo');
+        const autoBadge = document.getElementById('labelAutoDetected');
+
+        if (/^(\d)\1+$/.test(digits)) {
+          onboardVerifiedState = false;
+          if (card) card.className = 'onboard-discovery-card';
+          showOnboardError('Invalid meter serial detected. Check the 11–13 digit number on your keypad.');
+          if (btn) btn.disabled = true;
+          if (btnText) btnText.innerText = 'Check meter number';
+          return;
+        }
+
+        clearOnboardError();
+        onboardVerifiedState = false;
+        const selectedCode = userSelectedDisCo && discoSel ? discoSel.value : null;
+
+        if (card) card.className = 'onboard-discovery-card fetching';
+        if (fetchingBox) fetchingBox.style.display = 'block';
+        if (detailsRows) detailsRows.style.display = 'none';
+        if (statusPill) statusPill.innerText = 'Verifying…';
+        if (fetchLbl) fetchLbl.innerText = `Querying ${selectedCode || 'DisCo'} gateway...`;
+        if (btn) btn.disabled = true;
+        if (btnText) btnText.innerText = 'Verifying meter…';
+
+        const doResolve = () => {
+          lastFetchedMeter = digits;
+          const prof = hashMeterToProfile(digits, selectedCode);
+          activeGeneratedProfile = prof;
+          onboardVerifiedState = true;
+
+          if (discoSel && !userSelectedDisCo) discoSel.value = prof.disco.code;
+          if (autoBadge) {
+            autoBadge.innerText = `${prof.disco.code} matched`;
+            autoBadge.classList.add('ready');
+          }
+
+          const holderEl = document.getElementById('onboardHolderName');
+          const addrEl = document.getElementById('onboardAddress');
+          const bandEl = document.getElementById('onboardTariffBand');
+          const balEl = document.getElementById('onboardInitialBal');
+
+          if (holderEl) holderEl.innerText = prof.fullName;
+          if (addrEl) addrEl.innerText = prof.address;
+          if (bandEl) bandEl.innerText = `${prof.feeder} · ₦${currentTariffRate.toFixed(2)}/kWh`;
+          if (balEl) {
+            balEl.innerText = currentDisplayUnit === 'kWh'
+              ? `${(prof.balance / Math.max(1, currentTariffRate)).toFixed(1)} kWh`
+              : `₦${prof.balance.toLocaleString()}`;
+          }
+
+          if (fetchingBox) fetchingBox.style.display = 'none';
+          if (detailsRows) detailsRows.style.display = 'block';
+          if (card) card.className = 'onboard-discovery-card verified';
+          if (statusPill) statusPill.innerText = onboardMeterType === 'postpaid' ? 'Verified · Postpaid' : 'Verified · Prepaid STS';
+          if (btn) btn.disabled = false;
+          if (btnText) btnText.innerText = `Connect ${prof.first}'s Meter`;
+        };
+
+        if (isInstant) {
+          doResolve();
+        } else {
+          fetchTimer = setTimeout(doResolve, 320);
+        }
+      }
+
+      function handleOnboardMeterInput(raw, isInstant = false) {
+        const digits = (raw || '').replace(/\D/g, '').slice(0, 13);
+        const formatted = formatMeterSpaced(digits);
+
+        const input = document.getElementById('inputOnboardMeter');
+        if (input && input.value !== formatted) {
+          input.value = formatted;
+        }
+
+        const counter = document.getElementById('meterDigitsCounter');
+        if (counter) {
+          if (digits.length >= 11 && digits.length <= 13) {
+            counter.innerText = `${digits.length} digits · Ready`;
+            counter.classList.add('ready');
+          } else {
+            counter.innerText = `${digits.length} / 11–13`;
+            counter.classList.remove('ready');
+          }
+        }
+
+        const card = document.getElementById('onboardDiscoveryCard');
+        const btn = document.getElementById('btnOnboardSubmit');
+        const btnText = document.getElementById('btnOnboardSubmitText');
+        const autoBadge = document.getElementById('labelAutoDetected');
+
+        if (fetchTimer) clearTimeout(fetchTimer);
+        clearOnboardError();
+
+        if (digits.length < 11) {
+          lastFetchedMeter = '';
+          onboardVerifiedState = false;
+          if (card) card.className = 'onboard-discovery-card';
+          if (btn) btn.disabled = true;
+          if (btnText) btnText.innerText = digits.length === 0 ? 'Enter meter number' : `Enter ${11 - digits.length} more digit${11 - digits.length === 1 ? '' : 's'}`;
+          if (autoBadge && !userSelectedDisCo) {
+            autoBadge.innerText = 'DisCo';
+            autoBadge.classList.remove('ready');
+          }
+          return;
+        }
+
+        // Valid 11–13 digit range: enable explicit Verify immediately & debounce auto-lookup
+        if (digits === lastFetchedMeter && onboardVerifiedState && !isInstant) return;
+        onboardVerifiedState = false;
+        if (btn) btn.disabled = false;
+        if (btnText) btnText.innerText = 'Verify Meter';
+
+        if (isInstant) {
+          runOnboardVerification(digits, true);
+        } else {
+          // Wait slightly longer (650ms) so 12–13 digit meter users finish typing uninterrupted
+          fetchTimer = setTimeout(() => runOnboardVerification(digits, false), digits.length === 13 ? 250 : 650);
+        }
+      }
+
+      function handleOnboardPrimaryAction() {
+        const input = document.getElementById('inputOnboardMeter');
+        const digits = (input?.value || '').replace(/\D/g, '').slice(0, 13);
+        if (digits.length < 11) {
+          showOnboardError('Enter an 11 to 13 digit meter serial number to continue.');
+          return;
+        }
+        if (!onboardVerifiedState || digits !== lastFetchedMeter) {
+          if (fetchTimer) clearTimeout(fetchTimer);
+          runOnboardVerification(digits, true);
+          return;
+        }
+        submitOnboardingMeter({ animate: true });
+      }
+
+      function fillSampleMeter(mDigits, discoCode, isInstant = false) {
+        const demo = document.getElementById('onboardDemoDrawer');
+        if (demo) demo.classList.remove('open');
+        const discoSel = document.getElementById('selectOnboardDisCo');
+        if (discoCode && discoSel) {
+          discoSel.value = discoCode;
+          userSelectedDisCo = true;
+        }
+        const input = document.getElementById('inputOnboardMeter');
+        if (input) {
+          input.value = mDigits;
+          handleOnboardMeterInput(mDigits, isInstant || true);
+        }
+      }
+
+      function onDisCoSelectChange(val) {
+        userSelectedDisCo = true;
+        const autoBadge = document.getElementById('labelAutoDetected');
+        if (autoBadge) {
+          autoBadge.innerText = val;
+          autoBadge.classList.add('ready');
+        }
+        const input = document.getElementById('inputOnboardMeter');
+        const digits = (input?.value || '').replace(/\D/g, '');
+        if (digits.length >= 11) {
+          runOnboardVerification(digits, true);
+        } else {
+          const dMatch = NIGERIAN_DISCOS.find(d => d.code === val);
+          if (dMatch && activeGeneratedProfile) {
+            activeGeneratedProfile.disco = dMatch;
+            activeGeneratedProfile.address = dMatch.addresses[0];
+            activeGeneratedProfile.feeder = `${dMatch.feeder} · Band A`;
+          }
+          toast('Distribution provider set to ' + val);
+        }
+      }
+
+      let isMeterConnecting = false;
+      let connectHandshakeTimers = [];
+
+      function clearConnectHandshakeTimers() {
+        connectHandshakeTimers.forEach(id => clearTimeout(id));
+        connectHandshakeTimers = [];
+      }
+
+      function resolveOnboardingProfile() {
+        const input = document.getElementById('inputOnboardMeter');
+        const discoSel = document.getElementById('selectOnboardDisCo');
+        let raw = input && input.value ? input.value.replace(/\D/g, '') : '';
+        if (!raw && activeGeneratedProfile) raw = activeGeneratedProfile.meterRaw;
+        if (!raw) raw = '01428920412';
+        const prefDisco = userSelectedDisCo && discoSel ? discoSel.value : null;
+        return hashMeterToProfile(raw, prefDisco);
+      }
+
+      function applyOnboardingMeterProfile(prof) {
+        activeGeneratedProfile = prof;
+
+        linkedMeterNumber = prof.meterFormatted;
+        linkedDisCo = prof.disco.name;
+        linkedDisCoCode = prof.disco.code;
+        currentMeterBal = prof.balance;
+
+        // 1. Update Home Dashboard Greeting
+        const homeGreeting = document.getElementById('homeGreetingName');
+        if (homeGreeting) homeGreeting.innerText = `Hello, ${prof.first}`;
+
+        // 2. Update DisCo Profile Screen (Screen 8)
+        const profHead = document.getElementById('profileHeadlineName');
+        if (profHead) profHead.innerText = `${prof.fullName} · ${prof.disco.area.split(',')[0]}`;
+        const profCardSub = document.querySelector('.disco-card-subtitle');
+        if (profCardSub) profCardSub.innerText = `${prof.disco.code} · Band A · Prepaid STS`;
+        const profCardTitle = document.querySelector('.disco-card-title');
+        if (profCardTitle) profCardTitle.innerText = prof.disco.name;
+        const meterCardSub = document.querySelector('.ikedc-meta');
+        if (meterCardSub) meterCardSub.innerText = `${prof.disco.name} · Band A · Prepaid STS`;
+
+        // 3. Update Accounts Modal
+        const accName = document.getElementById('accountHolderCardName');
+        if (accName) accName.innerText = prof.fullName;
+        const accMeter = document.getElementById('activeAccountMeterDisplay');
+        if (accMeter) accMeter.innerText = prof.meterFormatted;
+        const accAddr = document.getElementById('accountServiceAddress');
+        if (accAddr) accAddr.innerText = prof.address;
+        const accDisCoTag = document.getElementById('accountDisCoTag');
+        if (accDisCoTag) accDisCoTag.innerText = `${prof.disco.code} 33kV`;
+        const accPropName = document.getElementById('accountPropertyName');
+        if (accPropName) accPropName.innerText = `${prof.disco.area.split(',')[0]} Villa`;
+        const accPropMeta = document.getElementById('accountPropertyMeta');
+        if (accPropMeta) accPropMeta.innerText = `Meter: ${prof.meterFormatted} · Band A`;
+        const accMember = document.getElementById('accountPrimaryMemberName');
+        if (accMember) accMember.innerText = prof.fullName;
+        const accInit = document.getElementById('accountMemberInitials');
+        if (accInit) accInit.innerText = `${prof.first[0]}${prof.last[0]}`;
+
+        // 3b. Update Home bottom card & Vending header
+        const homeDisCoLogo = document.getElementById('homeDisCoLogo');
+        if (homeDisCoLogo) homeDisCoLogo.innerText = prof.disco.code.slice(0, 2);
+        const homeDisCoMeterText = document.getElementById('homeDisCoMeterText');
+        if (homeDisCoMeterText) homeDisCoMeterText.innerText = `${prof.disco.code} Band A · Prepaid STS`;
+        const homeDisCoMeterSub = document.getElementById('homeDisCoMeterSub');
+        if (homeDisCoMeterSub) homeDisCoMeterSub.innerText = prof.meterFormatted;
+
+        const vendName = document.getElementById('vendingDisCoName');
+        if (vendName) vendName.innerText = `${prof.disco.name} (${prof.disco.code})`;
+        const vendMeta = document.getElementById('vendingMeterMeta');
+        if (vendMeta) vendMeta.innerText = `Band A · ₦${currentTariffRate.toFixed(2)}/kWh · Meter ${prof.meterFormatted}`;
+        if (typeof syncVendingMeterFromProfile === 'function') syncVendingMeterFromProfile(prof);
+
+        // 4. Sync primary linked property & Token Balance across app
+        const primaryProp = linkedProperties.find(p => p.id === 'primary');
+        if (primaryProp) {
+          primaryProp.holder = prof.fullName;
+          primaryProp.first = prof.first;
+          primaryProp.meterNo = prof.meterFormatted;
+          primaryProp.discoCode = prof.disco.code;
+          primaryProp.discoName = prof.disco.name;
+          primaryProp.balance = prof.balance;
+          primaryProp.address = prof.address;
+          primaryProp.label = `${prof.disco.area.split(',')[0]} Villa`;
+        }
+        activePropertyId = 'primary';
+        renderLinkedPropertiesList();
+        updateTokenBalanceDisplays();
+        if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+        if (typeof syncProfileQuickSpecs === 'function') syncProfileQuickSpecs();
+        if (typeof renderAiWelcomeState === 'function') renderAiWelcomeState();
+        if (typeof saveAppState === 'function') saveAppState();
+      }
+
+      function previewConnectOverlay() {
+        const ov = document.getElementById('seeConnectOverlay');
+        if (!ov) return;
+        ov.classList.remove('exiting');
+        ov.classList.add('preview-instant', 'active');
+        ov.setAttribute('aria-hidden', 'false');
+        if (typeof updateDynamicIslandStatus === 'function') updateDynamicIslandStatus('connecting');
+      }
+
+      function runOnboardingConnectHandshake(prof) {
+        const ov = document.getElementById('seeConnectOverlay');
+        const btn = document.getElementById('btnOnboardSubmit');
+        const btnTxt = document.getElementById('btnOnboardSubmitText');
+        if (!ov) {
+          applyOnboardingMeterProfile(prof);
+          navTo('home');
+          return;
+        }
+        if (isMeterConnecting) return;
+        isMeterConnecting = true;
+        clearConnectHandshakeTimers();
+
+        const setupLbl = typeof getPowerSetupLabel === 'function' ? getPowerSetupLabel() : 'Hybrid Solar';
+        const reducedMotion = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+          && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (btn) btn.disabled = true;
+        if (btnTxt) btnTxt.innerText = 'Connecting...';
+
+        // Show minimal pulsing S.E.E. logo loader while next page prepares
+        ov.classList.remove('exiting', 'preview-instant');
+        ov.classList.add('active');
+        ov.setAttribute('aria-hidden', 'false');
+        if (typeof updateDynamicIslandStatus === 'function') updateDynamicIslandStatus('connecting');
+
+        // Apply profile state cleanly in the background while logo breathes
+        applyOnboardingMeterProfile(prof);
+
+        const loadDurationMs = reducedMotion ? 320 : 1450;
+
+        connectHandshakeTimers.push(setTimeout(() => {
+          navTo('home');
+          const homeEl = document.getElementById('screen-home');
+          if (homeEl) {
+            homeEl.classList.remove('see-home-reveal');
+            homeEl.classList.add('see-home-reveal');
+          }
+          if (typeof updateDynamicIslandStatus === 'function') updateDynamicIslandStatus('home');
+          ov.classList.add('exiting');
+        }, loadDurationMs));
+
+        connectHandshakeTimers.push(setTimeout(() => {
+          ov.classList.remove('active', 'exiting');
+          ov.setAttribute('aria-hidden', 'true');
+          document.getElementById('screen-home')?.classList.remove('see-home-reveal');
+          isMeterConnecting = false;
+          if (btn) btn.disabled = false;
+          toast(`Meter ${prof.meterFormatted} connected · ${setupLbl} active`);
+        }, loadDurationMs + 200));
+      }
+
+      function submitOnboardingMeter(opts) {
+        const prof = resolveOnboardingProfile();
+        if (opts && opts.animate) {
+          runOnboardingConnectHandshake(prof);
+          return;
+        }
+        applyOnboardingMeterProfile(prof);
+        navTo('home');
+        toast(`Meter ${prof.meterFormatted} verified & connected to ${prof.disco.name}! Welcome, ${prof.first}.`);
+      }
+
+      
+    function toggleFullscreenPhone(forceState) {
+      const isFull = typeof forceState === 'boolean' ? forceState : !document.body.classList.contains('fullscreen-native-app');
+      if (isFull) {
+        document.body.classList.add('fullscreen-native-app');
+        document.getElementById('btnModeFullscreen')?.classList.add('active');
+        document.getElementById('btnModePhone')?.classList.remove('active');
+        document.getElementById('btnModeBoard')?.classList.remove('active');
+        switchViewMode('phone');
+      } else {
+        document.body.classList.remove('fullscreen-native-app');
+        document.getElementById('btnModeFullscreen')?.classList.remove('active');
+        document.getElementById('btnModePhone')?.classList.add('active');
+      }
+    }
+
+    function exitFullscreenApp() {
+      toggleFullscreenPhone(false);
+    }
+
+    function switchViewMode(mode) {
+      const btnPhone = document.getElementById('btnModePhone');
+      const btnBoard = document.getElementById('btnModeBoard');
+      const phoneWrap = document.getElementById('viewPhoneContainer');
+      const boardWrap = document.getElementById('viewBoardContainer');
+      if (!boardWrap) return;
+
+      if (mode === 'phone') {
+        btnPhone?.classList.add('active');
+        btnBoard?.classList.remove('active');
+        if (phoneWrap) phoneWrap.style.display = 'flex';
+        boardWrap.classList.remove('active');
+      } else {
+        btnBoard?.classList.add('active');
+        btnPhone?.classList.remove('active');
+        if (phoneWrap) phoneWrap.style.display = 'none';
+        boardWrap.classList.add('active');
+      }
+    }
+
+    function openScreenFromBoard(screenId) {
+      switchViewMode('phone');
+      navTo(screenId);
+    }
+
+    // High-DPI 60FPS Harmonic Wave Engine (Screen 3)
+    const sineCanvas = document.getElementById('canvasSineEngine');
+    const sineCtx = sineCanvas ? sineCanvas.getContext('2d') : null;
+    let waveStep = 0;
+
+    // Retina scaling for Canvas (resets transform cleanly whenever Screen 3 opens or resizes)
+    function setupRetinaCanvas() {
+      if (!sineCanvas || !sineCtx) return;
+      const rect = sineCanvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = window.devicePixelRatio || 2;
+      sineCanvas.width = Math.round(rect.width * dpr);
+      sineCanvas.height = Math.round(rect.height * dpr);
+      sineCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', () => {
+      if (currentScreen === 'flow') setupRetinaCanvas();
+    });
+
+    function animateSineWave() {
+      if (!sineCanvas || !sineCtx) return;
+      if (currentScreen === 'flow') {
+        const dpr = window.devicePixelRatio || 2;
+        const w = sineCanvas.width / dpr;
+        const h = sineCanvas.height / dpr;
+        if (w > 0 && h > 0) {
+          sineCtx.clearRect(0, 0, w, h);
+          const cy = h / 2;
+
+          // Subtle oscilloscope grid baselines (±230V peaks and 0V zero-crossing)
+          sineCtx.save();
+          sineCtx.strokeStyle = 'rgba(182, 240, 90, 0.12)';
+          sineCtx.lineWidth = 1;
+          sineCtx.setLineDash([4, 4]);
+          [cy, cy - h * 0.28, cy + h * 0.28].forEach(gy => {
+            sineCtx.beginPath();
+            sineCtx.moveTo(0, gy);
+            sineCtx.lineTo(w, gy);
+            sineCtx.stroke();
+          });
+          sineCtx.restore();
+
+          const cycles = isBlackout ? 6.5 : 5.5;
+          const freq1 = (Math.PI * 2 * cycles) / w;
+          const amp1 = isBlackout ? h * 0.30 : (isSurge ? h * 0.32 : h * 0.28);
+
+          // Secondary harmonic wave (phase-shifted 120 deg)
+          sineCtx.beginPath();
+          for (let x = 0; x <= w; x += 2) {
+            const edgeTaper = Math.min(1, x / (w * 0.08), (w - x) / (w * 0.08));
+            const y = cy + Math.sin(x * freq1 * 0.5 - waveStep * 0.8 + 2.09) * (amp1 * 0.48) * edgeTaper;
+            if (x === 0) sineCtx.moveTo(x, y);
+            else sineCtx.lineTo(x, y);
+          }
+          sineCtx.strokeStyle = '#3B6614';
+          sineCtx.lineWidth = 1.6;
+          sineCtx.stroke();
+
+          // Primary 50Hz AC sinusoidal carrier
+          sineCtx.beginPath();
+          for (let x = 0; x <= w; x += 1.5) {
+            const edgeTaper = Math.min(1, x / (w * 0.08), (w - x) / (w * 0.08));
+            const ripple = isBlackout ? Math.sin(x * freq1 * 3 + waveStep * 2.2) * (h * 0.05) : 0;
+            const y = cy + (Math.sin(x * freq1 - waveStep) * amp1 + ripple) * edgeTaper;
+            if (x === 0) sineCtx.moveTo(x, y);
+            else sineCtx.lineTo(x, y);
+          }
+          sineCtx.strokeStyle = isBlackout ? '#C77F52' : (isSurge ? '#dff0a2' : '#B6F05A');
+          sineCtx.lineWidth = 2.4;
+          sineCtx.stroke();
+
+          waveStep += isBlackout ? 0.14 : 0.085;
+        }
+      }
+      requestAnimationFrame(animateSineWave);
+    }
+    requestAnimationFrame(animateSineWave);
+
+    function updateFlowTelemetrySummary() {
+      const hasSolar = !!powerSetup.hasSolar;
+      const hasBat = !!powerSetup.hasBattery;
+      const hasGen = !!powerSetup.hasGenerator;
+      const bandLbl = getBandFromRate(currentTariffRate);
+
+      const solarKw = hasSolar ? (isSurge ? 3.4 : 1.2) : 0;
+      const loadKw = Math.max(0.1, houseLoadKw);
+      const remainingKw = Math.max(0, parseFloat((loadKw - solarKw).toFixed(1)));
+      const gridKw = (isBlackout || solarKw >= loadKw) ? 0.0 : remainingKw;
+      const batDischargeKw = (isBlackout && hasBat) ? remainingKw : 0.0;
+      const batChargeKw = (!isBlackout && hasSolar && hasBat && solarKw > loadKw) ? parseFloat((solarKw - loadKw).toFixed(1)) : 0.0;
+
+      const activeCount = typeof householdDevices !== 'undefined' ? householdDevices.filter(d => d.state).length : 8;
+      const elSolarStat = document.getElementById('flowSolarStat');
+      const elSolarTag = document.getElementById('flowSolarTag');
+      const elGridStat = document.getElementById('flowGridStat');
+      const elGridTag = document.getElementById('flowGridTag');
+      const elBatStat = document.getElementById('flowBatStat');
+      const elBatTag = document.getElementById('flowBatTag');
+      const elLoadStat = document.getElementById('flowLoadStat');
+      const elLoadTag = document.getElementById('flowLoadTag');
+
+      if (elSolarStat) elSolarStat.innerText = solarKw.toFixed(1) + ' kW';
+      if (elSolarTag) elSolarTag.innerText = isSurge ? 'Peak' : 'Live';
+      if (elGridStat) elGridStat.innerText = gridKw.toFixed(1) + ' kW';
+      if (elGridTag) elGridTag.innerText = isBlackout ? 'Offline' : (gridKw === 0 ? 'Idle' : `Band ${bandLbl}`);
+      if (elBatTag) elBatTag.innerText = isBlackout ? 'Discharge' : (batChargeKw > 0 ? 'Charging' : 'Standby');
+      if (elBatStat) elBatStat.innerText = isBlackout ? `-${batDischargeKw.toFixed(1)} kW` : (batChargeKw > 0 ? `+${batChargeKw.toFixed(1)} kW` : `${baseBatteryPct}%`);
+      if (elLoadStat) elLoadStat.innerText = houseLoadKw.toFixed(1) + ' kW';
+      if (elLoadTag) elLoadTag.innerText = `${activeCount} on`;
+
+      // Toggle hardware visibility on Energy Flow Live (zero fake solar panels!)
+      const stage = document.getElementById('flowVillaStage');
+      if (stage) {
+        stage.classList.toggle('outage-active', isBlackout);
+        stage.classList.toggle('non-solar-stage', !hasSolar);
+      }
+      const btnSurge = document.getElementById('btnFlowSimSurge');
+      if (btnSurge) {
+        btnSurge.style.display = hasSolar ? '' : 'none';
+        btnSurge.classList.toggle('active-surge', isSurge && hasSolar);
+      }
+      document.getElementById('btnFlowSimOutage')?.classList.toggle('active-outage', isBlackout);
+
+      const cardSolar = document.getElementById('flowSolarCard');
+      const cardBat = document.getElementById('flowBatCard');
+      if (cardSolar) {
+        cardSolar.classList.toggle('hidden-node', !hasSolar);
+        cardSolar.classList.toggle('node-surge', isSurge && hasSolar);
+      }
+      if (cardBat) {
+        cardBat.classList.toggle('hidden-node', !hasBat);
+        cardBat.classList.toggle('node-outage', isBlackout && hasBat);
+      }
+      document.getElementById('flowGridCard')?.classList.toggle('node-outage', isBlackout);
+
+      const nodesRow = document.getElementById('flowNodesRow');
+      const visibleFlowNodes = 2 + (hasSolar ? 1 : 0) + (hasBat ? 1 : 0);
+      if (nodesRow) {
+        nodesRow.classList.toggle('nodes-3', visibleFlowNodes === 3);
+        nodesRow.classList.toggle('nodes-2', visibleFlowNodes === 2);
+      }
+
+      // Update live status chip honestly per profile
+      const statusChip = document.getElementById('flowLiveStatusChip');
+      if (statusChip) {
+        let chipLabel = 'Solar + Grid Balanced';
+        if (isBlackout) {
+          chipLabel = hasBat ? 'Grid Outage · LFP Active' : (hasGen ? 'Grid Outage · Generator Active' : 'Grid Outage · Feeder Offline');
+        } else if (hasSolar) {
+          chipLabel = isSurge ? 'Solar Surplus · Charging LFP' : 'Solar + Grid Balanced';
+        } else if (hasBat) {
+          chipLabel = `Band ${bandLbl} Grid · LFP Standby`;
+        } else {
+          chipLabel = `Band ${bandLbl} Direct Grid · Live`;
+        }
+        if (telemetryMode === 'meter-only') {
+          chipLabel = 'Meter-Only · Estimated Flow';
+        }
+        statusChip.innerHTML = `<img class="v-icon v-icon-sm" src="${SEE_BRAND.symbol}" alt="S.E.E." style="width:14px; height:14px; display:block;"><span>${chipLabel}</span>`;
+        statusChip.style.color = isBlackout ? '#E29B6D' : '#B6F05A';
+        statusChip.style.borderColor = isBlackout ? 'rgba(199, 127, 82, 0.55)' : '#2E3230';
+      }
+
+      // Drive live directional SVG conduits (Hybrid 3D stage)
+      const lineSolar = document.getElementById('flowLineSolar');
+      const lineGrid = document.getElementById('flowLineGrid');
+      const dotGrid = document.getElementById('flowDotGrid');
+      const lineBat = document.getElementById('flowLineBattery');
+      const dotBat = document.getElementById('flowDotBattery');
+      const lineHome = document.getElementById('flowLineHome');
+
+      if (lineSolar) {
+        lineSolar.setAttribute('class', isSurge ? 'flow-conduit-active fast' : 'flow-conduit-active');
+        lineSolar.setAttribute('stroke', '#B6F05A');
+      }
+      if (lineGrid) {
+        if (isBlackout) {
+          lineGrid.setAttribute('class', 'flow-conduit-active paused');
+          lineGrid.setAttribute('stroke', '#C77F52');
+          dotGrid?.setAttribute('fill', '#C77F52');
+        } else if (gridKw <= 0.05) {
+          lineGrid.setAttribute('class', 'flow-conduit-active paused');
+          lineGrid.setAttribute('stroke', '#9DA6A0');
+          dotGrid?.setAttribute('fill', '#9DA6A0');
+        } else {
+          lineGrid.setAttribute('class', 'flow-conduit-active');
+          lineGrid.setAttribute('stroke', '#F4F1E8');
+          dotGrid?.setAttribute('fill', '#F4F1E8');
+        }
+      }
+      if (lineBat) {
+        if (batDischargeKw > 0) {
+          lineBat.setAttribute('class', 'flow-conduit-active fast');
+          lineBat.setAttribute('stroke', '#C77F52');
+          dotBat?.setAttribute('fill', '#C77F52');
+        } else if (batChargeKw > 0) {
+          lineBat.setAttribute('class', 'flow-conduit-active reverse fast');
+          lineBat.setAttribute('stroke', '#B6F05A');
+          dotBat?.setAttribute('fill', '#B6F05A');
+        } else {
+          lineBat.setAttribute('class', 'flow-conduit-active paused');
+          lineBat.setAttribute('stroke', '#6A736E');
+          dotBat?.setAttribute('fill', '#6A736E');
+        }
+      }
+      if (lineHome) {
+        lineHome.setAttribute('class', loadKw >= 3.0 ? 'flow-conduit-active fast' : 'flow-conduit-active');
+        lineHome.setAttribute('stroke', isBlackout ? '#C77F52' : '#B6F05A');
+      }
+
+      // Drive pure-vector non-solar architectural schematic
+      if (!hasSolar) {
+        const kwhLeft = (currentMeterBal / Math.max(1, currentTariffRate)).toFixed(1);
+        const burnPerHr = Math.round(loadKw * currentTariffRate);
+        const setSvgText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        setSvgText('nsValGrid', isBlackout ? '0.0 kW' : `${gridKw.toFixed(1)} kW`);
+        setSvgText('nsSubGrid', isBlackout ? 'Offline' : `Band ${bandLbl}`);
+        setSvgText('nsValMeter', isBlackout ? (hasBat ? '228.4V' : (hasGen ? '229.0V' : '0.0V')) : '231.2V');
+        setSvgText('nsValHome', (isBlackout && !hasBat && !hasGen) ? '0.0 kW' : `${loadKw.toFixed(1)} kW`);
+        setSvgText('nsSubHome', (isBlackout && !hasBat && !hasGen) ? 'No supply' : `${activeCount} active`);
+
+        const nsDotGrid = document.getElementById('nsDotGrid');
+        const nsBoxGrid = document.getElementById('nsBoxGrid');
+        const nsLineGrid = document.getElementById('nsLineGrid');
+        const nsLineHome = document.getElementById('nsLineHome');
+        if (nsDotGrid) nsDotGrid.setAttribute('fill', isBlackout ? '#C77F52' : '#B6F05A');
+        if (nsBoxGrid) nsBoxGrid.setAttribute('stroke', isBlackout ? '#C77F52' : '#2E3230');
+        if (nsLineGrid) {
+          nsLineGrid.setAttribute('class', isBlackout ? 'flow-conduit-active paused' : 'flow-conduit-active');
+          nsLineGrid.setAttribute('stroke', isBlackout ? '#C77F52' : '#F4F1E8');
+        }
+        if (nsLineHome) {
+          const homePowered = !isBlackout || hasBat || hasGen;
+          nsLineHome.setAttribute('class', !homePowered ? 'flow-conduit-active paused' : (loadKw >= 3.0 ? 'flow-conduit-active fast' : 'flow-conduit-active'));
+          nsLineHome.setAttribute('stroke', isBlackout ? '#C77F52' : '#B6F05A');
+        }
+
+        const brBat = document.getElementById('nsBranchBat');
+        const brGen = document.getElementById('nsBranchGen');
+        const brDirect = document.getElementById('nsDirectMeta');
+        if (brBat) brBat.style.display = hasBat ? '' : 'none';
+        if (brGen) brGen.style.display = (!hasBat && hasGen) ? '' : 'none';
+        if (brDirect) brDirect.style.display = (!hasBat && !hasGen) ? '' : 'none';
+
+        if (hasBat) {
+          setSvgText('nsValBat', isBlackout ? `-${batDischargeKw.toFixed(1)} kW · Active` : `${baseBatteryPct}% · Standby`);
+          const nsLineBat = document.getElementById('nsLineBat');
+          const nsDotBat = document.getElementById('nsDotBat');
+          if (nsLineBat) {
+            nsLineBat.setAttribute('class', isBlackout ? 'flow-conduit-active fast' : 'flow-conduit-active paused');
+            nsLineBat.setAttribute('stroke', isBlackout ? '#C77F52' : '#6A736E');
+          }
+          if (nsDotBat) nsDotBat.setAttribute('fill', isBlackout ? '#C77F52' : '#9DA6A0');
+        } else if (hasGen) {
+          setSvgText('nsValGen', isBlackout ? `${loadKw.toFixed(1)} kW · Active` : `${generatorFuelPct}% · Standby`);
+          const nsLineGen = document.getElementById('nsLineGen');
+          const nsDotGen = document.getElementById('nsDotGen');
+          if (nsLineGen) {
+            nsLineGen.setAttribute('class', isBlackout ? 'flow-conduit-active fast' : 'flow-conduit-active paused');
+            nsLineGen.setAttribute('stroke', isBlackout ? '#C77F52' : '#6A736E');
+          }
+          if (nsDotGen) nsDotGen.setAttribute('fill', isBlackout ? '#C77F52' : '#9DA6A0');
+        } else {
+          setSvgText('nsDirectVal', isBlackout ? 'Grid Feeder Offline · Restore Grid' : `${kwhLeft} kWh left · ₦${burnPerHr.toLocaleString()}/hr burn`);
+        }
+      }
+
+      // Update compact AC Grid Quality readout
+      const sineVal = document.getElementById('sineHzVal');
+      if (sineVal) {
+        if (isBlackout) {
+          sineVal.innerText = hasBat ? '49.92 Hz · 228.4 V · Inverter' : (hasGen ? '49.85 Hz · 229.0 V · Generator' : '0.00 Hz · 0.0 V · Grid Offline');
+        } else {
+          sineVal.innerText = (isSurge && hasSolar) ? '50.06 Hz · 232.0 V · 0.98 PF' : '50.04 Hz · 231.2 V · 0.96 PF';
+        }
+        sineVal.style.color = isBlackout ? '#E29B6D' : '#F4F1E8';
+      }
+
+      // Compute exact Live Power Mix percentages summing to 100%
+      const solarSupply = hasSolar ? Math.min(solarKw, loadKw) : 0;
+      const pctSolar = hasSolar ? Math.round((solarSupply / loadKw) * 100) : 0;
+      const pctGrid = isBlackout ? 0 : Math.max(0, 100 - pctSolar);
+      const pctBat = (isBlackout && hasBat) ? Math.max(0, 100 - pctSolar) : 0;
+
+      const homeGridEl = document.getElementById('homeValGrid');
+      if (homeGridEl) {
+        homeGridEl.innerText = isBlackout ? '0.0 kW' : gridKw.toFixed(1) + ' kW';
+      }
+
+      const mixTitle = document.getElementById('flowMixTitle');
+      const mixSum = document.getElementById('flowMixSummary');
+      const barS = document.getElementById('flowMixBarSolar');
+      const barG = document.getElementById('flowMixBarGrid');
+      const barB = document.getElementById('flowMixBarBattery');
+
+      if (hasSolar) {
+        if (mixTitle) mixTitle.innerText = 'LIVE POWER MIX';
+        if (mixSum) mixSum.innerText = `${pctSolar}% Solar · ${pctGrid}% Grid · ${pctBat}% LFP`;
+        if (barS) barS.style.width = pctSolar + '%';
+        if (barG) barG.style.width = pctGrid + '%';
+        if (barB) barB.style.width = pctBat + '%';
+      } else if (hasBat) {
+        if (mixTitle) mixTitle.innerText = 'LIVE POWER MIX';
+        if (mixSum) mixSum.innerText = isBlackout ? '0% Grid · 100% LFP Backup' : '100% Grid · 0% LFP';
+        if (barS) barS.style.width = '0%';
+        if (barG) barG.style.width = isBlackout ? '0%' : '100%';
+        if (barB) barB.style.width = isBlackout ? '100%' : '0%';
+      } else {
+        const burnPerHr = Math.round(loadKw * currentTariffRate);
+        const budgetRatio = Math.min(100, Math.round((burnPerHr / Math.max(200, currentDailySpend / 5)) * 100));
+        if (mixTitle) mixTitle.innerText = 'LIVE BURN RATE';
+        if (mixSum) {
+          mixSum.innerText = isBlackout
+            ? (hasGen ? 'Generator Active · Grid Offline' : '0.0 kW · Feeder Offline')
+            : `₦${burnPerHr.toLocaleString()}/hr · Band ${bandLbl} ₦${currentTariffRate.toFixed(1)}/kWh`;
+        }
+        if (barS) barS.style.width = (!isBlackout && budgetRatio < 85) ? budgetRatio + '%' : '0%';
+        if (barG) barG.style.width = (!isBlackout && budgetRatio < 85) ? Math.max(0, 100 - budgetRatio) + '%' : '0%';
+        if (barB) barB.style.width = (isBlackout || budgetRatio >= 85) ? '100%' : '0%';
+      }
+    }
+
+    // Bulletproof Navigation Engine
+    function navTo(screenId) {
+      currentScreen = screenId;
+
+      if (screenId !== 'appliance-4k' && typeof closeCinema4KOverlay === 'function') {
+        const focusEl = document.getElementById('cinema4KOverlay');
+        if (focusEl && focusEl.classList.contains('active')) {
+          closeCinema4KOverlay(true);
+        }
+      }
+
+      // Ensure all open modal drawers (room detail, tuning sheets) are immediately closed
+      document.querySelectorAll('.app-modal-sheet').forEach(m => m.classList.remove('open'));
+
+      // 1. Hide all screens (strict display: none)
+      document.querySelectorAll('.app-screen').forEach(s => {
+        s.classList.remove('active');
+      });
+
+      // 2. Clear jump chips
+      document.querySelectorAll('.jump-chip').forEach(c => c.classList.remove('active'));
+      const activeChip = document.getElementById('chip-' + screenId);
+      if (activeChip) activeChip.classList.add('active');
+
+      // 3. Clear dock tabs
+      document.querySelectorAll('.dock-tab').forEach(t => t.classList.remove('active'));
+
+      // 4. Activate target screen
+      const target = document.getElementById('screen-' + screenId);
+      if (target) {
+        target.classList.add('active');
+      }
+
+      // 5. Update dock navigation visibility and active tab
+      const dockBar = document.getElementById('dockNavBar');
+      if (screenId === 'splash' || screenId === 'onboarding-meter') {
+        dockBar.classList.add('hidden'); // CRITICAL: NEVER COVER SPLASH/ONBOARDING CTA
+      } else {
+        dockBar.classList.remove('hidden');
+      }
+      if (typeof updateDynamicIslandStatus === 'function') updateDynamicIslandStatus(screenId);
+
+      if (screenId === 'home' || screenId === 'flow') document.getElementById('tabHome')?.classList.add('active');
+      if (screenId === 'insights') document.getElementById('tabInsights')?.classList.add('active');
+      if (screenId === 'devices' || screenId === 'climate' || screenId === 'appliance-4k') document.getElementById('tabDevices')?.classList.add('active');
+      if (screenId === 'profile' || screenId === 'vending' || screenId === 'ai') document.getElementById('tabMore')?.classList.add('active');
+
+      // 6. Status bar & dark telemetry chrome adaptation
+      const statusBar = document.getElementById('appStatusBar');
+      const phoneViewport = document.querySelector('.phone-screen-viewport');
+      if (screenId === 'splash') {
+        statusBar?.classList.add('dark-mode');
+        phoneViewport?.classList.remove('dark-telemetry-mode');
+        phoneViewport?.classList.add('splash-mode');
+        try {
+          if (sessionStorage.getItem('see_splash_visited') === '1') {
+            target?.classList.add('splash-returning');
+          } else {
+            sessionStorage.setItem('see_splash_visited', '1');
+          }
+        } catch (e) {}
+      } else {
+        phoneViewport?.classList.remove('splash-mode');
+        if (screenId === 'flow' || screenId === 'climate') {
+          statusBar?.classList.add('dark-mode');
+          phoneViewport?.classList.add('dark-telemetry-mode');
+        } else {
+          statusBar?.classList.remove('dark-mode');
+          phoneViewport?.classList.remove('dark-telemetry-mode');
+        }
+      }
+
+      if (screenId === 'flow') {
+        updateFlowTelemetrySummary();
+        requestAnimationFrame(() => setupRetinaCanvas());
+      } else if (screenId === 'insights' && typeof renderInsightsDashboard === 'function') {
+        renderInsightsDashboard();
+      } else if (screenId === 'vending' && typeof renderVendingDashboard === 'function') {
+        renderVendingDashboard();
+      } else if (screenId === 'ai' && typeof renderAiWelcomeState === 'function') {
+        renderAiWelcomeState();
+      } else if (screenId === 'profile' && typeof syncProfileQuickSpecs === 'function') {
+        syncProfileQuickSpecs();
+      }
+    }
+
+    // Thermostat Stepper & Recalculation
+    function stepTemp(delta) {
+      currentTemp = Math.max(16, Math.min(30, currentTemp + delta));
+      const textEl = document.getElementById('climateTempText');
+      if (textEl) {
+        textEl.innerText = currentTemp + '°C';
+        textEl.style.transform = 'scale(1.15)';
+        setTimeout(() => textEl.style.transform = 'scale(1)', 130);
+      }
+
+      // Rotary Arc Calculation
+      const pct = (currentTemp - 16) / 14;
+      const offset = 477 - (pct * 310);
+      document.getElementById('climateArcRing')?.setAttribute('stroke-dashoffset', offset);
+
+      const dev1 = householdDevices.find(d => d.id === 'dev-1');
+      if (dev1) {
+        dev1.controlVal = currentTemp;
+        updateApplianceMotionPhysics(dev1, currentTemp);
+      }
+      recalculateCompressorWattage();
+    }
+
+    function toggleACPower() {
+      isAcOn = !isAcOn;
+      const sw = document.getElementById('climateToggleSwitch');
+      const lbl = document.getElementById('climateStateLabel');
+      const arc = document.getElementById('climateArcRing');
+
+      if (isAcOn) {
+        sw?.classList.remove('off');
+        if (lbl) { lbl.innerText = 'ON'; lbl.style.color = '#B6F05A'; }
+        if (arc) arc.style.stroke = '#B6F05A';
+        toast('Living Room AC turned ON (Cooling)');
+      } else {
+        sw?.classList.add('off');
+        if (lbl) { lbl.innerText = 'OFF'; lbl.style.color = '#6e7a72'; }
+        if (arc) arc.style.stroke = '#25352a';
+        toast('Living Room AC turned OFF');
+      }
+      const dev1 = householdDevices.find(d => d.id === 'dev-1');
+      if (dev1) {
+        dev1.state = isAcOn;
+        updateApplianceMotionPhysics(dev1, dev1.controlVal);
+      }
+      recalculateCompressorWattage();
+    }
+
+    function setClimateMode(mode) {
+      currentClimateMode = (mode === 'eco' || mode === 'dry' || mode === 'fan') ? mode : 'cool';
+      ['cool', 'eco', 'dry', 'fan'].forEach(m => {
+        const cap = m.charAt(0).toUpperCase() + m.slice(1);
+        document.getElementById('climateMode' + cap)?.classList.toggle('active', currentClimateMode === m);
+      });
+      const modeText = document.getElementById('climateModeText');
+      if (modeText) {
+        const labels = { cool: 'Cooling', eco: 'Eco 26°C', dry: 'Dehumidify', fan: 'Fan Only' };
+        modeText.innerText = isAcOn ? labels[currentClimateMode] : 'Standby';
+      }
+      if (currentClimateMode === 'eco' && currentTemp !== 26) {
+        currentTemp = 26;
+        const textEl = document.getElementById('climateTempText');
+        if (textEl) textEl.innerText = '26°C';
+        const pct = (currentTemp - 16) / 14;
+        document.getElementById('climateArcRing')?.setAttribute('stroke-dashoffset', 477 - (pct * 310));
+      }
+      recalculateCompressorWattage();
+      toast(`AC Mode: ${currentClimateMode.toUpperCase()}`);
+    }
+
+    function setClimateFan(speed) {
+      currentClimateFan = (speed === 'low' || speed === 'med' || speed === 'high') ? speed : 'auto';
+      ['auto', 'low', 'med', 'high'].forEach(s => {
+        const cap = s.charAt(0).toUpperCase() + s.slice(1);
+        document.getElementById('climateFan' + cap)?.classList.toggle('active', currentClimateFan === s);
+      });
+      toast(`AC Fan Speed: ${currentClimateFan.toUpperCase()}`);
+    }
+
+    function recalculateCompressorWattage() {
+      const drawEl = document.getElementById('climatePowerDraw');
+      const costEl = document.getElementById('climateHourlyCost');
+      const dev1 = typeof householdDevices !== 'undefined' ? householdDevices.find(d => d.id === 'dev-1') : null;
+      let activeWatts = 0;
+
+      if (dev1) {
+        dev1.controlVal = currentTemp;
+        dev1.state = isAcOn;
+        let computedW = typeof calculateDeviceWattage === 'function'
+          ? calculateDeviceWattage(dev1)
+          : Math.max(350, Math.round(920 + ((24 - currentTemp) * 65)));
+        if (currentClimateMode === 'fan') computedW = 120;
+        else if (currentClimateMode === 'dry') computedW = Math.round(computedW * 0.72);
+        dev1.watts = computedW;
+        dev1.motionDesc = `Active Breeze Louvers · ${currentTemp}°C ${currentClimateMode.toUpperCase()}`;
+        activeWatts = isAcOn ? computedW : 0;
+      } else if (isAcOn) {
+        activeWatts = currentClimateMode === 'fan' ? 120 : Math.max(350, Math.round(920 + ((24 - currentTemp) * 65)));
+      }
+
+      if (drawEl) drawEl.innerText = activeWatts + ' W';
+      if (costEl) {
+        const hrNgn = Math.round((activeWatts / 1000) * currentTariffRate);
+        costEl.innerText = isAcOn
+          ? `~₦${hrNgn.toLocaleString()}/hr · Band ${getBandFromRate(currentTariffRate)} rate`
+          : '₦0/hr · Compressor standby';
+      }
+      const bannerLed = document.getElementById('climateBannerLed');
+      if (bannerLed) {
+        bannerLed.innerText = isAcOn ? currentTemp + '°C' : 'OFF';
+        bannerLed.style.color = isAcOn ? '#B6F05A' : '#7b8a80';
+      }
+      if (typeof recalculateAllHouseholdWatts === 'function') {
+        recalculateAllHouseholdWatts();
+        if (currentDevicesView === 'devices' && typeof renderAllDevicesList === 'function') {
+          renderAllDevicesList();
+        }
+      }
+    }
+
+    // ==============================================================
+    // HOUSEHOLD SMART APPLIANCE DATA STORE & MANAGEMENT
+    let currentDevicesView = 'rooms';
+    let selectedAddCategory = 'climate';
+    let currentActiveDetailRoom = 'Living Room';
+
+    // BASE64 IMAGE DICTIONARY FOR APPLIANCES
+    const APPLIANCE_IMAGES = {
+      'climate': '/assets/media/media-b671285b9a5e.png',
+      'fridge': '/assets/media/media-0a452cbe1ade.jpg',
+      'freezer': '/assets/media/media-cac63a30dc40.jpg',
+      'pump': '/assets/media/media-658d54a4f910.jpg',
+      'heating': '/assets/media/media-cb6d0773fcbb.jpg',
+      'tv': '/assets/media/media-53f2114eb04d.jpg',
+      'soundbar': '/assets/media/media-5fb537a532bd.jpg',
+      'wifi': '/assets/media/media-4bb96d79e6f8.jpg',
+      'lighting': '/assets/media/media-8ed393dc6e3f.jpg',
+      'ev': '/assets/media/media-ff2627145318.jpg',
+      'kitchen': '/assets/media/media-0a452cbe1ade.jpg',
+      'utility': '/assets/media/media-4bb96d79e6f8.jpg'
+    };
+
+    let currentTuningDeviceId = 'dev-1';
+
+    let householdDevices = [
+      { id: 'dev-1', name: 'Inverter Split AC (1.5 HP)', room: 'Living Room', cat: 'climate', imgKey: 'climate', watts: 920, baseWatts: 920, state: true, priority: 'eco', link: 'climate',
+        controllable: true, controlType: 'temp_ac', controlVal: 24, controlMin: 16, controlMax: 30, controlStep: 1, controlUnit: '°C', controlLabel: 'Cooling', motionDesc: 'Active Breeze Louvers · 24°C Inverter' },
+      { id: 'dev-2', name: '65" 4K OLED Smart TV', room: 'Living Room', cat: 'tv', imgKey: 'tv', watts: 115, baseWatts: 115, state: true, priority: 'eco',
+        controllable: true, controlType: 'brightness', controlVal: 75, controlMin: 10, controlMax: 100, controlStep: 5, controlUnit: '%', controlLabel: 'Backlight', motionDesc: '120Hz OLED Display · 75% Backlight' },
+      { id: 'dev-11', name: 'Dolby Atmos Hi-Fi Soundbar', room: 'Living Room', cat: 'soundbar', imgKey: 'soundbar', watts: 45, baseWatts: 45, state: true, priority: 'eco',
+        controllable: true, controlType: 'volume', controlVal: 50, controlMin: 0, controlMax: 100, controlStep: 5, controlUnit: '%', controlLabel: 'Volume', motionDesc: 'Dolby Atmos 5.1 · 50% Volume' },
+      { id: 'dev-3', name: 'Fiber Wi-Fi Gateway & Mesh', room: 'Living Room', cat: 'wifi', imgKey: 'wifi', watts: 25, baseWatts: 25, state: true, priority: 'essential',
+        controllable: false, motionDesc: '5GHz Wireless Mesh Propagating' },
+      { id: 'dev-4', name: 'Inverter Split AC (1.0 HP)', room: 'Master Bedroom', cat: 'climate', imgKey: 'climate', watts: 280, baseWatts: 280, state: true, priority: 'eco',
+        controllable: true, controlType: 'temp_ac', controlVal: 26, controlMin: 16, controlMax: 30, controlStep: 1, controlUnit: '°C', controlLabel: 'Eco Sleep', motionDesc: 'Whisper Eco Sleep Mode (280W)' },
+      { id: 'dev-5', name: 'Inverter Refrigerator', room: 'Kitchen', cat: 'fridge', imgKey: 'fridge', watts: 180, baseWatts: 180, state: true, priority: 'essential',
+        controllable: true, controlType: 'temp_fridge', controlVal: 4, controlMin: 1, controlMax: 7, controlStep: 1, controlUnit: '°C', controlLabel: 'Cooling', motionDesc: 'Cryogenic Inverter Cycle (4°C)' },
+      { id: 'dev-6', name: 'Deep Chest Freezer', room: 'Kitchen', cat: 'freezer', imgKey: 'freezer', watts: 130, baseWatts: 130, state: true, priority: 'essential',
+        controllable: true, controlType: 'temp_freezer', controlVal: -18, controlMin: -24, controlMax: -12, controlStep: 1, controlUnit: '°C', controlLabel: 'Deep Frost', motionDesc: 'Deep Frost Conservation (-18°C)' },
+      { id: 'dev-7', name: 'Water Booster Pump', room: 'Compound', cat: 'pump', imgKey: 'pump', watts: 450, baseWatts: 450, state: false, priority: 'shed',
+        controllable: true, controlType: 'pressure', controlVal: 2.8, controlMin: 1.6, controlMax: 4.4, controlStep: 0.2, controlUnit: ' Bar', controlLabel: 'Pressure', motionDesc: 'Centrifugal Impeller: 1,450 RPM' },
+      { id: 'dev-8', name: 'Solar Security Floodlights', room: 'Compound', cat: 'lighting', imgKey: 'lighting', watts: 80, baseWatts: 80, state: true, priority: 'essential',
+        controllable: true, controlType: 'brightness', controlVal: 80, controlMin: 10, controlMax: 100, controlStep: 10, controlUnit: '%', controlLabel: 'Lumen', motionDesc: 'COB LED Photometric Beam Active' },
+      { id: 'dev-9', name: 'Smart Storage Geyser (100L)', room: 'Kitchen', cat: 'heating', imgKey: 'heating', watts: 1650, baseWatts: 1650, state: true, priority: 'shed',
+        controllable: true, controlType: 'temp_heater', controlVal: 65, controlMin: 40, controlMax: 75, controlStep: 5, controlUnit: '°C', controlLabel: 'Hot Water', motionDesc: 'Convective Thermal Rise (65°C)' },
+      { id: 'dev-10', name: 'Level 2 Smart EV Wallbox', room: 'Compound', cat: 'ev', imgKey: 'ev', watts: 3680, baseWatts: 3680, state: false, priority: 'shed',
+        controllable: true, controlType: 'amps', controlVal: 16, controlMin: 6, controlMax: 32, controlStep: 2, controlUnit: 'A', controlLabel: 'Charge Rate', motionDesc: 'Standby · Solar Surge Charging Ready' }
+    ];
+
+    function getApplianceMotionOverlay(cat, state, controlVal) {
+      if (cat === 'climate') {
+        const tempLabel = state ? ((controlVal ?? 24) + '°C') : 'OFF';
+        return `
+          <div class="appliance-motion-overlay">
+            <div class="ac-live-led"><span class="ac-led-temp">${tempLabel}</span></div>
+            <div class="ac-breeze-wrap" style="-webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.75) 55%, rgba(0,0,0,0) 100%); mask-image: linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,0.75) 55%, rgba(0,0,0,0) 100%);${state ? '' : ' opacity:0;'}">
+              <svg class="ac-airflow-svg" viewBox="0 0 280 78" preserveAspectRatio="none">
+                <path class="ac-wave-path secondary" d="M 24 2 C 22 24, 14 44, 6 74" stroke="#9fc9a3" stroke-width="2"/>
+                <path class="ac-wave-path" d="M 60 2 C 58 26, 48 48, 38 74" stroke="#cbe28c" stroke-width="2.2"/>
+                <path class="ac-wave-path secondary" d="M 100 2 C 98 28, 92 50, 86 74" stroke="#a6cfa9" stroke-width="2"/>
+                <path class="ac-wave-path" d="M 140 2 C 142 28, 138 50, 140 74" stroke="#d3ea96" stroke-width="2.2"/>
+                <path class="ac-wave-path secondary" d="M 180 2 C 182 28, 188 50, 194 74" stroke="#a6cfa9" stroke-width="2"/>
+                <path class="ac-wave-path" d="M 220 2 C 222 26, 232 48, 242 74" stroke="#cbe28c" stroke-width="2.2"/>
+                <path class="ac-wave-path secondary" d="M 256 2 C 258 24, 266 44, 274 74" stroke="#9fc9a3" stroke-width="2"/>
+              </svg>
+            </div>
+          </div>
+        `;
+      } else if (cat === 'pump') {
+        return `
+          <div class="appliance-motion-overlay">
+            <div class="pump-impeller-wrap">
+              <svg class="pump-rotor-blades" viewBox="0 0 24 24" fill="none" stroke="#B6F05A" stroke-width="2.5" shape-rendering="geometricPrecision"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+            </div>
+          </div>
+        `;
+      } else if (cat === 'fridge' || cat === 'kitchen' || cat === 'freezer') {
+        return `
+          <div class="appliance-motion-overlay">
+            <div class="fridge-frost-glow"></div>
+            <svg class="frost-crystal-sparkle" viewBox="0 0 24 24" fill="currentColor" shape-rendering="geometricPrecision"><path d="M12 2L13.5 8.5L20 10L14.5 14L16 20.5L12 16.5L8 20.5L9.5 14L4 10L10.5 8.5L12 2Z"/></svg>
+          </div>
+        `;
+      } else if (cat === 'tv') {
+        return `
+          <div class="appliance-motion-overlay">
+            <div class="tv-display-wrap">
+              <div class="tv-ambient-glow"></div>
+              <div class="tv-scan-beam"></div>
+            </div>
+          </div>
+        `;
+      } else if (cat === 'soundbar') {
+        return `
+          <div class="appliance-motion-overlay">
+            <div class="soundbar-motion-wrap">
+              <div class="soundbar-eq-wrap">
+                <div class="soundbar-eq-bar"></div>
+                <div class="soundbar-eq-bar"></div>
+                <div class="soundbar-eq-bar"></div>
+                <div class="soundbar-eq-bar"></div>
+                <div class="soundbar-eq-bar"></div>
+                <div class="soundbar-eq-bar"></div>
+                <div class="soundbar-eq-bar"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (cat === 'wifi' || cat === 'utility') {
+        return `
+          <div class="appliance-motion-overlay">
+            <div class="wifi-pulse-radar-wrap">
+              <div class="wifi-rf-ring"></div>
+              <div class="wifi-rf-ring"></div>
+              <div class="wifi-rf-ring"></div>
+            </div>
+          </div>
+        `;
+      } else if (cat === 'heating') {
+        return `
+          <div class="appliance-motion-overlay">
+            <div class="heater-heat-wrap">
+              <div class="heat-thermal-line"></div>
+              <div class="heat-thermal-line"></div>
+              <div class="heat-thermal-line"></div>
+            </div>
+          </div>
+        `;
+      } else if (cat === 'lighting') {
+        return `
+          <div class="appliance-motion-overlay">
+            <div class="floodlight-beam-aura"></div>
+          </div>
+        `;
+      } else if (cat === 'ev') {
+        return `
+          <div class="appliance-motion-overlay">
+            <div class="ev-electron-border-pulse"></div>
+          </div>
+        `;
+      }
+      return '';
+    }
+
+    let currentAllDevicesFilter = 'all';
+
+    function switchDevicesView(mode) {
+      currentDevicesView = mode;
+      const roomsView = document.getElementById('containerRoomsView');
+      const filterRow = document.getElementById('devicesFilterRow');
+      const devList = document.getElementById('containerAllDevicesList');
+      const pillRooms = document.getElementById('pillTabRooms');
+      const pillDevices = document.getElementById('pillTabDevices');
+
+      if (mode === 'rooms') {
+        if (roomsView) roomsView.style.display = 'block';
+        if (filterRow) filterRow.classList.remove('visible');
+        if (devList) devList.style.display = 'none';
+        pillRooms?.classList.add('active');
+        pillDevices?.classList.remove('active');
+      } else {
+        if (roomsView) roomsView.style.display = 'none';
+        if (filterRow) filterRow.classList.add('visible');
+        if (devList) devList.style.display = 'flex';
+        pillRooms?.classList.remove('active');
+        pillDevices?.classList.add('active');
+        renderAllDevicesList();
+      }
+    }
+
+    function setAllDevicesFilter(filter, el) {
+      currentAllDevicesFilter = filter || 'all';
+      document.querySelectorAll('#devicesFilterRow .devices-filter-chip').forEach(c => {
+        c.classList.toggle('active', c === el || c.dataset.dfilter === currentAllDevicesFilter);
+      });
+      renderAllDevicesList();
+    }
+
+    function getControlStripHTML(d) {
+      if (!d.controllable || !d.state) return '';
+      return `
+        <div class="appliance-control-strip">
+          <span class="control-tag-badge">${d.controlLabel}</span>
+          <div class="control-stepper-box">
+            <button class="btn-step-mini" onclick="event.stopPropagation(); stepDeviceSetting('${d.id}', -1)" title="Decrease ${d.controlLabel}">−</button>
+            <span class="control-live-val" id="ctrlVal-${d.id}">${d.controlVal}${d.controlUnit}</span>
+            <button class="btn-step-mini" onclick="event.stopPropagation(); stepDeviceSetting('${d.id}', 1)" title="Increase ${d.controlLabel}">+</button>
+          </div>
+          <button class="btn-tune-open" onclick="event.stopPropagation(); openApplianceFullScreen4K('${d.id}')" title="Precision Control Panel">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Tune</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderAllDevicesList() {
+      const container = document.getElementById('containerAllDevicesList');
+      const allChip = document.querySelector('#devicesFilterRow [data-dfilter="all"]');
+      if (allChip) allChip.innerText = `All (${householdDevices.length})`;
+      if (!container) return;
+
+      const filtered = householdDevices.filter(d => {
+        if (currentAllDevicesFilter === 'active') return d.state;
+        if (currentAllDevicesFilter === 'essential') return d.priority === 'essential';
+        if (currentAllDevicesFilter === 'shed') return d.priority === 'shed';
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="device-item-card see-empty-state" style="cursor:default; color:var(--see-ink-muted); font-size:12px; font-weight:700;"><img class="see-logo-light-only" src="${SEE_BRAND.symbolMonoBlack}" alt="S.E.E."><img class="see-logo-dark-only" src="${SEE_BRAND.symbolMonoWhite}" alt="S.E.E."><span>No appliances match this filter.</span></div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(d => {
+        const priorityClass = d.priority === 'essential' ? 'essential' : (d.priority === 'shed' ? 'shed' : '');
+        const priorityLabel = d.priority === 'essential' ? 'Essential 24/7' : (d.priority === 'shed' ? 'Shed on Blackout' : 'Eco-Smart');
+        const isOff = !d.state ? 'off' : '';
+        const linkBtn = d.link ? `<button type="button" style="background:none; border:none; color:#3B6614; font-weight:800; font-size:11px; cursor:pointer;" onclick="event.stopPropagation(); navTo('${d.link}')">Climate Dial ›</button>` : '';
+        const imgSrc = APPLIANCE_IMAGES[d.imgKey] || APPLIANCE_IMAGES[d.cat] || APPLIANCE_IMAGES['utility'];
+        const transpCls = (typeof isTransparentHardwareAsset === 'function' && isTransparentHardwareAsset(d.cat)) ? 'transparent-asset' : '';
+        const motionOverlay = getApplianceMotionOverlay(d.cat, d.state, d.controlVal);
+
+        const motionStatus = d.state ? `
+          <span class="live-status-dot active-pulsing"></span>
+          <span>${d.motionDesc || 'Active Circuit'}</span>
+        ` : `
+          <span class="live-status-dot"></span>
+          <span>Standby · 0W (Dormant)</span>
+        `;
+
+        const controlStrip = getControlStripHTML(d);
+
+        return `
+          <div class="device-item-card ${isOff}" onclick="openApplianceFullScreen4K('${d.id}')">
+            <div class="device-item-left" style="width:100%;">
+              <div class="appliance-visual-container">
+                <img class="appliance-product-photo ${transpCls}" src="${imgSrc}" alt="${d.name}">
+                ${motionOverlay}
+              </div>
+              <div style="flex:1;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                  <div>
+                    <div class="device-title-text">${d.name}</div>
+                    <div class="device-meta-sub">
+                      <span style="font-weight:700; color:#0B0F0D;">${d.room}</span> · 
+                      <span class="device-priority-tag ${priorityClass}">${priorityLabel}</span>
+                      ${linkBtn}
+                    </div>
+                  </div>
+                  <div class="device-item-right">
+                    <div class="device-watt-badge" id="wattBadge-${d.id}">${d.state ? d.watts + 'W' : '0W'}</div>
+                    <div class="switch-toggle ${isOff}" onclick="event.stopPropagation(); toggleDeviceState('${d.id}')">
+                      <div class="switch-thumb"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="device-motion-status-bar">
+                  ${motionStatus}
+                </div>
+
+                ${controlStrip}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function calculateDeviceWattage(d) {
+      if (!d.controllable) return d.watts;
+      const val = d.controlVal;
+      let newW = d.baseWatts;
+
+      if (d.controlType === 'temp_ac') {
+        // 24°C is base; 16°C is max power (+520W), 30°C is min (-320W)
+        const diff = 24 - val;
+        newW = Math.max(350, Math.round(d.baseWatts + (diff * 65)));
+      } else if (d.controlType === 'temp_heater') {
+        // 65°C is base; 40°C is 950W, 75°C is 2200W
+        const diff = val - 65;
+        newW = Math.max(600, Math.round(d.baseWatts + (diff * 40)));
+      } else if (d.controlType === 'temp_fridge') {
+        // 4°C is base; 1°C is colder (+40W), 7°C is eco (-35W)
+        const diff = 4 - val;
+        newW = Math.max(120, Math.round(d.baseWatts + (diff * 14)));
+      } else if (d.controlType === 'temp_freezer') {
+        // -18°C is base; -24°C is colder (+60W), -12°C is eco (-50W)
+        const diff = -18 - val;
+        newW = Math.max(60, Math.round(d.baseWatts + (diff * 10)));
+      } else if (d.controlType === 'pressure') {
+        // 2.8 Bar is base 450W
+        const diff = val - 2.8;
+        newW = Math.max(220, Math.round(d.baseWatts + (diff * 140)));
+      } else if (d.controlType === 'brightness') {
+        // Backlight / Brightness: TV 115W base, Floodlight 80W base
+        newW = Math.max(15, Math.round((d.baseWatts / (d.cat === 'tv' ? 0.75 : 0.8)) * (val / 100)));
+      } else if (d.controlType === 'volume') {
+        // Soundbar: 45W base at 50% volume; 8W mute, up to 85W max
+        newW = (val === 0) ? 8 : Math.max(12, Math.round(15 + (val * 0.7)));
+      } else if (d.controlType === 'amps') {
+        newW = Math.round(val * 230);
+      }
+      return newW;
+    }
+
+    function stepDeviceSetting(id, delta) {
+      const dev = householdDevices.find(d => d.id === id);
+      if (!dev || !dev.controllable) return;
+
+      const step = dev.controlStep || 1;
+      let nextVal = dev.controlVal + (delta * step);
+      if (step < 1) nextVal = Math.round(nextVal * 10) / 10;
+
+      if (nextVal < dev.controlMin) nextVal = dev.controlMin;
+      if (nextVal > dev.controlMax) nextVal = dev.controlMax;
+
+      dev.controlVal = nextVal;
+      dev.watts = calculateDeviceWattage(dev);
+
+      // Update motion description
+      if (dev.cat === 'climate') {
+        dev.motionDesc = `Active Breeze Louvers · ${dev.controlVal}°C Inverter`;
+        // Synchronize with Climate Screen if it's Living Room AC
+        if (dev.id === 'dev-1') {
+          currentTemp = dev.controlVal;
+          const textEl = document.getElementById('climateTempText');
+          if (textEl) textEl.innerText = currentTemp + '°C';
+          const pct = (currentTemp - 16) / 14;
+          const offset = 477 - (pct * 310);
+          document.getElementById('climateArcRing')?.setAttribute('stroke-dashoffset', offset);
+          const drawEl = document.getElementById('climatePowerDraw');
+          if (drawEl) drawEl.innerText = (dev.state ? dev.watts : 0) + ' W';
+        }
+      } else if (dev.cat === 'pump') {
+        dev.motionDesc = `Centrifugal Impeller: ${Math.round(dev.controlVal * 520)} RPM (${dev.controlVal} Bar)`;
+      } else if (dev.cat === 'fridge') {
+        dev.motionDesc = `Cryogenic Inverter Cycle (${dev.controlVal}°C)`;
+      } else if (dev.cat === 'freezer') {
+        dev.motionDesc = `Deep Frost Conservation (${dev.controlVal}°C)`;
+      } else if (dev.cat === 'lighting') {
+        dev.motionDesc = `COB LED Lumen: ${dev.controlVal}% Brightness`;
+      } else if (dev.cat === 'heating') {
+        dev.motionDesc = `Convective Thermal Rise (${dev.controlVal}°C)`;
+      } else if (dev.cat === 'ev') {
+        dev.motionDesc = `High-Current Induction: ${dev.controlVal} Amps`;
+      } else if (dev.cat === 'tv') {
+        dev.motionDesc = `120Hz OLED Display · ${dev.controlVal}% Backlight`;
+      } else if (dev.cat === 'soundbar') {
+        dev.motionDesc = (dev.controlVal === 0) ? 'Dolby Atmos: Muted (0 dB)' : `Dolby Atmos 5.1 · ${dev.controlVal}% Volume`;
+      }
+
+      updateApplianceMotionPhysics(dev, dev.controlVal);
+      // Update DOM displays for All Devices list
+      const valEl = document.getElementById('ctrlVal-' + id);
+      if (valEl) valEl.innerText = dev.controlVal + dev.controlUnit;
+
+      const wattBadge = document.getElementById('wattBadge-' + id);
+      if (wattBadge) wattBadge.innerText = dev.watts + 'W';
+
+      // Update DOM displays for Room Detail Drawer if open
+      const roomWatt = document.getElementById('wattBadgeRoom-' + id);
+      if (roomWatt) roomWatt.innerText = dev.watts + 'W';
+
+      recalculateAllHouseholdWatts();
+
+      const modalRoom = document.getElementById('modalRoomDetail');
+      if (modalRoom && modalRoom.classList.contains('open')) {
+        const sub = document.getElementById('roomDetailSub');
+        const roomDevs = householdDevices.filter(d => d.room === currentActiveDetailRoom);
+        let totalW = 0;
+        roomDevs.forEach(d => { if (d.state) totalW += d.watts; });
+        if (sub) sub.innerText = `${roomDevs.length} Connected Appliances · ${totalW}W Active`;
+      }
+
+      toast(`${dev.name}: Set to ${dev.controlVal}${dev.controlUnit} (${dev.watts}W)`);
+    }
+
+    // PRECISION MODAL TUNING FUNCTIONS
+    
+      // ==============================================================
+      // KINETIC ANIMATION DYNAMICS ENGINE (PHYSICS-LINKED SEQUENCE)
+      // ==============================================================
+      
+      // ==============================================================
+      // FULL-SCREEN 4K APPLIANCE ENGINE
+      // ==============================================================
+      let openedFullscreenFromFocus = false;
+
+      function isTransparentHardwareAsset(cat) {
+        return cat === 'climate';
+      }
+
+      function getDevicePresets(dev) {
+        if (!dev) return [];
+        if (dev.cat === 'climate') return [{ label: '18°C Max', val: 18 }, { label: '24°C Normal', val: 24 }, { label: '26°C Eco', val: 26 }];
+        if (dev.cat === 'pump') return [{ label: '1.8 Bar Eco', val: 1.8 }, { label: '2.8 Bar Normal', val: 2.8 }, { label: '4.0 Bar Boost', val: 4.0 }];
+        if (dev.cat === 'fridge') return [{ label: '2°C Deep', val: 2 }, { label: '4°C Fresh', val: 4 }, { label: '6°C Eco', val: 6 }];
+        if (dev.cat === 'freezer') return [{ label: '-24°C Fast', val: -24 }, { label: '-18°C Std', val: -18 }, { label: '-14°C Eco', val: -14 }];
+        if (dev.cat === 'lighting') return [{ label: '20% Ambient', val: 20 }, { label: '60% Evening', val: 60 }, { label: '100% Full', val: 100 }];
+        if (dev.cat === 'heating') return [{ label: '45°C Warm', val: 45 }, { label: '65°C Standard', val: 65 }, { label: '75°C Hot', val: 75 }];
+        if (dev.cat === 'tv') return [{ label: 'Night (25%)', val: 25 }, { label: 'Std (65%)', val: 65 }, { label: 'HDR (100%)', val: 100 }];
+        if (dev.cat === 'soundbar') return [{ label: 'Mute (0%)', val: 0 }, { label: 'Night (25%)', val: 25 }, { label: 'Voice (50%)', val: 50 }, { label: 'Full (85%)', val: 85 }];
+        if (dev.cat === 'ev') return [{ label: '8A Solar', val: 8 }, { label: '16A Std', val: 16 }, { label: '32A Fast', val: 32 }];
+        if (!dev.controllable) return [];
+        const minV = dev.controlMin ?? 0;
+        const maxV = dev.controlMax ?? 100;
+        return [{ label: 'Low', val: minV }, { label: 'Med', val: Math.round((minV + maxV) / 2) }, { label: 'Max', val: maxV }];
+      }
+
+      function renderPresetButtons(containerEl, dev) {
+        if (!containerEl) return;
+        const presets = getDevicePresets(dev);
+        containerEl.innerHTML = presets.map(p => `
+          <button class="btn-precision-preset ${p.val === dev.controlVal ? 'active' : ''}" onclick="setPrecisionPreset(${p.val})">
+            ${p.label}
+          </button>
+        `).join('');
+      }
+
+      function openApplianceFullScreen4K(id) {
+        currentTuningDeviceId = id;
+        const dev = householdDevices.find(d => d.id === id);
+        if (!dev) return;
+
+        const ctrlLabel = dev.controlLabel || 'Output';
+        const ctrlVal = dev.controlVal ?? 100;
+        const ctrlUnit = dev.controlUnit ?? '%';
+        const ctrlMin = dev.controlMin ?? 0;
+        const ctrlMax = dev.controlMax ?? 100;
+        const liveW = dev.state ? dev.watts : 0;
+        const isTransp = isTransparentHardwareAsset(dev.cat);
+
+        // Populate Screen 5B (Mobile Appliance Control Stage)
+        const title = document.getElementById('fs4KTitle');
+        const sub = document.getElementById('fs4KSub');
+        const specBadge = document.getElementById('fs4KSpecBadge');
+        const statusBadge = document.getElementById('fs4KStatusBadge');
+        const statusTxt = document.getElementById('fs4KStatusText');
+        const img = document.getElementById('fs4KProductImg');
+        const motion = document.getElementById('fs4KMotionOverlay');
+        const label = document.getElementById('fs4KControlLabel');
+        const valDisp = document.getElementById('fs4KValueDisplay');
+        const wattDisp = document.getElementById('fs4KWattDisplay');
+        const slider = document.getElementById('fs4KSlider');
+        const minLbl = document.getElementById('fs4KSliderMin');
+        const maxLbl = document.getElementById('fs4KSliderMax');
+        const pwrTxt = document.getElementById('fs4KPowerText');
+        const pwrBtn = document.getElementById('fs4KPowerBtn');
+        const presetsRow = document.getElementById('fs4KPresetsRow');
+
+        if (title) title.innerText = dev.name;
+        if (sub) sub.innerText = `${dev.room} · Live Appliance Control`;
+        if (specBadge) {
+          const prio = dev.priority === 'essential' ? 'Essential' : (dev.priority === 'shed' ? 'Sheddable' : 'Eco-Smart');
+          specBadge.innerText = `${dev.room} · ${prio}`;
+        }
+        if (statusBadge) statusBadge.classList.toggle('standby', !dev.state);
+        if (statusTxt) statusTxt.innerText = dev.state ? 'ACTIVE' : 'STANDBY';
+
+        const imgSrc = APPLIANCE_IMAGES[dev.imgKey] || APPLIANCE_IMAGES[dev.cat] || APPLIANCE_IMAGES['utility'];
+        if (img) {
+          img.src = imgSrc;
+          img.classList.toggle('transparent-asset', isTransp);
+          img.style.opacity = dev.state ? '1' : '0.4';
+          img.style.filter = dev.state ? '' : 'grayscale(85%)';
+        }
+        if (motion) motion.innerHTML = getApplianceMotionOverlay(dev.cat, dev.state, ctrlVal);
+        if (label) label.innerText = dev.controllable ? `${ctrlLabel.toUpperCase()} LEVEL` : 'CIRCUIT STATUS';
+        if (valDisp) valDisp.innerText = dev.controllable ? (ctrlVal + ctrlUnit) : (dev.state ? 'Online' : 'Standby');
+        if (wattDisp) wattDisp.innerText = `● ${liveW}W ${dev.state ? 'Active Draw' : 'Standby (0W)'}`;
+
+        if (pwrBtn) pwrBtn.classList.toggle('off', !dev.state);
+        if (pwrTxt) pwrTxt.innerText = dev.state ? 'ON' : 'OFF';
+
+        if (slider) {
+          slider.disabled = !dev.controllable;
+          slider.style.opacity = dev.controllable ? '1' : '0.35';
+          slider.min = ctrlMin;
+          slider.max = ctrlMax;
+          slider.step = dev.controlStep || 1;
+          slider.value = ctrlVal;
+        }
+        if (minLbl) minLbl.innerText = dev.controllable ? `${ctrlMin}${ctrlUnit} (Min)` : 'Fixed Load';
+        if (maxLbl) maxLbl.innerText = dev.controllable ? `${ctrlMax}${ctrlUnit} (Max)` : 'Always Ready';
+
+        renderPresetButtons(presetsRow, dev);
+
+        // Immediately close drawers so control screen displays unobstructed
+        closeRoomDetailModal();
+        closePrecisionTuningModal();
+        closeAddDeviceModal();
+
+        updateApplianceMotionPhysics(dev, ctrlVal);
+        navTo('appliance-4k');
+      }
+
+      function openCinema4KOverlay() {
+        const dev = householdDevices.find(d => d.id === currentTuningDeviceId);
+        if (!dev) return;
+
+        // Expand into Mobile Fullscreen viewport rather than desktop 100vw modal
+        if (!document.body.classList.contains('fullscreen-native-app') && window.innerWidth > 640) {
+          openedFullscreenFromFocus = true;
+          toggleFullscreenPhone(true);
+        }
+
+        const ctrlLabel = dev.controlLabel || 'Output';
+        const ctrlVal = dev.controlVal ?? 100;
+        const ctrlUnit = dev.controlUnit ?? '%';
+        const ctrlMin = dev.controlMin ?? 0;
+        const ctrlMax = dev.controlMax ?? 100;
+        const liveW = dev.state ? dev.watts : 0;
+        const isTransp = isTransparentHardwareAsset(dev.cat);
+
+        const overlay = document.getElementById('cinema4KOverlay');
+        const eyebrow = document.getElementById('cinemaStudioEyebrow');
+        const wrap = document.getElementById('cinemaProductWrap');
+        const img = document.getElementById('cinemaProductImg');
+        const motion = document.getElementById('cinemaMotionOverlay');
+        const title = document.getElementById('cinemaTitle');
+        const sub = document.getElementById('cinemaSub');
+        const valDisp = document.getElementById('cinemaValueDisplay');
+        const wattDisp = document.getElementById('cinemaWattDisplay');
+        const pwrBtn = document.getElementById('cinemaPowerBtn');
+        const pwrTxt = document.getElementById('cinemaPowerText');
+        const slider = document.getElementById('cinemaSlider');
+        const minLbl = document.getElementById('cinemaSliderMin');
+        const maxLbl = document.getElementById('cinemaSliderMax');
+        const presetsRow = document.getElementById('cinemaPresetsRow');
+
+        if (eyebrow) eyebrow.innerText = `${dev.room.toUpperCase()} · FOCUS VIEW`;
+        if (title) title.innerText = dev.name;
+        if (sub) sub.innerText = dev.controllable ? `${ctrlLabel} Calibration` : 'Circuit Monitor';
+        if (wrap) wrap.classList.toggle('matte-pedestal', !isTransp);
+
+        const imgSrc = APPLIANCE_IMAGES[dev.imgKey] || APPLIANCE_IMAGES[dev.cat] || APPLIANCE_IMAGES['utility'];
+        if (img) {
+          img.src = imgSrc;
+          img.classList.toggle('transparent-asset', isTransp);
+          img.style.opacity = dev.state ? '1' : '0.35';
+          img.style.filter = dev.state ? '' : 'grayscale(85%)';
+        }
+        if (motion) motion.innerHTML = getApplianceMotionOverlay(dev.cat, dev.state, ctrlVal);
+        if (valDisp) valDisp.innerText = dev.controllable ? (ctrlVal + ctrlUnit) : (dev.state ? 'Online' : 'Standby');
+        if (wattDisp) wattDisp.innerText = `${liveW}W ${dev.state ? 'Active' : 'Standby'}`;
+        if (pwrBtn) pwrBtn.classList.toggle('off', !dev.state);
+        if (pwrTxt) pwrTxt.innerText = dev.state ? 'ON' : 'OFF';
+
+        if (slider) {
+          slider.disabled = !dev.controllable;
+          slider.style.opacity = dev.controllable ? '1' : '0.35';
+          slider.min = ctrlMin;
+          slider.max = ctrlMax;
+          slider.step = dev.controlStep || 1;
+          slider.value = ctrlVal;
+        }
+        if (minLbl) minLbl.innerText = dev.controllable ? `${ctrlMin}${ctrlUnit} (Min)` : 'Fixed';
+        if (maxLbl) maxLbl.innerText = dev.controllable ? `${ctrlMax}${ctrlUnit} (Max)` : 'Always On';
+
+        renderPresetButtons(presetsRow, dev);
+
+        updateApplianceMotionPhysics(dev, ctrlVal);
+        document.querySelector('.phone-screen-viewport')?.classList.add('cinema-focus-open');
+        document.getElementById('appStatusBar')?.classList.add('dark-mode');
+        if (overlay) overlay.classList.add('active');
+      }
+
+      function closeCinema4KOverlay(skipRestore) {
+        const overlay = document.getElementById('cinema4KOverlay');
+        if (overlay) overlay.classList.remove('active');
+        document.querySelector('.phone-screen-viewport')?.classList.remove('cinema-focus-open');
+        if (currentScreen !== 'flow' && currentScreen !== 'climate' && currentScreen !== 'splash') {
+          document.getElementById('appStatusBar')?.classList.remove('dark-mode');
+        }
+        if (!skipRestore && openedFullscreenFromFocus) {
+          openedFullscreenFromFocus = false;
+          toggleFullscreenPhone(false);
+        } else {
+          openedFullscreenFromFocus = false;
+        }
+      }
+
+      // Close focus mode on Escape key
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeCinema4KOverlay();
+      });
+
+      function updateApplianceMotionPhysics(dev, val) {
+        val = parseFloat(val);
+        if (!dev) return;
+
+        const stages = [
+          document.getElementById('fs4KHeroStage'),
+          document.getElementById('cinemaStageBox'),
+          document.getElementById('tune4KHeroStage')
+        ].filter(Boolean);
+
+        const telemetryEls = [
+          document.getElementById('fs4KPhysicsTelemetry'),
+          document.getElementById('cinemaPhysicsTelemetry'),
+          document.getElementById('tuneModalPhysicsTelemetry')
+        ].filter(Boolean);
+
+        const motionEls = [
+          document.getElementById('fs4KMotionOverlay'),
+          document.getElementById('cinemaMotionOverlay'),
+          document.getElementById('tuneModalMotion')
+        ].filter(Boolean);
+
+        const fsBadge = document.getElementById('fs4KStatusBadge');
+        const fsTxt = document.getElementById('fs4KStatusText');
+        if (fsBadge) fsBadge.classList.toggle('standby', !dev.state);
+        if (fsTxt) fsTxt.innerText = dev.state ? 'ACTIVE' : 'STANDBY';
+
+        stages.forEach(st => {
+          st.style.transform = 'scale(1.008)';
+          setTimeout(() => { st.style.transform = 'scale(1)'; }, 100);
+        });
+
+        const setTelemetryText = (text) => {
+          telemetryEls.forEach(el => el.innerText = text);
+        };
+
+        if (dev.cat === 'climate') {
+          document.querySelectorAll('#fs4KMotionOverlay .ac-led-temp, #cinemaMotionOverlay .ac-led-temp').forEach(el => {
+            el.innerText = dev.state ? `${Math.round(val)}°C` : 'OFF';
+            el.style.color = dev.state ? '#B6F05A' : '#6c7a70';
+          });
+          motionEls.forEach(m => {
+            m.querySelectorAll('.ac-breeze-wrap').forEach(wrap => {
+              wrap.style.opacity = dev.state ? '1' : '0';
+            });
+          });
+        }
+
+        if (!dev.state) {
+          setTelemetryText('Standby · 0W · Circuit Idle');
+          if (dev.cat !== 'climate') {
+            motionEls.forEach(m => m.style.opacity = '0');
+          }
+          return;
+        } else {
+          motionEls.forEach(m => m.style.opacity = '1');
+        }
+
+        if (dev.cat === 'climate') {
+          const pct = Math.max(0, Math.min(1, (val - 16) / 14));
+          const speed = (0.78 + pct * 1.65).toFixed(2);
+          const alpha = (0.94 - pct * 0.54).toFixed(2);
+          const flowM3h = Math.round(950 - pct * 630);
+          const rpm = Math.round(4800 - pct * 3600);
+
+          motionEls.forEach(m => {
+            m.querySelectorAll('.ac-breeze-wrap').forEach(wrap => {
+              wrap.style.setProperty('--ac-alpha', alpha);
+              wrap.style.setProperty('--ac-speed', speed + 's');
+            });
+          });
+          setTelemetryText(`${rpm.toLocaleString()} RPM · Flow ${flowM3h} m³/h · Frost ${Math.round((1 - pct) * 100)}%`);
+
+        } else if (dev.cat === 'pump') {
+          // Pressure: 1.6 Bar to 4.4 Bar
+          const pct = Math.max(0, Math.min(1, (val - 1.6) / 2.8));
+          const duration = Math.max(0.08, (1.6 - pct * 1.48)).toFixed(2); // 1.6s -> 0.12s
+          const rpm = Math.round(650 + pct * 2200);
+          const flowLmin = (28 + pct * 57).toFixed(1);
+
+          motionEls.forEach(m => {
+            const blades = m.querySelector('.pump-rotor-blades');
+            if (blades) {
+              blades.style.animationDuration = duration + 's';
+              blades.style.stroke = pct > 0.65 ? '#ff9800' : '#B6F05A';
+            }
+            const wrap = m.querySelector('.pump-impeller-wrap');
+            if (wrap) {
+              wrap.style.boxShadow = `0 0 ${Math.round(6 + pct * 16)}px rgba(182, 240, 90, ${(0.4 + pct * 0.55).toFixed(2)})`;
+            }
+          });
+          setTelemetryText(`Turbine: ${rpm.toLocaleString()} RPM · Thrust: ${flowLmin} L/min · Cavitation: ${pct > 0.6 ? 'Rapid' : 'Nominal'}`);
+
+        } else if (dev.cat === 'heating') {
+          // Water Heater: 40°C to 75°C
+          const pct = Math.max(0, Math.min(1, (val - 40) / 35));
+          const duration = (2.4 - pct * 1.95).toFixed(2);
+          const duty = Math.round(25 + pct * 75);
+          const glowColor = pct > 0.65 ? '#ff5722' : '#C77F52';
+
+          motionEls.forEach(m => {
+            m.querySelectorAll('.heat-thermal-line').forEach(el => {
+              el.style.animationDuration = duration + 's';
+              el.style.background = `linear-gradient(to top, ${glowColor}, transparent)`;
+              el.style.filter = `drop-shadow(0 0 ${Math.round(4 + pct * 14)}px ${glowColor})`;
+              el.style.transform = `scaleY(${(0.8 + pct * 0.7).toFixed(2)}) translateZ(0)`;
+            });
+          });
+          setTelemetryText(`Heating Element: ${duty}% Duty Cycle · Core Radiance: ${val}°C (${pct > 0.65 ? 'Rapid Scald' : 'Nominal'})`);
+
+        } else if (dev.cat === 'lighting') {
+          // Floodlight: 10% to 100%
+          const pct = Math.max(0, Math.min(1, (val - 10) / 90));
+          const lumens = Math.round(450 + pct * 4350);
+          const beamAngle = Math.round(35 + pct * 85);
+
+          motionEls.forEach(m => {
+            const aura = m.querySelector('.floodlight-beam-aura');
+            if (aura) {
+              aura.style.opacity = (0.25 + pct * 0.75).toFixed(2);
+              aura.style.transform = `scale(${(0.7 + pct * 0.7).toFixed(2)}) translateZ(0)`;
+              aura.style.filter = `drop-shadow(0 0 ${Math.round(8 + pct * 24)}px rgba(245, 185, 35, 0.8))`;
+            }
+          });
+          setTelemetryText(`Photometric Flux: ${lumens.toLocaleString()} lm · Beam Coverage: ${beamAngle}° Daylight`);
+
+        } else if (dev.cat === 'fridge' || dev.cat === 'freezer') {
+          // Cold setting
+          const pct = dev.cat === 'freezer' ? Math.max(0, Math.min(1, (val - (-24)) / 12)) : Math.max(0, Math.min(1, (val - 1) / 6));
+          const pulseSpeed = (0.8 + pct * 2.2).toFixed(2);
+          motionEls.forEach(m => {
+            const glow = m.querySelector('.fridge-frost-glow');
+            if (glow) glow.style.animationDuration = pulseSpeed + 's';
+            const sparkle = m.querySelector('.frost-crystal-sparkle');
+            if (sparkle) sparkle.style.animationDuration = (pulseSpeed * 0.75).toFixed(2) + 's';
+          });
+          setTelemetryText(`Cryogenic Loop: ${val}°C · Inverter Speed: ${Math.round(90 - pct * 55)}% · Cold Guard`);
+
+        } else if (dev.cat === 'tv') {
+          // 4K OLED Smart TV: Backlight 10% to 100%
+          const pct = Math.max(0, Math.min(1, (val - 10) / 90));
+          const nits = Math.round(150 + (pct * 850));
+          const scanSpeed = (3.6 - (pct * 2.6)).toFixed(2);
+          motionEls.forEach(m => {
+            const glow = m.querySelector('.tv-ambient-glow');
+            if (glow) {
+              glow.style.opacity = (0.25 + (pct * 0.75)).toFixed(2);
+              glow.style.boxShadow = `inset 0 0 ${Math.round(8 + pct * 14)}px rgba(182, 240, 90, ${(0.3 + pct * 0.5).toFixed(2)}), 0 0 ${Math.round(10 + pct * 18)}px rgba(182, 240, 90, ${(0.2 + pct * 0.5).toFixed(2)})`;
+            }
+            const beam = m.querySelector('.tv-scan-beam');
+            if (beam) {
+              beam.style.animationDuration = Math.max(0.7, parseFloat(scanSpeed)) + 's';
+            }
+          });
+          setTelemetryText(`OLED Panel Luminance: ${nits} nits · Refresh: 120Hz ProMotion · ${val > 80 ? 'HDR10+ Dynamic' : 'Rec.709 Eco'}`);
+
+        } else if (dev.cat === 'soundbar') {
+          // Dolby Atmos Soundbar: Volume 0% to 100%
+          const pct = Math.max(0, Math.min(1, val / 100));
+          const db = Math.round(val === 0 ? 0 : (28 + pct * 67));
+          motionEls.forEach(m => {
+            m.querySelectorAll('.soundbar-eq-bar').forEach(el => {
+              if (val === 0) {
+                el.style.transform = 'scaleY(0.08) translateZ(0)';
+                el.style.animationPlayState = 'paused';
+              } else {
+                el.style.animationPlayState = 'running';
+                el.style.animationDuration = (0.95 - (pct * 0.65)).toFixed(2) + 's';
+                el.style.transform = `scaleY(${(0.2 + pct * 1.15).toFixed(2)}) translateZ(0)`;
+              }
+            });
+          });
+          setTelemetryText((val === 0) ? 'Dolby Atmos: Muted (0 dB) · Standby 8W' : `Dolby Atmos 5.1: ${db} dB · 7-Channel Equalizer · ${val > 70 ? 'Bass Boosted +6dB' : 'Clear Voice'}`);
+
+        } else if (dev.cat === 'ev') {
+          // EV Charge: 6A to 32A
+          const pct = Math.max(0, Math.min(1, (val - 6) / 26));
+          const spinSpeed = (4.0 - pct * 3.6).toFixed(2);
+          const kwRate = (val * 0.23).toFixed(1);
+          motionEls.forEach(m => {
+            const pulse = m.querySelector('.ev-electron-border-pulse');
+            if (pulse) {
+              pulse.style.animationDuration = Math.max(0.25, parseFloat(spinSpeed)) + 's';
+              pulse.style.borderColor = pct > 0.6 ? '#B6F05A' : '#3B6614';
+            }
+          });
+          setTelemetryText(`Charge Transfer: ${val}A (${kwRate} kW) · +${Math.round(val * 4.4)} km/h Rate`);
+
+        } else if (dev.cat === 'wifi') {
+          // Wi-Fi RF Power: 20% to 100%
+          const pct = Math.max(0, Math.min(1, (val - 20) / 80));
+          const waveSpeed = (2.8 - pct * 2.0).toFixed(2);
+          motionEls.forEach(m => {
+            m.querySelectorAll('.wifi-rf-ring').forEach(el => {
+              el.style.animationDuration = waveSpeed + 's';
+            });
+          });
+          setTelemetryText(`RF Tx Power: ${val}% (23 dBm) · 160 MHz Channel · Beamforming Active`);
+        }
+      }
+
+      function openPrecisionTuningModal(id) {
+      currentTuningDeviceId = id;
+      const dev = householdDevices.find(d => d.id === id);
+      if (!dev) return;
+
+      const modal = document.getElementById('modalPrecisionControl');
+      const title = document.getElementById('tuneModalTitle');
+      const sub = document.getElementById('tuneModalSub');
+      const img = document.getElementById('tuneModalImg');
+      const motion = document.getElementById('tuneModalMotion');
+      const label = document.getElementById('tuneModalLabel');
+      const valDisp = document.getElementById('tuneModalValueDisplay');
+      const wattDisp = document.getElementById('tuneModalWattDisplay');
+      const slider = document.getElementById('tuneModalSlider');
+      const minLbl = document.getElementById('tuneSliderMin');
+      const maxLbl = document.getElementById('tuneSliderMax');
+      const presetsRow = document.getElementById('tunePresetsRow');
+
+      const ctrlLabel = dev.controlLabel || 'Output';
+      const ctrlVal = dev.controlVal ?? 100;
+      const ctrlUnit = dev.controlUnit ?? '%';
+      const ctrlMin = dev.controlMin ?? 0;
+      const ctrlMax = dev.controlMax ?? 100;
+      const liveW = dev.state ? dev.watts : 0;
+
+      if (title) title.innerText = dev.name;
+      if (sub) sub.innerText = `${dev.room} · ${ctrlLabel} Calibration`;
+      if (img) img.src = APPLIANCE_IMAGES[dev.imgKey] || APPLIANCE_IMAGES[dev.cat] || APPLIANCE_IMAGES['utility'];
+      if (motion) motion.innerHTML = getApplianceMotionOverlay(dev.cat, dev.state, ctrlVal);
+      if (label) label.innerText = ctrlLabel.toUpperCase() + ' LEVEL';
+      if (valDisp) valDisp.innerText = ctrlVal + ctrlUnit;
+      if (wattDisp) wattDisp.innerText = `● ${liveW}W ${dev.state ? 'Active Draw' : 'Standby (0W)'}`;
+
+      if (slider) {
+        slider.min = ctrlMin;
+        slider.max = ctrlMax;
+        slider.step = dev.controlStep || 1;
+        slider.value = ctrlVal;
+      }
+      if (minLbl) minLbl.innerText = `${ctrlMin}${ctrlUnit} (Min)`;
+      if (maxLbl) maxLbl.innerText = `${ctrlMax}${ctrlUnit} (Max)`;
+
+      renderPresetButtons(presetsRow, dev);
+
+      updateApplianceMotionPhysics(dev, ctrlVal);
+      if (modal) modal.classList.add('open');
+    }
+
+
+    function toggleTuningDevicePower() {
+      const dev = householdDevices.find(d => d.id === currentTuningDeviceId);
+      if (!dev) return;
+      dev.state = !dev.state;
+      
+      const pwrBtn = document.getElementById('tuneModalPowerBtn');
+      const pwrTxt = document.getElementById('tuneModalPowerText');
+      if (pwrBtn) pwrBtn.classList.toggle('off', !dev.state);
+      if (pwrTxt) pwrTxt.innerText = dev.state ? 'ON' : 'OFF';
+
+      const img = document.getElementById('tuneModalImg');
+      if (img) {
+        img.style.opacity = dev.state ? '1' : '0.35';
+        img.style.filter = dev.state ? 'drop-shadow(0 10px 18px rgba(0,0,0,0.12))' : 'grayscale(90%) contrast(85%)';
+      }
+
+      // Sync Mobile Control Stage power button & image
+      const fsPwrBtn = document.getElementById('fs4KPowerBtn');
+      const fsPwrTxt = document.getElementById('fs4KPowerText');
+      if (fsPwrBtn) fsPwrBtn.classList.toggle('off', !dev.state);
+      if (fsPwrTxt) fsPwrTxt.innerText = dev.state ? 'ON' : 'OFF';
+
+      const fsImg = document.getElementById('fs4KProductImg');
+      if (fsImg) {
+        fsImg.style.opacity = dev.state ? '1' : '0.4';
+        fsImg.style.filter = dev.state ? '' : 'grayscale(85%)';
+      }
+
+      // Sync Focus Studio power button & image
+      const cinPwrBtn = document.getElementById('cinemaPowerBtn');
+      const cinPwrTxt = document.getElementById('cinemaPowerText');
+      if (cinPwrBtn) cinPwrBtn.classList.toggle('off', !dev.state);
+      if (cinPwrTxt) cinPwrTxt.innerText = dev.state ? 'ON' : 'OFF';
+
+      const cinImg = document.getElementById('cinemaProductImg');
+      if (cinImg) {
+        cinImg.style.opacity = dev.state ? '1' : '0.35';
+        cinImg.style.filter = dev.state ? '' : 'grayscale(85%)';
+      }
+
+      dev.watts = calculateDeviceWattage(dev);
+      const liveW = dev.state ? dev.watts : 0;
+      const wattDisp = document.getElementById('tuneModalWattDisplay');
+      if (wattDisp) wattDisp.innerText = `● ${liveW}W ${dev.state ? 'Active Draw' : 'Standby (0W)'}`;
+
+      const fsWatt = document.getElementById('fs4KWattDisplay');
+      if (fsWatt) fsWatt.innerText = `● ${liveW}W ${dev.state ? 'Active Draw' : 'Standby (0W)'}`;
+
+      const cinWatt = document.getElementById('cinemaWattDisplay');
+      if (cinWatt) cinWatt.innerText = `${liveW}W ${dev.state ? 'Active' : 'Standby'}`;
+
+      if (dev.id === 'dev-1') {
+        isAcOn = dev.state;
+        const sw = document.getElementById('climateToggleSwitch');
+        const lbl = document.getElementById('climateStateLabel');
+        const arc = document.getElementById('climateArcRing');
+        const drawEl = document.getElementById('climatePowerDraw');
+        const bannerLed = document.getElementById('climateBannerLed');
+        sw?.classList.toggle('off', !isAcOn);
+        if (lbl) { lbl.innerText = isAcOn ? 'ON' : 'OFF'; lbl.style.color = isAcOn ? '#B6F05A' : '#6e7a72'; }
+        if (arc) arc.style.stroke = isAcOn ? '#B6F05A' : '#25352a';
+        if (drawEl) drawEl.innerText = liveW + ' W';
+        if (bannerLed) {
+          bannerLed.innerText = isAcOn ? (dev.controlVal + '°C') : 'OFF';
+          bannerLed.style.color = isAcOn ? '#B6F05A' : '#7b8a80';
+        }
+      }
+
+      updateApplianceMotionPhysics(dev, dev.controlVal);
+      recalculateAllHouseholdWatts();
+      if (currentDevicesView === 'devices') renderAllDevicesList();
+      toast(`${dev.name} powered ${dev.state ? 'ON' : 'OFF'}`);
+    }
+
+    function closePrecisionTuningModal() {
+      const modal = document.getElementById('modalPrecisionControl');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function onPrecisionSliderInput(val) {
+      const dev = householdDevices.find(d => d.id === currentTuningDeviceId);
+      if (!dev || !dev.controllable) return;
+
+      dev.controlVal = (dev.controlStep < 1) ? Math.round(parseFloat(val) * 10) / 10 : parseInt(val);
+      dev.watts = calculateDeviceWattage(dev);
+      const liveW = dev.state ? dev.watts : 0;
+
+      const tmVal = document.getElementById('tuneModalValueDisplay');
+      const tmWatt = document.getElementById('tuneModalWattDisplay');
+      if (tmVal) tmVal.innerText = dev.controlVal + dev.controlUnit;
+      if (tmWatt) tmWatt.innerText = `● ${liveW}W ${dev.state ? 'Active Draw' : 'Standby (0W)'}`;
+
+      const fsVal = document.getElementById('fs4KValueDisplay');
+      const fsWatt = document.getElementById('fs4KWattDisplay');
+      const fsSlider = document.getElementById('fs4KSlider');
+      if (fsVal) fsVal.innerText = dev.controlVal + dev.controlUnit;
+      if (fsWatt) fsWatt.innerText = `● ${liveW}W ${dev.state ? 'Active Draw' : 'Standby (0W)'}`;
+      if (fsSlider && fsSlider.value != dev.controlVal) fsSlider.value = dev.controlVal;
+
+      const cinVal = document.getElementById('cinemaValueDisplay');
+      const cinWatt = document.getElementById('cinemaWattDisplay');
+      const cinSlider = document.getElementById('cinemaSlider');
+      if (cinVal) cinVal.innerText = dev.controlVal + dev.controlUnit;
+      if (cinWatt) cinWatt.innerText = `${liveW}W ${dev.state ? 'Active' : 'Standby'}`;
+      if (cinSlider && cinSlider.value != dev.controlVal) cinSlider.value = dev.controlVal;
+
+      if (dev.id === 'dev-1') {
+        currentTemp = dev.controlVal;
+        const textEl = document.getElementById('climateTempText');
+        if (textEl) textEl.innerText = currentTemp + '°C';
+        const pct = (currentTemp - 16) / 14;
+        document.getElementById('climateArcRing')?.setAttribute('stroke-dashoffset', 477 - (pct * 310));
+        const drawEl = document.getElementById('climatePowerDraw');
+        if (drawEl) drawEl.innerText = liveW + ' W';
+        const bannerLed = document.getElementById('climateBannerLed');
+        if (bannerLed) bannerLed.innerText = dev.state ? (currentTemp + '°C') : 'OFF';
+      }
+
+      document.querySelectorAll('.btn-precision-preset').forEach(btn => {
+        btn.classList.toggle('active', btn.innerText.includes(dev.controlVal + ''));
+      });
+      updateApplianceMotionPhysics(dev, dev.controlVal);
+      recalculateAllHouseholdWatts();
+    }
+
+    function setPrecisionPreset(val) {
+      const slider = document.getElementById('tuneModalSlider');
+      if (slider) slider.value = val;
+      onPrecisionSliderInput(val);
+    }
+
+    function applyPrecisionSettings() {
+      const dev = householdDevices.find(d => d.id === currentTuningDeviceId);
+      if (!dev) return;
+
+      // Sync with climate screen if dev-1
+      if (dev.id === 'dev-1') {
+        currentTemp = dev.controlVal;
+        const textEl = document.getElementById('climateTempText');
+        if (textEl) textEl.innerText = currentTemp + '°C';
+        const pct = (currentTemp - 16) / 14;
+        const offset = 477 - (pct * 310);
+        document.getElementById('climateArcRing')?.setAttribute('stroke-dashoffset', offset);
+        const drawEl = document.getElementById('climatePowerDraw');
+        if (drawEl) drawEl.innerText = (dev.state ? dev.watts : 0) + ' W';
+      }
+
+      recalculateAllHouseholdWatts();
+      if (currentDevicesView === 'devices') {
+        renderAllDevicesList();
+      }
+      const modalRoom = document.getElementById('modalRoomDetail');
+      if (modalRoom && modalRoom.classList.contains('open')) {
+        openRoomDetailModal(currentActiveDetailRoom);
+      }
+      closePrecisionTuningModal();
+      toast(`Calibrated ${dev.name}: ${dev.controlVal}${dev.controlUnit} (${dev.watts}W)`);
+    }
+
+    function toggleDeviceState(id) {
+      const dev = householdDevices.find(d => d.id === id);
+      if (!dev) return;
+      dev.state = !dev.state;
+      if (dev.state && (!dev.watts || dev.watts <= 0)) {
+        dev.watts = (typeof calculateDeviceWattage === 'function' ? calculateDeviceWattage(dev) : 0) || dev.baseWatts || 100;
+      }
+      if (dev.id === 'dev-1') {
+        isAcOn = dev.state;
+        const sw = document.getElementById('climateToggleSwitch');
+        const lbl = document.getElementById('climateStateLabel');
+        const arc = document.getElementById('climateArcRing');
+        const drawEl = document.getElementById('climatePowerDraw');
+        const bannerLed = document.getElementById('climateBannerLed');
+        sw?.classList.toggle('off', !isAcOn);
+        if (lbl) { lbl.innerText = isAcOn ? 'ON' : 'OFF'; lbl.style.color = isAcOn ? '#B6F05A' : '#6e7a72'; }
+        if (arc) arc.style.stroke = isAcOn ? '#B6F05A' : '#25352a';
+        if (drawEl) drawEl.innerText = (isAcOn ? dev.watts : 0) + ' W';
+        if (bannerLed) {
+          bannerLed.innerText = isAcOn ? (dev.controlVal + '°C') : 'OFF';
+          bannerLed.style.color = isAcOn ? '#B6F05A' : '#7b8a80';
+        }
+      }
+      recalculateAllHouseholdWatts();
+      if (currentDevicesView === 'devices') {
+        renderAllDevicesList();
+      }
+      toast(`${dev.name} (${dev.room}): ${dev.state ? 'ACTIVE (' + dev.watts + 'W · Motion Live)' : 'POWERED OFF'}`);
+    }
+
+    // Dynamic Island Status Controller: never display live kW during pre-link onboarding/splash
+    function updateDynamicIslandStatus(screenOverride) {
+      const islandText = document.getElementById('islandStatText');
+      if (!islandText) return;
+      const scr = screenOverride || currentScreen;
+      if (scr === 'connecting') {
+        islandText.innerHTML = `<img class="v-icon v-icon-sm" src="${SEE_BRAND.symbol}" alt="S.E.E." style="width:14px; height:14px; display:block;"><span>Syncing</span>`;
+        return;
+      }
+      if (scr === 'onboarding-meter') {
+        islandText.innerHTML = `<img class="v-icon v-icon-sm" src="${SEE_BRAND.symbol}" alt="S.E.E." style="width:14px; height:14px; display:block;"><span>Setup</span>`;
+        return;
+      }
+      if (scr === 'splash') {
+        islandText.innerHTML = `<img class="v-icon v-icon-sm" src="${SEE_BRAND.symbol}" alt="S.E.E." style="width:14px; height:14px; display:block;"><span>S.E.E.</span>`;
+        return;
+      }
+      const kwText = (typeof houseLoadKw === 'number' ? houseLoadKw : 3.4).toFixed(1) + ' kW';
+      islandText.innerHTML = `<img class="v-icon v-icon-sm" src="${SEE_BRAND.symbol}" alt="S.E.E." style="width:14px; height:14px; display:block;"><span>${kwText}</span>`;
+    }
+
+    function recalculateAllHouseholdWatts() {
+      let total = 0;
+      let activeCount = 0;
+      householdDevices.forEach(d => {
+        if (d.state) {
+          total += d.watts;
+          activeCount++;
+        }
+      });
+
+      houseLoadKw = parseFloat((total / 1000).toFixed(1));
+      const kwFormatted = houseLoadKw.toFixed(1) + ' kW';
+      const countText = `${activeCount} Active Appliances · ${kwFormatted} Active`;
+      const summaryEl = document.getElementById('deviceSummarySub');
+      if (summaryEl) summaryEl.innerText = countText;
+
+      const homeLoadEl = document.getElementById('homeLoadStat');
+      if (homeLoadEl) homeLoadEl.innerText = kwFormatted;
+
+      const pillCountEl = document.getElementById('pillDevCount');
+      if (pillCountEl) pillCountEl.innerText = householdDevices.length;
+
+      // Update Dynamic Island text if present
+      updateDynamicIslandStatus();
+
+      // Update room subtitles, Flow telemetry, Insights & unified Home dashboard
+      updateRoomGridSubtags();
+      updateFlowTelemetrySummary();
+      if (typeof renderInsightsDashboard === 'function') {
+        renderInsightsDashboard();
+      }
+      if (typeof syncHomeDashboard === 'function') {
+        syncHomeDashboard();
+      }
+      if (typeof enforceSpendCapPolicy === 'function' && spendCapAutoShed) {
+        enforceSpendCapPolicy();
+      }
+      if (typeof saveAppState === 'function') {
+        saveAppState();
+      }
+    }
+
+    function updateRoomGridSubtags() {
+      const zoneCfg = [
+        { room: 'Living Room', statId: 'roomStatLiving', badgeId: 'roomBadgeLiving', swId: 'roomSwLiving', cardId: 'roomCardLiving', barId: 'zoneBarLiving', shareId: 'zoneShareLiving' },
+        { room: 'Master Bedroom', statId: 'roomStatBedroom', badgeId: 'roomBadgeBedroom', swId: 'roomSwBedroom', cardId: 'roomCardBedroom', barId: 'zoneBarBedroom', shareId: 'zoneShareBedroom' },
+        { room: 'Kitchen', statId: 'roomStatKitchen', badgeId: 'roomBadgeKitchen', swId: 'roomSwKitchen', cardId: 'roomCardKitchen', barId: 'zoneBarKitchen', shareId: 'zoneShareKitchen' },
+        { room: 'Compound', statId: 'roomStatCompound', badgeId: 'roomBadgeCompound', swId: 'roomSwCompound', cardId: 'roomCardCompound', barId: 'zoneBarCompound', shareId: 'zoneShareCompound' }
+      ];
+
+      const totalHomeWatts = householdDevices.reduce((sum, d) => sum + (d.state ? d.watts : 0), 0);
+      const anyActiveHome = householdDevices.some(d => d.state);
+
+      const masterSw = document.getElementById('masterSwitch');
+      const masterLbl = document.getElementById('masterSwitchLabel');
+      if (masterSw) masterSw.classList.toggle('off', !anyActiveHome);
+      if (masterLbl) masterLbl.innerText = anyActiveHome ? 'All Circuits' : 'All Off';
+
+      const cntEss = householdDevices.filter(d => d.priority === 'essential').length;
+      const cntEco = householdDevices.filter(d => d.priority === 'eco').length;
+      const cntShed = householdDevices.filter(d => d.priority === 'shed').length;
+      const policyEl = document.getElementById('zonePolicySummary');
+      if (policyEl) policyEl.innerText = `${cntEss} Essential · ${cntEco} Eco · ${cntShed} Sheddable`;
+
+      const totalShareLbl = document.getElementById('zoneTotalShareLabel');
+      if (totalShareLbl) totalShareLbl.innerText = `${totalHomeWatts.toLocaleString()}W Total`;
+
+      zoneCfg.forEach(cfg => {
+        const roomDevs = householdDevices.filter(d => d.room === cfg.room);
+        let roomWatts = 0;
+        let activeDevs = 0;
+        roomDevs.forEach(d => {
+          if (d.state) {
+            roomWatts += d.watts;
+            activeDevs++;
+          }
+        });
+
+        const statEl = document.getElementById(cfg.statId);
+        const badgeEl = document.getElementById(cfg.badgeId);
+        const swEl = document.getElementById(cfg.swId);
+        const cardEl = document.getElementById(cfg.cardId);
+        const barEl = document.getElementById(cfg.barId);
+        const shareEl = document.getElementById(cfg.shareId);
+
+        const sharePct = totalHomeWatts > 0 && roomWatts > 0 ? Math.round((roomWatts / totalHomeWatts) * 100) : 0;
+
+        if (statEl) statEl.innerText = activeDevs > 0 ? `${activeDevs} Active · ${roomWatts.toLocaleString()}W` : `Standby · 0W`;
+        if (badgeEl) badgeEl.innerText = `${activeDevs} / ${roomDevs.length} ON`;
+        if (swEl) swEl.classList.toggle('off', activeDevs === 0);
+        if (cardEl) cardEl.classList.toggle('all-off', activeDevs === 0);
+        if (barEl) barEl.style.width = sharePct + '%';
+        if (shareEl) shareEl.innerText = `${sharePct}% (${roomWatts.toLocaleString()}W)`;
+      });
+    }
+
+    function openAddDeviceModal(presetRoom) {
+      if (presetRoom) {
+        const roomSel = document.getElementById('inputDevRoom');
+        if (roomSel) roomSel.value = presetRoom;
+      }
+      updateModalAppliancePreview();
+      const modal = document.getElementById('modalAddDevice');
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeAddDeviceModal() {
+      const modal = document.getElementById('modalAddDevice');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function selectDeviceCategory(cat, el) {
+      selectedAddCategory = cat;
+      document.querySelectorAll('.cat-select-btn').forEach(b => b.classList.remove('selected'));
+      if (el) el.classList.add('selected');
+      updateModalAppliancePreview();
+    }
+
+    function updateModalAppliancePreview() {
+      const previewImg = document.getElementById('modalDevPreviewImg');
+      if (previewImg) {
+        const src = APPLIANCE_IMAGES[selectedAddCategory] || APPLIANCE_IMAGES['utility'];
+        previewImg.src = src;
+      }
+    }
+
+    function setWattPreset(val, el) {
+      const input = document.getElementById('inputDevWatts');
+      if (input) input.value = val;
+      document.querySelectorAll('.preset-watt-chip').forEach(c => c.classList.remove('selected'));
+      if (el) el.classList.add('selected');
+    }
+
+    function submitNewDevice() {
+      const nameInput = document.getElementById('inputDevName');
+      const roomSelect = document.getElementById('inputDevRoom');
+      const wattsInput = document.getElementById('inputDevWatts');
+      const policySelect = document.getElementById('inputDevPolicy');
+
+      const name = nameInput.value.trim() || 'New Smart Appliance';
+      const room = roomSelect.value;
+      const watts = parseInt(wattsInput.value) || 500;
+      const policy = policySelect.value;
+
+      const motions = {
+        'climate': 'Inverter Cooling Breeze Oscillating',
+        'fridge': 'Cryogenic Cold Preservation Active',
+        'freezer': 'Deep Freeze Compressor Cycling',
+        'pump': 'Impeller Rotor Spinning (1,450 RPM)',
+        'heating': 'Convective Heating Waves Ascending',
+        'tv': '120Hz OLED Display · Ambient HDR Radiance',
+        'soundbar': 'Dolby Atmos 5.1 · Dynamic Acoustic Waves',
+        'wifi': 'RF Wave Radiation Active',
+        'lighting': 'Photometric Beam Cone Shining',
+        'ev': 'High-Power Electron Flowing'
+      };
+
+      const controlSpecs = {
+        'climate': { controllable: true, controlType: 'temp_ac', controlVal: 24, controlMin: 16, controlMax: 30, controlStep: 1, controlUnit: '°C', controlLabel: 'Cooling' },
+        'heating': { controllable: true, controlType: 'temp_heater', controlVal: 65, controlMin: 40, controlMax: 75, controlStep: 5, controlUnit: '°C', controlLabel: 'Hot Water' },
+        'pump': { controllable: true, controlType: 'pressure', controlVal: 2.8, controlMin: 1.6, controlMax: 4.4, controlStep: 0.2, controlUnit: ' Bar', controlLabel: 'Pressure' },
+        'lighting': { controllable: true, controlType: 'brightness', controlVal: 80, controlMin: 10, controlMax: 100, controlStep: 10, controlUnit: '%', controlLabel: 'Lumen' },
+        'tv': { controllable: true, controlType: 'brightness', controlVal: 75, controlMin: 10, controlMax: 100, controlStep: 5, controlUnit: '%', controlLabel: 'Backlight' },
+        'soundbar': { controllable: true, controlType: 'volume', controlVal: 50, controlMin: 0, controlMax: 100, controlStep: 5, controlUnit: '%', controlLabel: 'Volume' },
+        'fridge': { controllable: true, controlType: 'temp_fridge', controlVal: 4, controlMin: 1, controlMax: 7, controlStep: 1, controlUnit: '°C', controlLabel: 'Cooling' },
+        'freezer': { controllable: true, controlType: 'temp_freezer', controlVal: -18, controlMin: -24, controlMax: -12, controlStep: 1, controlUnit: '°C', controlLabel: 'Deep Frost' },
+        'ev': { controllable: true, controlType: 'amps', controlVal: 16, controlMin: 6, controlMax: 32, controlStep: 2, controlUnit: 'A', controlLabel: 'Charge Rate' }
+      };
+
+      const spec = controlSpecs[selectedAddCategory] || { controllable: false };
+
+      const newId = 'dev-' + (householdDevices.length + 1);
+      const newDev = {
+        id: newId,
+        name: name,
+        room: room,
+        cat: selectedAddCategory,
+        imgKey: selectedAddCategory,
+        watts: watts,
+        baseWatts: watts,
+        state: true,
+        priority: policy,
+        motionDesc: motions[selectedAddCategory] || 'Active Circuit Connected',
+        controllable: spec.controllable || false,
+        controlType: spec.controlType,
+        controlVal: spec.controlVal,
+        controlMin: spec.controlMin,
+        controlMax: spec.controlMax,
+        controlStep: spec.controlStep,
+        controlUnit: spec.controlUnit,
+        controlLabel: spec.controlLabel
+      };
+
+      householdDevices.push(newDev);
+      recalculateAllHouseholdWatts();
+      if (currentDevicesView === 'devices') {
+        renderAllDevicesList();
+      }
+
+      closeAddDeviceModal();
+      nameInput.value = '';
+      toast(`Connected ${name} (${watts}W) with live motion animation to ${room}!`);
+    }
+
+    function openRoomDetailModal(roomName) {
+      currentActiveDetailRoom = roomName;
+      const modal = document.getElementById('modalRoomDetail');
+      const title = document.getElementById('roomDetailTitle');
+      const sub = document.getElementById('roomDetailSub');
+      const list = document.getElementById('roomDetailDeviceList');
+
+      if (title) title.innerText = roomName;
+      const roomDevs = householdDevices.filter(d => d.room === roomName);
+      let totalW = 0;
+      roomDevs.forEach(d => { if (d.state) totalW += d.watts; });
+
+      if (sub) sub.innerText = `${roomDevs.length} Connected Appliances · ${totalW}W Active`;
+
+      if (list) {
+        if (roomDevs.length === 0) {
+          list.innerHTML = `<div class="see-empty-state" style="color:var(--see-ink-muted); font-size:12px; font-weight:700;"><img class="see-logo-light-only" src="${SEE_BRAND.symbolMonoBlack}" alt="S.E.E."><img class="see-logo-dark-only" src="${SEE_BRAND.symbolMonoWhite}" alt="S.E.E."><span>No appliances added to this room yet.</span></div>`;
+        } else {
+          list.innerHTML = roomDevs.map(d => {
+            const priorityClass = d.priority === 'essential' ? 'essential' : (d.priority === 'shed' ? 'shed' : '');
+            const priorityLabel = d.priority === 'essential' ? 'Essential 24/7' : (d.priority === 'shed' ? 'Shed on Blackout' : 'Eco-Smart');
+            const isOff = !d.state ? 'off' : '';
+            const climateLink = (d.cat === 'climate' && d.link) ? `<button style="background:none; border:none; color:#3B6614; font-weight:800; font-size:11px; cursor:pointer;" onclick="event.stopPropagation(); closeRoomDetailModal(); navTo('climate');">Climate Dial ›</button>` : '';
+            const imgSrc = APPLIANCE_IMAGES[d.imgKey] || APPLIANCE_IMAGES[d.cat] || APPLIANCE_IMAGES['utility'];
+            const motionOverlay = getApplianceMotionOverlay(d.cat, d.state);
+
+            const motionStatus = d.state ? `
+              <span class="live-status-dot active-pulsing"></span>
+              <span>${d.motionDesc || 'Active Circuit'}</span>
+            ` : `
+              <span class="live-status-dot"></span>
+              <span>Standby · 0W (Dormant)</span>
+            `;
+
+            const controlStrip = getControlStripHTML(d);
+
+            return `
+              <div class="device-item-card ${isOff}" onclick="openApplianceFullScreen4K('${d.id}')">
+                <div class="device-item-left" style="width:100%;">
+                  <div class="appliance-visual-container">
+                    <img class="appliance-product-photo" src="${imgSrc}" alt="${d.name}">
+                    ${motionOverlay}
+                  </div>
+                  <div style="flex:1;">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                      <div>
+                        <div class="device-title-text">${d.name}</div>
+                        <div class="device-meta-sub">
+                          <span class="device-priority-tag ${priorityClass}">${priorityLabel}</span>
+                          ${climateLink}
+                        </div>
+                      </div>
+                      <div class="device-item-right">
+                        <div class="device-watt-badge" id="wattBadgeRoom-${d.id}">${d.state ? d.watts + 'W' : '0W'}</div>
+                        <div class="switch-toggle ${isOff}" onclick="event.stopPropagation(); toggleDeviceState('${d.id}')">
+                          <div class="switch-thumb"></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="device-motion-status-bar">
+                      ${motionStatus}
+                    </div>
+
+                    ${controlStrip}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      if (modal) modal.classList.add('open');
+    }
+
+    function closeOnBackdrop(e, el) {
+      if (e.target === el) {
+        el.classList.remove('open');
+      }
+    }
+
+    function closeRoomDetailModal() {
+      const modal = document.getElementById('modalRoomDetail');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function syncClimateFromDev1() {
+      const dev1 = householdDevices.find(d => d.id === 'dev-1');
+      if (!dev1) return;
+      isAcOn = !!dev1.state;
+      currentTemp = dev1.controlVal || 24;
+      const sw = document.getElementById('climateToggleSwitch');
+      const lbl = document.getElementById('climateStateLabel');
+      const arc = document.getElementById('climateArcRing');
+      const drawEl = document.getElementById('climatePowerDraw');
+      const tempText = document.getElementById('climateTempText');
+      const bannerLed = document.getElementById('climateBannerLed');
+      sw?.classList.toggle('off', !isAcOn);
+      if (lbl) { lbl.innerText = isAcOn ? 'ON' : 'OFF'; lbl.style.color = isAcOn ? '#B6F05A' : '#6e7a72'; }
+      if (arc) {
+        arc.style.stroke = isAcOn ? '#B6F05A' : '#25352a';
+        const pct = (currentTemp - 16) / 14;
+        arc.setAttribute('stroke-dashoffset', String(477 - (pct * 310)));
+      }
+      if (tempText) tempText.innerText = currentTemp + '°C';
+      if (drawEl) drawEl.innerText = (isAcOn ? dev1.watts : 0) + ' W';
+      if (bannerLed) {
+        bannerLed.innerText = isAcOn ? (currentTemp + '°C') : 'OFF';
+        bannerLed.style.color = isAcOn ? '#B6F05A' : '#7b8a80';
+      }
+    }
+
+    // Master Household Appliance Toggle Switch
+    function toggleMasterSwitch(el) {
+      const anyActive = householdDevices.some(d => d.state);
+      const nextState = !anyActive;
+      householdDevices.forEach(d => {
+        d.state = nextState;
+        if (nextState && (!d.watts || d.watts <= 0)) {
+          d.watts = calculateDeviceWattage(d) || d.baseWatts || 100;
+        }
+      });
+      syncClimateFromDev1();
+      recalculateAllHouseholdWatts();
+      if (currentDevicesView === 'devices') renderAllDevicesList();
+      toast(nextState ? 'All home circuits restored ON' : 'All home circuits powered OFF (0W)');
+    }
+
+    function toggleRoom(el, name) {
+      const roomDevs = householdDevices.filter(d => d.room === name);
+      if (roomDevs.length === 0) return;
+
+      const roomHasActive = roomDevs.some(d => d.state);
+      const nextState = !roomHasActive;
+      let totalRoomWatts = 0;
+
+      roomDevs.forEach(d => {
+        d.state = nextState;
+        if (nextState) {
+          d.watts = calculateDeviceWattage(d) || d.baseWatts || d.watts;
+          totalRoomWatts += d.watts;
+        }
+      });
+
+      syncClimateFromDev1();
+      recalculateAllHouseholdWatts();
+      if (currentDevicesView === 'devices') renderAllDevicesList();
+      toast(nextState
+        ? `${name}: ${roomDevs.length} circuits ON (${totalRoomWatts.toLocaleString()}W)`
+        : `${name}: Powered OFF (0W)`
+      );
+    }
+
+    function applyDeviceScene(scene, el) {
+      document.querySelectorAll('#zoneScenesRow .zone-scene-btn').forEach(b => {
+        b.classList.toggle('active', b === el || b.dataset.scene === scene);
+      });
+
+      if (scene === 'inverter_save') {
+        householdDevices.forEach(d => {
+          d.state = d.priority !== 'shed';
+          if (d.cat === 'climate' && d.state) {
+            d.controlVal = 26;
+            d.watts = calculateDeviceWattage(d);
+            d.motionDesc = 'Active Breeze Louvers · 26°C Eco';
+          }
+        });
+        toast('Inverter Save: Shed heavy draw & ACs set to 26°C Eco');
+      } else if (scene === 'away') {
+        householdDevices.forEach(d => {
+          d.state = d.priority === 'essential';
+          if (d.state && (!d.watts || d.watts <= 0)) {
+            d.watts = calculateDeviceWattage(d) || d.baseWatts;
+          }
+        });
+        toast('Away Mode: Only Essential 24/7 circuits active');
+      } else {
+        householdDevices.forEach(d => {
+          if (d.priority !== 'shed' || d.id === 'dev-9') {
+            d.state = true;
+            if (d.id === 'dev-1') {
+              d.controlVal = 24;
+              d.watts = calculateDeviceWattage(d);
+              d.motionDesc = 'Active Breeze Louvers · 24°C Inverter';
+            }
+          } else {
+            d.state = false;
+          }
+        });
+        toast('Home Comfort: Standard residential profile restored');
+      }
+
+      syncClimateFromDev1();
+      recalculateAllHouseholdWatts();
+      if (currentDevicesView === 'devices') renderAllDevicesList();
+    }
+
+    // Grid Outage Scenario
+    function simulateOutage(stayInPlace) {
+      isBlackout = !isBlackout;
+
+      if (isBlackout) {
+        bandASupplyHours = Math.max(12.0, parseFloat((bandASupplyHours - 0.4).toFixed(1)));
+        if (typeof recordActivityEvent === 'function') {
+          recordActivityEvent('warn', `${linkedDisCoCode || 'IKEDC'} Grid Outage`, powerSetup.hasBattery ? `Switched seamlessly to LFP backup (${houseLoadKw.toFixed(1)} kW).` : (powerSetup.hasGenerator ? `ATS Generator engaged (${houseLoadKw.toFixed(1)} kW).` : 'Feeder offline — no backup storage.'));
+        }
+        if (powerSetup.hasBattery) {
+          toast(`Grid Outage! ${powerSetup.hasSolar ? 'Solar & LFP' : 'LFP Inverter'} supplying ${houseLoadKw.toFixed(1)} kW.`);
+        } else if (powerSetup.hasGenerator) {
+          toast(`Grid Outage! ATS Generator supplying ${houseLoadKw.toFixed(1)} kW.`);
+        } else {
+          toast('Grid Outage! Utility feeder offline (no backup storage installed).');
+        }
+      } else {
+        if (typeof recordActivityEvent === 'function') {
+          recordActivityEvent('ok', `${linkedDisCoCode || 'IKEDC'} Grid Restored`, `Utility feeder back to nominal 231V · 50.0 Hz.`);
+        }
+        toast(`Grid Band ${getBandFromRate(currentTariffRate)} power restored to nominal (230V, 50Hz).`);
+      }
+      updateFlowTelemetrySummary();
+      if (typeof renderInsightsDashboard === 'function') renderInsightsDashboard();
+      if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+      if (typeof saveAppState === 'function') saveAppState();
+      if (!stayInPlace) navTo('flow');
+    }
+
+    // Solar Peak Surge
+    function simulateSolarSurge(stayInPlace) {
+      if (!powerSetup.hasSolar) {
+        toast('Solar PV is not enabled in your current power profile.');
+        return;
+      }
+      isSurge = !isSurge;
+
+      if (isSurge) {
+        toast('Solar Surge: 3.4 kW peak generation charging battery!');
+      } else {
+        toast('Solar returned to nominal conditions (1.2 kW).');
+      }
+      updateFlowTelemetrySummary();
+      if (typeof renderInsightsDashboard === 'function') renderInsightsDashboard();
+      if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+      if (typeof saveAppState === 'function') saveAppState();
+      if (!stayInPlace) navTo('flow');
+    }
+
+    // ==============================================================
+    // STS PREPAID ELECTRICITY VENDING, CHECKOUT & HISTORY ENGINE
+    // ==============================================================
+    let vendingMode = 'ngn'; // 'ngn' or 'kwh'
+    let vendingPayMethod = 'transfer'; // 'transfer', 'card', 'ussd', 'wallet'
+    let walletBalanceNgn = 84500;
+    let homeReserveKwh = 2.8;
+    let homeGaugeReservePct = 72;
+    let latestVendingTxId = null;
+
+    let vendingActiveMeter = {
+      discoCode: 'IKEDC',
+      discoName: 'Ikeja Electric',
+      meterNo: '0142 8920 412',
+      holder: 'Ada Okafor',
+      arrearsNgn: 0,
+      band: 'Band A'
+    };
+
+    const DISCO_NAME_MAP = {
+      IKEDC: 'Ikeja Electric',
+      EKEDC: 'Eko Electric',
+      AEDC: 'Abuja Electric',
+      IBEDC: 'Ibadan Electric',
+      EEDC: 'Enugu Electric',
+      PHED: 'Port Harcourt Electric'
+    };
+
+    let vendingTransactions = [
+      {
+        id: 'SEE-88412',
+        dateLabel: '18 Nov · 14:22',
+        discoCode: 'IKEDC',
+        meterNo: '0142 8920 412',
+        amountNgn: 25000,
+        feeNgn: 100,
+        kwh: 111.0,
+        method: 'Bank Transfer',
+        token: '4819 2048 9182 0491 3382',
+        applied: true
+      },
+      {
+        id: 'SEE-87904',
+        dateLabel: '03 Nov · 09:05',
+        discoCode: 'IKEDC',
+        meterNo: '0142 8920 412',
+        amountNgn: 10000,
+        feeNgn: 0,
+        kwh: 44.4,
+        method: 'S.E.E. Wallet',
+        token: '9104 7721 6389 1024 5518',
+        applied: true
+      }
+    ];
+
+    function syncVendingMeterFromProfile(prof) {
+      if (!prof) return;
+      vendingActiveMeter = {
+        discoCode: prof.disco.code,
+        discoName: prof.disco.name,
+        meterNo: prof.meterFormatted,
+        holder: prof.fullName,
+        arrearsNgn: 0,
+        band: vendingActiveMeter.band || 'Band A'
+      };
+      const sel = document.getElementById('vendingDiscoSelect');
+      if (sel) sel.value = prof.disco.code;
+      renderVendingDashboard();
+    }
+
+    function toggleVendingMeterDrawer() {
+      const drawer = document.getElementById('vendingMeterDrawer');
+      if (!drawer) return;
+      drawer.classList.toggle('open');
+      if (drawer.classList.contains('open')) {
+        const input = document.getElementById('vendingCustomMeterInput');
+        if (input) input.value = vendingActiveMeter.meterNo;
+      }
+    }
+
+    function formatMeterNumberGroups(digits) {
+      return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+    }
+
+    function verifyCustomVendingMeter() {
+      const sel = document.getElementById('vendingDiscoSelect');
+      const input = document.getElementById('vendingCustomMeterInput');
+      if (!input) return;
+      const digits = input.value.replace(/\D/g, '');
+      if (digits.length < 11 || digits.length > 13) {
+        toast('Enter a valid 11 to 13-digit prepaid meter number');
+        return;
+      }
+      const code = (sel && sel.value) || 'IKEDC';
+      const prof = typeof hashMeterToProfile === 'function' ? hashMeterToProfile(digits) : null;
+      const formatted = formatMeterNumberGroups(digits);
+      vendingActiveMeter = {
+        discoCode: code,
+        discoName: DISCO_NAME_MAP[code] || code,
+        meterNo: formatted,
+        holder: prof ? prof.fullName : 'Verified Customer',
+        arrearsNgn: 0,
+        band: vendingActiveMeter.band || 'Band A'
+      };
+      document.getElementById('vendingMeterDrawer')?.classList.remove('open');
+      renderVendingMeterBanner();
+      toast(`Verified ${formatted} (${vendingActiveMeter.holder}) · ${code}`);
+    }
+
+    function restorePrimaryVendingMeter() {
+      const primaryMeter = typeof linkedMeterNumber !== 'undefined' && linkedMeterNumber ? linkedMeterNumber : '0142 8920 412';
+      const primaryHolder = (typeof activeGeneratedProfile !== 'undefined' && activeGeneratedProfile) ? activeGeneratedProfile.fullName : 'Ada Okafor';
+      const primaryCode = typeof linkedDisCoCode !== 'undefined' && linkedDisCoCode ? linkedDisCoCode : 'IKEDC';
+      vendingActiveMeter = {
+        discoCode: primaryCode,
+        discoName: DISCO_NAME_MAP[primaryCode] || 'Ikeja Electric',
+        meterNo: primaryMeter,
+        holder: primaryHolder,
+        arrearsNgn: 0,
+        band: vendingActiveMeter.band || 'Band A'
+      };
+      document.getElementById('vendingMeterDrawer')?.classList.remove('open');
+      renderVendingMeterBanner();
+      toast(`Switched to primary meter ${primaryMeter}`);
+    }
+
+    function selectPresetGuestMeter() {
+      vendingActiveMeter = {
+        discoCode: 'EKEDC',
+        discoName: 'Eko Electric',
+        meterNo: '5419 0284 711',
+        holder: 'Chinedu Eze (Guest Flat)',
+        arrearsNgn: 0,
+        band: vendingActiveMeter.band || 'Band A'
+      };
+      document.getElementById('vendingMeterDrawer')?.classList.remove('open');
+      renderVendingMeterBanner();
+      toast('Verified Guest Flat meter (EKEDC)');
+    }
+
+    function renderVendingMeterBanner(bandOverride) {
+      if (bandOverride) {
+        vendingActiveMeter.band = 'Band ' + bandOverride;
+      } else {
+        vendingActiveMeter.band = currentTariffRate >= 200 ? 'Band A' : (currentTariffRate >= 64 ? 'Band B' : (currentTariffRate >= 48 ? 'Band C' : 'Band D'));
+      }
+      const nameEl = document.getElementById('vendingDisCoName');
+      const metaEl = document.getElementById('vendingMeterMeta');
+      const holderEl = document.getElementById('vendingAccountHolder');
+      const titleEl = document.getElementById('vendingScreenTitle');
+      const typePillEl = document.getElementById('vendingTypePill');
+      const postpaid = typeof isPostpaidMeter === 'function' && isPostpaidMeter();
+      if (titleEl) titleEl.innerText = postpaid ? 'Pay Electricity Bill' : 'Buy Electricity Units';
+      if (typePillEl) typePillEl.innerText = postpaid ? 'Postpaid' : 'Prepaid STS';
+      if (nameEl) nameEl.innerText = `${vendingActiveMeter.discoName} (${vendingActiveMeter.discoCode})`;
+      if (metaEl) metaEl.innerText = `${vendingActiveMeter.band} · ₦${currentTariffRate.toFixed(2)}/kWh · Meter ${vendingActiveMeter.meterNo}`;
+      if (holderEl) {
+        const safeHolder = escapeInsightsHtml(vendingActiveMeter.holder);
+        holderEl.innerHTML = `
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>${safeHolder} · ${postpaid ? 'Postpaid Account' : 'Prepaid STS'} · ₦${vendingActiveMeter.arrearsNgn.toFixed(2)} Debt</span>
+        `;
+      }
+    }
+
+    function computeVendingQuote() {
+      const inputEl = document.getElementById('vendingCustomInput');
+      const rawVal = inputEl ? parseFloat(inputEl.value) : selectedAmount;
+      const numVal = isNaN(rawVal) || rawVal < 0 ? 0 : rawVal;
+
+      let energyPurchaseNgn = 0;
+      let baseNgn = 0;
+      let vatNgn = 0;
+      let kwhCredited = 0;
+
+      if (vendingMode === 'ngn') {
+        energyPurchaseNgn = numVal;
+        baseNgn = energyPurchaseNgn / 1.075;
+        vatNgn = energyPurchaseNgn - baseNgn;
+        kwhCredited = currentTariffRate > 0 ? (baseNgn / currentTariffRate) : 0;
+      } else {
+        kwhCredited = numVal;
+        baseNgn = kwhCredited * currentTariffRate;
+        vatNgn = baseNgn * 0.075;
+        energyPurchaseNgn = baseNgn + vatNgn;
+      }
+
+      const feeNgn = vendingPayMethod === 'wallet' ? 0 : 100;
+      const arrearsNgn = vendingActiveMeter.arrearsNgn || 0;
+      const totalPayableNgn = energyPurchaseNgn > 0 ? (energyPurchaseNgn + feeNgn) : 0;
+      const amountInBounds = energyPurchaseNgn >= 500 && energyPurchaseNgn <= 500000;
+      const walletInsufficient = vendingPayMethod === 'wallet' && totalPayableNgn > walletBalanceNgn;
+      const isValid = amountInBounds && !walletInsufficient;
+
+      return {
+        rawVal: numVal,
+        energyPurchaseNgn,
+        baseNgn,
+        vatNgn,
+        feeNgn,
+        arrearsNgn,
+        kwhCredited,
+        totalPayableNgn,
+        amountInBounds,
+        walletInsufficient,
+        isValid
+      };
+    }
+
+    function setVendingMode(mode, el) {
+      const prevQuote = computeVendingQuote();
+      vendingMode = mode === 'kwh' ? 'kwh' : 'ngn';
+      document.getElementById('vendingModeNgn')?.classList.toggle('active', vendingMode === 'ngn');
+      document.getElementById('vendingModeKwh')?.classList.toggle('active', vendingMode === 'kwh');
+
+      const prefixEl = document.getElementById('vendingInputPrefix');
+      const inputEl = document.getElementById('vendingCustomInput');
+      if (vendingMode === 'ngn') {
+        if (prefixEl) prefixEl.innerText = '₦';
+        if (inputEl) {
+          inputEl.min = '500';
+          inputEl.max = '500000';
+          inputEl.step = '100';
+          inputEl.value = Math.max(500, Math.round(prevQuote.energyPurchaseNgn || 25000));
+        }
+      } else {
+        if (prefixEl) prefixEl.innerText = 'kWh';
+        if (inputEl) {
+          inputEl.min = '2.5';
+          inputEl.max = '2500';
+          inputEl.step = '5';
+          inputEl.value = Math.max(2.5, parseFloat((prevQuote.kwhCredited || 111.0).toFixed(1)));
+        }
+      }
+      renderVendingCalculator();
+    }
+
+    function onVendingCustomInput(val) {
+      renderVendingCalculator();
+    }
+
+    function selectRechargeTier(value, _unusedKwh, el) {
+      const inputEl = document.getElementById('vendingCustomInput');
+      if (inputEl) inputEl.value = value;
+      renderVendingCalculator();
+    }
+
+    function setVendingPayMethod(method, el) {
+      vendingPayMethod = method || 'transfer';
+      document.querySelectorAll('#vendingPayMethods .vending-pay-opt').forEach(b => {
+        b.classList.toggle('active', b === el || b.dataset.method === vendingPayMethod);
+      });
+      renderVendingCalculator();
+    }
+
+    function renderVendingPresets(quote) {
+      const grid = document.getElementById('vendingChipsGrid');
+      if (!grid) return;
+
+      if (vendingMode === 'ngn') {
+        const ngnPresets = [
+          { val: 5000, tag: '' },
+          { val: 10000, tag: '' },
+          { val: 25000, tag: ' (Popular)' },
+          { val: 50000, tag: '' }
+        ];
+        grid.innerHTML = ngnPresets.map(p => {
+          const estKwh = ((p.val / 1.075) / currentTariffRate).toFixed(1);
+          const isAct = Math.round(quote.energyPurchaseNgn) === p.val;
+          return `
+            <button type="button" class="vending-chip ${isAct ? 'active' : ''}" onclick="selectRechargeTier(${p.val}, ${estKwh}, this)">
+              <div class="vending-chip-amt">₦${p.val.toLocaleString()}</div>
+              <div class="vending-chip-kwh">+${estKwh} kWh${p.tag}</div>
+            </button>
+          `;
+        }).join('');
+      } else {
+        const kwhPresets = [
+          { val: 25, tag: '' },
+          { val: 50, tag: '' },
+          { val: 100, tag: ' (Popular)' },
+          { val: 250, tag: '' }
+        ];
+        grid.innerHTML = kwhPresets.map(p => {
+          const estNgn = Math.round(p.val * currentTariffRate * 1.075);
+          const isAct = Math.abs(quote.kwhCredited - p.val) < 0.05;
+          return `
+            <button type="button" class="vending-chip ${isAct ? 'active' : ''}" onclick="selectRechargeTier(${p.val}, ${p.val}, this)">
+              <div class="vending-chip-amt">${p.val} kWh</div>
+              <div class="vending-chip-kwh">₦${estNgn.toLocaleString()}${p.tag}</div>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderVendingMethodDetail(quote) {
+      const box = document.getElementById('vendingMethodDetail');
+      const walletLbl = document.getElementById('vendingWalletBalLbl');
+      if (walletLbl) walletLbl.innerText = `₦${walletBalanceNgn.toLocaleString()} · ₦0 Fee`;
+      if (!box) return;
+
+      const amtInt = Math.max(0, Math.round(quote.totalPayableNgn));
+      const shortMeter = vendingActiveMeter.meterNo.replace(/\s+/g, '').slice(0, 6);
+      if (vendingPayMethod === 'transfer') {
+        box.innerHTML = `<strong>Virtual NIP Account:</strong> Wema Bank · <span style="font-family:'JetBrains Mono',monospace; font-weight:800;">8024 9103 44</span> (S.E.E. Energy · Auto-verifies transfer of ₦${amtInt.toLocaleString()})`;
+      } else if (vendingPayMethod === 'card') {
+        box.innerHTML = `<strong>Card Rail:</strong> Verve Debit <span style="font-family:'JetBrains Mono',monospace; font-weight:800;">•••• 4821</span> · Secured by Paystack SafeToken (Exp 08/28)`;
+      } else if (vendingPayMethod === 'ussd') {
+        box.innerHTML = `<strong>Instant Bank USSD:</strong> Dial <span style="font-family:'JetBrains Mono',monospace; font-weight:800;">*737*50*${amtInt}*${shortMeter}#</span> (GTB / Zenith / Access Bank)`;
+      } else {
+        const rem = walletBalanceNgn - amtInt;
+        box.innerHTML = rem >= 0
+          ? `<strong>S.E.E. Wallet:</strong> Instant zero-fee settlement · Balance after vend: <strong>₦${rem.toLocaleString()}</strong>`
+          : `<strong style="color:#995730;">Insufficient Wallet Balance:</strong> ₦${walletBalanceNgn.toLocaleString()} available vs ₦${amtInt.toLocaleString()} required.`;
+      }
+    }
+
+    function renderVendingForecast(kwhCredited) {
+      const el = document.getElementById('vendingForecastText');
+      if (!el) return;
+      let dailyGridKwh = 9.4;
+      let liveKw = typeof houseLoadKw === 'number' ? houseLoadKw : 3.4;
+      if (typeof getInsightsMetrics === 'function') {
+        const m = getInsightsMetrics();
+        dailyGridKwh = m.days > 0 ? Math.max(0.8, m.periodGridKwh / m.days) : 9.4;
+        liveKw = m.liveKw;
+      }
+      if (kwhCredited <= 0) {
+        el.innerText = 'Enter a purchase amount above ₦500 to preview runtime.';
+        return;
+      }
+      const estDays = kwhCredited / Math.max(1.2, dailyGridKwh);
+      const daysFmt = estDays >= 2 ? `~${estDays.toFixed(1)} days` : `~${Math.max(1, Math.round(estDays * 24))} hours`;
+      const sourceCtx = (typeof powerSetup !== 'undefined' && powerSetup.hasSolar)
+        ? `${dailyGridKwh.toFixed(1)} kWh/day net of solar`
+        : `${dailyGridKwh.toFixed(1)} kWh/day Band ${getBandFromRate(currentTariffRate)} grid draw`;
+      el.innerText = `Forecast: ${daysFmt} of grid supply at current ${liveKw.toFixed(1)} kW draw (${sourceCtx}).`;
+    }
+
+    function formatCurrencyNgn(val) {
+      return '₦' + Number(val || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function renderVendingCalculator() {
+      const q = computeVendingQuote();
+      selectedAmount = Math.round(q.energyPurchaseNgn);
+      selectedKwh = parseFloat(q.kwhCredited.toFixed(1));
+
+      const equivEl = document.getElementById('vendingEquivPill');
+      const boxEl = document.getElementById('vendingAmountBox');
+      const msgEl = document.getElementById('vendingValidationMsg');
+      const baseEl = document.getElementById('vendingBaseReceipt');
+      const vatEl = document.getElementById('vendingVatReceipt');
+      const feeEl = document.getElementById('vendingFeeReceipt');
+      const arrEl = document.getElementById('vendingArrearsReceipt');
+      const unitsEl = document.getElementById('vendingUnitsReceipt');
+      const totEl = document.getElementById('vendingTotalReceipt');
+      const payBtn = document.getElementById('vendingPayBtn');
+
+      if (equivEl) {
+        equivEl.innerText = vendingMode === 'ngn'
+          ? `≈ ${q.kwhCredited.toFixed(1)} kWh`
+          : `= ₦${Math.round(q.energyPurchaseNgn).toLocaleString()}`;
+      }
+      if (boxEl) boxEl.classList.toggle('invalid', !q.isValid);
+      if (msgEl) {
+        if (!q.amountInBounds) {
+          msgEl.classList.add('error');
+          msgEl.innerText = 'Enter between ₦500 and ₦500,000 worth of electricity units.';
+        } else if (q.walletInsufficient) {
+          msgEl.classList.add('error');
+          msgEl.innerText = 'Insufficient S.E.E. Wallet funds. Select Transfer, Card, or lower amount.';
+        } else {
+          msgEl.classList.remove('error');
+          msgEl.innerText = `Min ₦500 · Max ₦500,000 · Rate ₦${currentTariffRate.toFixed(2)}/kWh`;
+        }
+      }
+
+      if (baseEl) baseEl.innerText = formatCurrencyNgn(q.baseNgn);
+      if (vatEl) vatEl.innerText = formatCurrencyNgn(q.vatNgn);
+      if (feeEl) feeEl.innerText = formatCurrencyNgn(q.feeNgn) + (q.feeNgn === 0 ? ' (Free)' : '');
+      if (arrEl) arrEl.innerText = formatCurrencyNgn(q.arrearsNgn);
+      if (unitsEl) unitsEl.innerText = q.kwhCredited.toFixed(1) + ' kWh';
+      if (totEl) totEl.innerText = formatCurrencyNgn(q.totalPayableNgn);
+
+      if (payBtn) {
+        const postpaid = typeof isPostpaidMeter === 'function' && isPostpaidMeter();
+        payBtn.disabled = !q.isValid;
+        payBtn.innerText = q.isValid
+          ? (postpaid ? `Pay ${formatCurrencyNgn(q.totalPayableNgn)} Bill →` : `Pay ${formatCurrencyNgn(q.totalPayableNgn)} & Vend Token →`)
+          : 'Enter Valid Purchase Amount';
+      }
+
+      renderVendingPresets(q);
+      renderVendingMethodDetail(q);
+      renderVendingForecast(q.kwhCredited);
+    }
+
+    function renderVendingHistory() {
+      const listEl = document.getElementById('vendingHistoryList');
+      const countEl = document.getElementById('vendingHistoryCount');
+      if (countEl) countEl.innerText = `${vendingTransactions.length} Receipts`;
+      if (!listEl) return;
+
+      listEl.innerHTML = vendingTransactions.map(tx => {
+        const safeMeter = escapeInsightsHtml(tx.meterNo);
+        const safeDisco = escapeInsightsHtml(tx.discoCode);
+        const safeMethod = escapeInsightsHtml(tx.method);
+        const safeToken = escapeInsightsHtml(tx.token);
+        const safeDate = escapeInsightsHtml(tx.dateLabel);
+        return `
+          <div class="vending-history-card">
+            <div class="vending-history-top">
+              <div>
+                <div style="font-size:13px; font-weight:800; color:#0B0F0D;">₦${tx.amountNgn.toLocaleString()} · +${tx.kwh.toFixed(1)} kWh</div>
+                <div style="font-size:12px; font-weight:600; color:#55625a; margin-top:1px;">${safeDate} · ${safeDisco} ${safeMeter} · ${safeMethod}</div>
+              </div>
+              <span class="vending-history-status ${tx.applied ? '' : 'pending'}">${tx.applied ? 'Applied' : 'Ready to Load'}</span>
+            </div>
+            <div class="vending-history-token-row">
+              <span>${safeToken}</span>
+              <span style="font-family:'Plus Jakarta Sans',sans-serif; font-size:11px; color:#55625a;">${tx.id}</span>
+            </div>
+            <div class="vending-history-actions">
+              <button type="button" class="vending-history-btn" onclick="copyHistoryToken('${tx.id}')">Copy Token</button>
+              <button type="button" class="vending-history-btn" onclick="rebuyTransaction('${tx.id}')">Buy Again (₦${tx.amountNgn.toLocaleString()})</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderVendingDashboard(bandOverride) {
+      renderVendingMeterBanner(bandOverride);
+      renderVendingCalculator();
+      renderVendingHistory();
+    }
+
+    function executeSTSPayment() {
+      const q = computeVendingQuote();
+      if (!q.isValid) {
+        toast(!q.amountInBounds ? 'Amount must be between ₦500 and ₦500,000' : 'Insufficient S.E.E. Wallet balance');
+        return;
+      }
+
+      const p1 = Math.floor(1000 + Math.random() * 9000);
+      const p2 = Math.floor(1000 + Math.random() * 9000);
+      const p3 = Math.floor(1000 + Math.random() * 9000);
+      const p4 = Math.floor(1000 + Math.random() * 9000);
+      const p5 = Math.floor(1000 + Math.random() * 9000);
+      const token = `${p1} ${p2} ${p3} ${p4} ${p5}`;
+      const txId = 'SEE-' + Math.floor(10000 + Math.random() * 89999);
+      const methodNames = { transfer: 'Bank Transfer', card: 'Debit Card', ussd: 'Bank USSD', wallet: 'S.E.E. Wallet' };
+      const methodLabel = methodNames[vendingPayMethod] || 'Bank Transfer';
+
+      if (vendingPayMethod === 'wallet') {
+        walletBalanceNgn = Math.max(0, Math.round(walletBalanceNgn - q.totalPayableNgn));
+      }
+
+      selectedAmount = Math.round(q.energyPurchaseNgn);
+      selectedKwh = parseFloat(q.kwhCredited.toFixed(1));
+      latestVendingTxId = txId;
+
+      vendingTransactions.unshift({
+        id: txId,
+        dateLabel: 'Just now',
+        discoCode: vendingActiveMeter.discoCode,
+        meterNo: vendingActiveMeter.meterNo,
+        amountNgn: selectedAmount,
+        feeNgn: q.feeNgn,
+        kwh: selectedKwh,
+        method: methodLabel,
+        token: token,
+        applied: false
+      });
+
+      const subEl = document.getElementById('vaultSubHeader');
+      const tokEl = document.getElementById('vaultTokenNumber');
+      const metaEl = document.getElementById('vaultMetaSummary');
+      const applyEl = document.getElementById('vaultApplyUnitsText');
+      if (subEl) subEl.innerText = `Enter this 20-digit token into ${vendingActiveMeter.discoCode} Meter ${vendingActiveMeter.meterNo}:`;
+      if (tokEl) tokEl.innerText = token;
+      if (metaEl) metaEl.innerText = `Paid ${formatCurrencyNgn(q.totalPayableNgn)} via ${methodLabel} · Ref ${txId}`;
+      if (applyEl) applyEl.innerText = `Apply to Meter (+${selectedKwh.toFixed(1)} kWh)`;
+
+      renderVendingCalculator();
+      renderVendingHistory();
+      document.getElementById('stsVaultModal')?.classList.add('active');
+    }
+
+    function closeStsVaultModal() {
+      document.getElementById('stsVaultModal')?.classList.remove('active');
+    }
+
+    function copyTokenToClipboard() {
+      const token = document.getElementById('vaultTokenNumber')?.innerText || '';
+      navigator.clipboard?.writeText(token);
+      toast('Copied token to clipboard: ' + token);
+    }
+
+    function shareStsReceipt() {
+      const token = document.getElementById('vaultTokenNumber')?.innerText || '';
+      const contact = document.getElementById('vendingContactInput')?.value?.trim() || 'your contact';
+      const summary = `S.E.E. STS Receipt · ${vendingActiveMeter.discoCode} ${vendingActiveMeter.meterNo} · +${selectedKwh.toFixed(1)} kWh · Token: ${token}`;
+      navigator.clipboard?.writeText(summary);
+      toast(`Receipt copied & queued for ${contact}`);
+    }
+
+    function copyHistoryToken(txId) {
+      const tx = vendingTransactions.find(t => t.id === txId);
+      if (!tx) return;
+      navigator.clipboard?.writeText(tx.token);
+      toast(`Copied ${tx.id} token: ${tx.token}`);
+    }
+
+    function rebuyTransaction(txId) {
+      const tx = vendingTransactions.find(t => t.id === txId);
+      if (!tx) return;
+      setVendingMode('ngn');
+      const inputEl = document.getElementById('vendingCustomInput');
+      if (inputEl) inputEl.value = tx.amountNgn;
+      renderVendingCalculator();
+      toast(`Loaded ₦${tx.amountNgn.toLocaleString()} repeat purchase`);
+    }
+
+    function creditTokenToLiveApp() {
+      document.getElementById('stsVaultModal')?.classList.remove('active');
+      currentMeterBal += selectedAmount;
+      const curProp = linkedProperties.find(p => p.id === activePropertyId);
+      if (curProp) curProp.balance = currentMeterBal;
+      updateTokenBalanceDisplays();
+      if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+
+      if (latestVendingTxId) {
+        const tx = vendingTransactions.find(t => t.id === latestVendingTxId);
+        if (tx) tx.applied = true;
+        renderVendingHistory();
+      }
+      if (typeof saveAppState === 'function') saveAppState();
+
+      toast(`Success! +${selectedKwh.toFixed(1)} kWh credited to meter!`);
+      navTo('home');
+    }
+
+    // ==============================================================
+    // REAL-TIME ANALYTICS & ALL-APPLIANCE INSIGHTS ENGINE
+    // ==============================================================
+    let currentInsightsPeriod = 'week';
+    let currentInsightsDevFilter = 'all';
+    let selectedInsightsPointIdx = null;
+    let currentInsightsSmartAction = { type: 'flow', deviceId: null };
+
+    const APPLIANCE_DUTY_HOURS = {
+      climate: 6.5,
+      heating: 2.2,
+      fridge: 10.0,
+      freezer: 10.0,
+      tv: 4.5,
+      soundbar: 4.0,
+      wifi: 24.0,
+      lighting: 10.0,
+      pump: 1.5,
+      ev: 2.5
+    };
+
+    function escapeInsightsHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getApplianceIconSvg(cat) {
+      const icons = {
+        climate: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="9" rx="2"/><line x1="6" y1="9" x2="18" y2="9"/><path d="M7 16c1 1.5 2 1.5 3 0s2-1.5 3 0"/></svg>',
+        heating: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M12 8c-1.5 1.8-1.5 3.2 0 4.5 1.5 1.2 1.5 2.5 0 3.5"/></svg>',
+        fridge: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="5" y1="10" x2="19" y2="10"/><line x1="8" y1="5" x2="8" y2="8"/><line x1="8" y1="13" x2="8" y2="17"/></svg>',
+        freezer: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/></svg>',
+        tv: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="17" x2="12" y2="20"/></svg>',
+        soundbar: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="8" width="20" height="8" rx="2"/><circle cx="7" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="17" cy="12" r="1.5"/></svg>',
+        wifi: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="1"/></svg>',
+        lighting: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.5 1 1.2 1 2.3h6c0-1.1.3-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>',
+        pump: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><path d="M12 5v14M5 12h14"/><path d="M3 7h4M17 17h4"/></svg>',
+        ev: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="12" height="18" rx="2"/><path d="M10 8l-2 4h4l-2 4"/><path d="M16 9h3a2 2 0 0 1 2 2v6"/></svg>'
+      };
+      return icons[cat] || '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>';
+    }
+
+    function getInsightsMetrics() {
+      const devices = typeof householdDevices !== 'undefined' ? householdDevices : [];
+      const days = currentInsightsPeriod === 'day' ? 1 : (currentInsightsPeriod === 'month' ? 30 : 7);
+
+      let totalActiveWatts = 0;
+      let activeCount = 0;
+      let standbyCount = 0;
+      let dailyGrossKwh = 0;
+
+      devices.forEach(d => {
+        const w = d.state ? (d.watts || 0) : 0;
+        if (d.state) {
+          totalActiveWatts += w;
+          activeCount++;
+          const dutyHours = APPLIANCE_DUTY_HOURS[d.cat] || 4.0;
+          dailyGrossKwh += (w / 1000) * dutyHours;
+        } else {
+          standbyCount++;
+        }
+      });
+
+      const dailySolarYieldKwh = powerSetup.hasSolar ? (isSurge ? 18.0 : 7.2) : 0;
+      const periodGrossKwh = dailyGrossKwh * days;
+      const periodSolarKwh = Math.min(periodGrossKwh, dailySolarYieldKwh * days);
+      const periodGridKwh = isBlackout ? 0 : Math.max(0, periodGrossKwh - periodSolarKwh);
+
+      const dailyGridKwh = isBlackout ? 0 : Math.max(0, dailyGrossKwh - Math.min(dailyGrossKwh, dailySolarYieldKwh));
+      const dailyGridCostNgn = Math.round(dailyGridKwh * currentTariffRate);
+      const periodCostNgn = Math.round(periodGridKwh * currentTariffRate);
+      const estimatedRunwayDays = dailyGridCostNgn > 0 ? parseFloat((currentMeterBal / dailyGridCostNgn).toFixed(1)) : 14.0;
+
+      const solarOffsetPct = powerSetup.hasSolar
+        ? (periodGrossKwh > 0 ? Math.min(100, Math.round((periodSolarKwh / periodGrossKwh) * 100)) : (isSurge ? 100 : 0))
+        : 0;
+
+      const enrichedDevices = devices.map(d => {
+        const liveWatts = d.state ? (d.watts || 0) : 0;
+        const dutyHours = APPLIANCE_DUTY_HOURS[d.cat] || 4.0;
+        const devDailyKwh = d.state ? ((liveWatts / 1000) * dutyHours) : 0;
+        const devPeriodKwh = devDailyKwh * days;
+        const devGridFactor = isBlackout ? 0 : (1 - (solarOffsetPct / 100));
+        const devPeriodCostNgn = Math.round(devPeriodKwh * devGridFactor * currentTariffRate);
+        const devDailyCostNgn = Math.round(devDailyKwh * devGridFactor * currentTariffRate);
+        const sharePct = totalActiveWatts > 0 && d.state
+          ? Math.round((liveWatts / totalActiveWatts) * 100)
+          : 0;
+
+        let tierClass = 'standby';
+        if (d.state) {
+          if (liveWatts >= 700) tierClass = 'heavy';
+          else if (liveWatts >= 200) tierClass = 'moderate';
+          else tierClass = 'baseline';
+        }
+
+        return {
+          ...d,
+          liveWatts,
+          ratedWatts: d.watts || d.baseWatts || 0,
+          sharePct,
+          periodKwh: devPeriodKwh,
+          dailyKwh: devDailyKwh,
+          periodCostNgn: devPeriodCostNgn,
+          dailyCostNgn: devDailyCostNgn,
+          tierClass
+        };
+      });
+
+      const targetDailyKwh = 14.5;
+      const targetDeltaPct = totalActiveWatts === 0
+        ? -100
+        : Math.round(((dailyGrossKwh - targetDailyKwh) / targetDailyKwh) * 100);
+
+      return {
+        days,
+        totalActiveWatts,
+        liveKw: totalActiveWatts / 1000,
+        activeCount,
+        standbyCount,
+        totalCount: devices.length,
+        dailyGrossKwh,
+        dailyGridCostNgn,
+        periodGrossKwh,
+        periodGridKwh,
+        periodCostNgn,
+        solarOffsetPct,
+        estimatedRunwayDays,
+        targetDeltaPct,
+        enrichedDevices
+      };
+    }
+
+    function buildSmoothSvgPath(pts) {
+      if (!pts.length) return '';
+      if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i];
+        const p1 = pts[i + 1];
+        const cx = ((p0.x + p1.x) / 2).toFixed(1);
+        d += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      }
+      return d;
+    }
+
+    function renderInsightsChart(metrics) {
+      const gridEl = document.getElementById('insightsChartGrid');
+      const areaEl = document.getElementById('chartWaveArea');
+      const lineEl = document.getElementById('chartWaveLine');
+      const pointsEl = document.getElementById('insightsChartPoints');
+      const labelsEl = document.getElementById('insightsChartLabels');
+      const readoutEl = document.getElementById('insightsPointReadout');
+      const peakPillEl = document.getElementById('insightsPeakPill');
+      if (!areaEl || !lineEl || !pointsEl || !labelsEl) return;
+
+      const profiles = {
+        day: {
+          labels: ['00h', '04h', '08h', '12h', '16h', '20h', 'Now'],
+          weights: [0.55, 0.45, 0.78, 1.06, 1.15, 1.56, 1.45]
+        },
+        week: {
+          labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+          weights: [0.88, 0.94, 0.91, 1.02, 1.09, 1.20, 0.96]
+        },
+        month: {
+          labels: ['Wk 1', 'Wk 2', 'Wk 3', 'Wk 4'],
+          weights: [0.91, 0.98, 1.09, 1.02]
+        }
+      };
+
+      const cfg = profiles[currentInsightsPeriod] || profiles.week;
+      const weightSum = cfg.weights.reduce((a, b) => a + b, 0);
+      const slotKwhValues = cfg.weights.map(w => (metrics.periodGrossKwh * (w / weightSum)));
+      const maxVal = Math.max(0.5, ...slotKwhValues);
+      const minVal = Math.min(...slotKwhValues);
+      const yBase = Math.max(0, minVal * 0.58);
+      const spanVal = Math.max(0.25, maxVal - yBase);
+
+      const xMin = 18;
+      const xMax = 302;
+      const yTop = 20;
+      const yBottom = 92;
+
+      if (gridEl) {
+        gridEl.innerHTML = [24, 58, 92].map(y =>
+          `<line x1="10" y1="${y}" x2="310" y2="${y}" stroke="#efeae0" stroke-width="1" stroke-dasharray="3 3"/>`
+        ).join('');
+      }
+
+      const coords = slotKwhValues.map((val, idx) => {
+        const x = cfg.labels.length === 1
+          ? 160
+          : xMin + (idx / (cfg.labels.length - 1)) * (xMax - xMin);
+        const ratio = metrics.totalActiveWatts === 0 ? 0 : ((val - yBase) / spanVal);
+        const y = metrics.totalActiveWatts === 0 ? yBottom : (yBottom - (ratio * (yBottom - yTop)));
+        const gridRatio = isBlackout ? 0 : (1 - (metrics.solarOffsetPct / 100));
+        const costNgn = Math.round(val * gridRatio * currentTariffRate);
+        return { x, y, val, costNgn, label: cfg.labels[idx] };
+      });
+
+      let peakIdx = 0;
+      slotKwhValues.forEach((v, i) => {
+        if (v > slotKwhValues[peakIdx]) peakIdx = i;
+      });
+      if (selectedInsightsPointIdx === null || selectedInsightsPointIdx >= coords.length) {
+        selectedInsightsPointIdx = peakIdx;
+      }
+
+      const linePath = buildSmoothSvgPath(coords);
+      lineEl.setAttribute('d', linePath);
+      areaEl.setAttribute('d', `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${yBottom} L ${coords[0].x.toFixed(1)} ${yBottom} Z`);
+
+      pointsEl.innerHTML = coords.map((pt, i) => {
+        const isSel = i === selectedInsightsPointIdx;
+        return `
+          <g>
+            ${isSel ? `<line x1="${pt.x.toFixed(1)}" y1="${pt.y.toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${yBottom}" stroke="#3B6614" stroke-width="1.5" stroke-dasharray="2 2"/>` : ''}
+            <circle class="chart-point-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${isSel ? 5.5 : 3.5}" fill="${isSel ? '#B6F05A' : '#ffffff'}" stroke="${isSel ? '#0B0F0D' : '#3B6614'}" stroke-width="${isSel ? 2.5 : 2}"/>
+            <circle class="chart-point-hit" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="15" fill="transparent" onclick="selectInsightsPoint(${i})"/>
+          </g>
+        `;
+      }).join('');
+
+      labelsEl.innerHTML = cfg.labels.map((lbl, i) =>
+        `<span class="${i === selectedInsightsPointIdx ? 'selected' : ''}" onclick="selectInsightsPoint(${i})">${lbl}</span>`
+      ).join('');
+
+      const activePt = coords[selectedInsightsPointIdx] || coords[0];
+      if (readoutEl && activePt) {
+        readoutEl.innerText = `${activePt.label} · ${activePt.val.toFixed(1)} kWh · ₦${activePt.costNgn.toLocaleString()}`;
+      }
+      if (peakPillEl) {
+        const bandLabel = currentTariffRate >= 200 ? 'Band A' : (currentTariffRate >= 64 ? 'Band B' : (currentTariffRate >= 48 ? 'Band C' : 'Band D'));
+        peakPillEl.innerText = isBlackout ? 'Grid Offline · Inverter' : `${bandLabel} · ₦${currentTariffRate.toFixed(1)}/kWh`;
+      }
+    }
+
+    function updateInsightsSmartTip(metrics) {
+      const titleEl = document.getElementById('insightsTipTitle');
+      const subEl = document.getElementById('insightsTipSub');
+      const btnLblEl = document.getElementById('insightsTipBtnLabel');
+      if (!titleEl || !subEl || !btnLblEl) return;
+
+      const activeSheddables = metrics.enrichedDevices
+        .filter(d => d.state && d.priority !== 'essential')
+        .sort((a, b) => b.liveWatts - a.liveWatts);
+
+      const heavyDraw = activeSheddables.find(d => d.priority === 'shed' && d.liveWatts >= 400);
+      const coolableAc = metrics.enrichedDevices
+        .filter(d => d.state && d.cat === 'climate' && d.controlVal < 26)
+        .sort((a, b) => b.liveWatts - a.liveWatts)[0];
+
+      if (heavyDraw) {
+        currentInsightsSmartAction = { type: 'shed', deviceId: heavyDraw.id };
+        titleEl.innerText = `Peak Draw: ${heavyDraw.name}`;
+        subEl.innerText = `${heavyDraw.sharePct}% share (${heavyDraw.liveWatts}W). Pause to save ₦${heavyDraw.dailyCostNgn.toLocaleString()}/day.`;
+        btnLblEl.innerText = 'Shed Load';
+      } else if (coolableAc) {
+        currentInsightsSmartAction = { type: 'eco_ac', deviceId: coolableAc.id };
+        titleEl.innerText = `Eco Tune: ${coolableAc.name}`;
+        subEl.innerText = `Set at ${coolableAc.controlVal}°C (${coolableAc.liveWatts}W). Raise +2°C to trim compressor load.`;
+        btnLblEl.innerText = 'Set +2°C';
+      } else if (metrics.activeCount === 0) {
+        currentInsightsSmartAction = { type: 'restore_all', deviceId: null };
+        titleEl.innerText = 'All Home Circuits Standby';
+        subEl.innerText = '0W active draw. Tap restore to resume essential circuits.';
+        btnLblEl.innerText = 'Restore';
+      } else {
+        currentInsightsSmartAction = { type: 'flow', deviceId: null };
+        titleEl.innerText = powerSetup.hasSolar
+          ? `Balanced Load (${metrics.solarOffsetPct}% Solar)`
+          : `Balanced Band ${getBandFromRate(currentTariffRate)} Load`;
+        subEl.innerText = `${metrics.activeCount} active appliances running smoothly at ${metrics.liveKw.toFixed(1)} kW.`;
+        btnLblEl.innerText = 'View Flow';
+      }
+    }
+
+    function renderInsightsBreakdown(metrics) {
+      const summaryEl = document.getElementById('insightsBreakdownSummary');
+      const listEl = document.getElementById('insightsApplianceList');
+      const cntAll = document.getElementById('insightsCountAll');
+      const cntAct = document.getElementById('insightsCountActive');
+      const cntStd = document.getElementById('insightsCountStandby');
+
+      if (cntAll) cntAll.innerText = metrics.totalCount;
+      if (cntAct) cntAct.innerText = metrics.activeCount;
+      if (cntStd) cntStd.innerText = metrics.standbyCount;
+      if (summaryEl) {
+        summaryEl.innerText = `${metrics.activeCount} / ${metrics.totalCount} Active · ${metrics.totalActiveWatts.toLocaleString()}W`;
+      }
+      if (!listEl) return;
+
+      const sorted = [...metrics.enrichedDevices].sort((a, b) => {
+        if (b.liveWatts !== a.liveWatts) return b.liveWatts - a.liveWatts;
+        return b.ratedWatts - a.ratedWatts;
+      });
+
+      const filtered = sorted.filter(d => {
+        if (currentInsightsDevFilter === 'active') return d.state;
+        if (currentInsightsDevFilter === 'standby') return !d.state;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="appliance-item standby see-empty-state" style="cursor:default; color:var(--see-ink-muted); font-size:12px; font-weight:700;"><img class="see-logo-light-only" src="${SEE_BRAND.symbolMonoBlack}" alt="S.E.E."><img class="see-logo-dark-only" src="${SEE_BRAND.symbolMonoWhite}" alt="S.E.E."><span>No appliances in this filter state.</span></div>`;
+        return;
+      }
+
+      const periodShort = currentInsightsPeriod === 'day' ? 'day' : (currentInsightsPeriod === 'month' ? 'mo' : 'wk');
+
+      listEl.innerHTML = filtered.map(d => {
+        const iconHtml = getApplianceIconSvg(d.cat);
+        const safeName = escapeInsightsHtml(d.name);
+        const safeRoom = escapeInsightsHtml(d.room);
+        const policyTxt = d.priority === 'essential' ? 'Essential' : (d.priority === 'shed' ? 'Sheddable' : 'Eco-Smart');
+        const subMeta = d.state
+          ? `${safeRoom} · ${policyTxt} · ${d.periodKwh.toFixed(1)} kWh`
+          : `${safeRoom} · Standby (${d.ratedWatts.toLocaleString()}W rated)`;
+        const rightMain = d.state ? `${d.sharePct}% (${d.liveWatts.toLocaleString()}W)` : 'Standby (0W)';
+        const rightCost = d.state ? `₦${d.periodCostNgn.toLocaleString()}/${periodShort}` : '₦0';
+        const barW = d.state ? Math.max(4, d.sharePct) : 0;
+
+        return `
+          <div class="appliance-item ${d.state ? '' : 'standby'}" onclick="openApplianceFullScreen4K('${d.id}')">
+            <div class="appliance-meta">
+              <div class="appliance-name-left">
+                <div class="appliance-icon-badge">${iconHtml}</div>
+                <div class="appliance-title-block">
+                  <div class="appliance-title-name">${safeName}</div>
+                  <div class="appliance-sub-meta">${subMeta}</div>
+                </div>
+              </div>
+              <div class="appliance-right-controls">
+                <div class="appliance-watt-stat">
+                  <div class="appliance-watt-main">${rightMain}</div>
+                  <div class="appliance-watt-sub">${rightCost}</div>
+                </div>
+                <button type="button" class="insights-row-toggle ${d.state ? '' : 'off'}" aria-label="Toggle ${safeName}" onclick="event.stopPropagation(); toggleDeviceFromInsights('${d.id}')">
+                  <span class="insights-row-toggle-dot"></span>
+                </button>
+              </div>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill ${d.tierClass}" style="width:${barW}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderInsightsDashboard() {
+      const metrics = getInsightsMetrics();
+
+      const periodLabelEl = document.getElementById('insightsTotalLabel');
+      const totalValEl = document.getElementById('insightsTotalVal');
+      const deltaBadgeEl = document.getElementById('insightsDeltaBadge');
+      const kpiLiveKwEl = document.getElementById('insightsKpiLiveKw');
+      const kpiCostEl = document.getElementById('insightsKpiCost');
+      const kpiSolarEl = document.getElementById('insightsKpiSolar');
+      const kpiThirdLblEl = document.getElementById('insightsKpiThirdLbl');
+      const upgradeCard = document.getElementById('insightsSolarUpgradeCard');
+      const upgradeSub = document.getElementById('insightsSolarUpgradeSub');
+      const homeSpendEl = document.getElementById('homeSpendStat');
+
+      const periodTitles = {
+        day: 'EST. DAILY ENERGY USAGE',
+        week: 'EST. WEEKLY ENERGY USAGE',
+        month: 'EST. 30-DAY ENERGY USAGE'
+      };
+      if (periodLabelEl) periodLabelEl.innerText = periodTitles[currentInsightsPeriod] || periodTitles.week;
+      if (totalValEl) totalValEl.innerText = metrics.periodGrossKwh.toFixed(1) + ' kWh';
+
+      if (deltaBadgeEl) {
+        if (metrics.totalActiveWatts === 0) {
+          deltaBadgeEl.classList.remove('up');
+          deltaBadgeEl.innerText = 'Standby 0W';
+        } else if (metrics.targetDeltaPct > 0) {
+          deltaBadgeEl.classList.add('up');
+          deltaBadgeEl.innerText = `↑ ${metrics.targetDeltaPct}% vs target`;
+        } else {
+          deltaBadgeEl.classList.remove('up');
+          deltaBadgeEl.innerText = `↓ ${Math.abs(metrics.targetDeltaPct)}% under target`;
+        }
+      }
+
+      if (kpiLiveKwEl) kpiLiveKwEl.innerText = metrics.liveKw.toFixed(1) + ' kW';
+      if (kpiCostEl) kpiCostEl.innerText = '₦' + metrics.periodCostNgn.toLocaleString();
+      if (kpiThirdLblEl) kpiThirdLblEl.innerText = powerSetup.hasSolar ? 'Solar Offset' : 'Meter Runway';
+      if (kpiSolarEl) {
+        kpiSolarEl.innerText = powerSetup.hasSolar
+          ? (metrics.solarOffsetPct + '%')
+          : `~${(metrics.estimatedRunwayDays || 6.0).toFixed(1)}d`;
+      }
+      if (upgradeCard) {
+        upgradeCard.classList.toggle('visible', !powerSetup.hasSolar);
+        if (!powerSetup.hasSolar && upgradeSub) {
+          const monthlyGridNgn = Math.round(metrics.dailyGridCostNgn * 30);
+          const estMonthlySave = Math.round(monthlyGridNgn * 0.43);
+          const bandLbl = getBandFromRate(currentTariffRate);
+          upgradeSub.innerText = `Band ${bandLbl} grid spend is ~₦${monthlyGridNgn.toLocaleString()}/mo. Adding 5kW Solar + LFP could cut ~₦${estMonthlySave.toLocaleString()}/mo.`;
+        }
+      }
+      if (homeSpendEl) homeSpendEl.innerText = '₦' + metrics.dailyGridCostNgn.toLocaleString();
+
+      renderInsightsChart(metrics);
+      updateInsightsSmartTip(metrics);
+      renderInsightsBreakdown(metrics);
+    }
+
+    function setInsightsFilter(type, el) {
+      currentInsightsPeriod = (type === 'day' || type === 'month') ? type : 'week';
+      selectedInsightsPointIdx = null;
+      document.querySelectorAll('.insights-tab-btn').forEach(b => {
+        b.classList.toggle('active', b === el || b.dataset.period === currentInsightsPeriod);
+      });
+      renderInsightsDashboard();
+      if (el) toast(`Switched analytics window to ${currentInsightsPeriod.toUpperCase()}`);
+    }
+
+    function setInsightsDeviceFilter(filter, el) {
+      currentInsightsDevFilter = (filter === 'active' || filter === 'standby') ? filter : 'all';
+      document.querySelectorAll('.insights-filter-chip').forEach(c => {
+        c.classList.toggle('active', c === el || c.dataset.devfilter === currentInsightsDevFilter);
+      });
+      const metrics = getInsightsMetrics();
+      renderInsightsBreakdown(metrics);
+    }
+
+    function selectInsightsPoint(idx) {
+      selectedInsightsPointIdx = idx;
+      const metrics = getInsightsMetrics();
+      renderInsightsChart(metrics);
+    }
+
+    function toggleDeviceFromInsights(id) {
+      toggleDeviceState(id);
+    }
+
+    function executeInsightsSmartAction() {
+      const act = currentInsightsSmartAction || {};
+      if (act.type === 'shed' && act.deviceId) {
+        const dev = householdDevices.find(d => d.id === act.deviceId && d.state);
+        if (dev) {
+          toggleDeviceState(dev.id);
+          return;
+        }
+      } else if (act.type === 'eco_ac' && act.deviceId) {
+        const dev = householdDevices.find(d => d.id === act.deviceId && d.state);
+        if (dev) {
+          stepDeviceSetting(dev.id, 2);
+          toast(`${dev.name} tuned to ${dev.controlVal}°C (${dev.watts}W)`);
+          return;
+        }
+      } else if (act.type === 'restore_all') {
+        const master = document.querySelector('#screen-devices .switch-toggle');
+        if (master) {
+          toggleMasterSwitch(master);
+        } else {
+          householdDevices.forEach(d => { if (d.priority === 'essential') d.state = true; });
+          recalculateAllHouseholdWatts();
+        }
+        return;
+      }
+      navTo('flow');
+    }
+
+    // Conversational AI Assistant
+    function triggerEcoPrompt() {
+      const dev1 = typeof householdDevices !== 'undefined' ? householdDevices.find(d => d.id === 'dev-1') : null;
+      const ecoEl = document.getElementById('ecoTriggeredMsg');
+      if (dev1) {
+        const prevWatts = dev1.state ? dev1.watts : 0;
+        dev1.state = true;
+        dev1.controlVal = 26;
+        dev1.watts = calculateDeviceWattage(dev1);
+        dev1.motionDesc = 'Active Breeze Louvers · 26°C Eco';
+        const savedWatts = Math.max(0, prevWatts - dev1.watts);
+        if (ecoEl) {
+          ecoEl.style.display = 'block';
+          ecoEl.innerHTML = savedWatts > 0
+            ? `<strong>Done!</strong> Living Room AC switched from <strong>${prevWatts}W</strong> to <strong>26°C Eco (${dev1.watts}W)</strong> — saving <strong>${savedWatts}W</strong> immediately.`
+            : `<strong>Done!</strong> Living Room AC locked to <strong>26°C Eco (${dev1.watts}W)</strong> for peak solar preservation.`;
+        }
+        syncClimateFromDev1();
+        recalculateAllHouseholdWatts();
+        if (typeof renderAllDevicesList === 'function' && currentDevicesView === 'devices') {
+          renderAllDevicesList();
+        }
+        toast(`Living Room AC set to 26°C Eco (${dev1.watts}W)`);
+      } else {
+        if (ecoEl) ecoEl.style.display = 'block';
+        stepTemp(2);
+        toast('Living Room AC set to 26°C Eco mode');
+      }
+    }
+
+    function buildAiAssistantReply(rawText) {
+      const q = String(rawText || '').toLowerCase();
+      const m = typeof getInsightsMetrics === 'function'
+        ? getInsightsMetrics()
+        : { liveKw: houseLoadKw.toFixed(1), totalActiveWatts: Math.round(houseLoadKw * 1000), activeCount: 0, solarOffsetPct: 68, dailyGridCostNgn: 1850, enrichedDevices: [] };
+      const kwhLeft = (currentMeterBal / Math.max(1, currentTariffRate)).toFixed(1);
+      const activeList = (typeof householdDevices !== 'undefined' ? householdDevices : [])
+        .filter(d => d.state)
+        .sort((a, b) => b.watts - a.watts);
+      const topDev = activeList[0];
+
+      if (q.includes('balance') || q.includes('token') || q.includes('meter') || q.includes('kwh') || q.includes('top up')) {
+        const balPrimary = (currentDisplayUnit === 'kWh')
+          ? `${kwhLeft} kWh (₦${currentMeterBal.toLocaleString()})`
+          : `₦${currentMeterBal.toLocaleString()} (approx. ${kwhLeft} kWh at ₦${currentTariffRate}/kWh)`;
+        const estDays = m.dailyGridCostNgn > 0 ? Math.max(1, Math.round(currentMeterBal / m.dailyGridCostNgn)) : 14;
+        return `Your prepaid meter balance is ${balPrimary}. At your current ${m.liveKw} kW household draw (~₦${m.dailyGridCostNgn.toLocaleString()}/day grid cost), estimated runway is ~${estDays} days.`;
+      }
+
+      if (q.includes('most') || q.includes('draw') || q.includes('heavy') || q.includes('watts') || q.includes('appliance') || q.includes('load') || q.includes('using')) {
+        if (!topDev) {
+          return `All 11 household circuits are currently in standby (0.0 kW live draw). Tap Home Comfort in Rooms to restore essential circuits.`;
+        }
+        const share = m.totalActiveWatts > 0 ? Math.round((topDev.watts / m.totalActiveWatts) * 100) : 0;
+        const runner = activeList[1];
+        const runnerText = runner ? ` Next highest is ${runner.name} at ${runner.watts}W.` : '';
+        return `Right now ${activeList.length} appliances draw ${m.liveKw} kW total. Highest load: ${topDev.name} in ${topDev.room} at ${topDev.watts}W (${share}% share).${runnerText}`;
+      }
+
+      if (q.includes('eco') || q.includes('ac') || q.includes('save') || q.includes('cool')) {
+        const dev1 = activeList.find(d => d.id === 'dev-1') || (typeof householdDevices !== 'undefined' ? householdDevices.find(d => d.id === 'dev-1') : null);
+        const acNote = dev1
+          ? `Living Room AC is at ${dev1.controlVal}°C (${dev1.state ? dev1.watts + 'W' : 'OFF'}). Setting 26°C Eco trims consumption to 790W.`
+          : '';
+        if (powerSetup.hasSolar) {
+          return `Live solar offset is ${m.solarOffsetPct}%. ${acNote} Enabling Inverter Save in Devices cuts heavy sheddable draw automatically.`;
+        }
+        return `Your home runs on Band ${getBandFromRate(currentTariffRate)} grid (~₦${m.dailyGridCostNgn.toLocaleString()}/day). ${acNote} Shedding heavy appliances extends your ${kwhLeft} kWh meter runway.`;
+      }
+
+      if (q.includes('solar') || q.includes('peak') || q.includes('sun') || q.includes('inverter') || q.includes('grid')) {
+        if (!powerSetup.hasSolar) {
+          const monthlyGridNgn = Math.round(m.dailyGridCostNgn * 30);
+          const estSave = Math.round(monthlyGridNgn * 0.43);
+          const backupStr = powerSetup.hasBattery ? 'with LFP inverter backup' : (powerSetup.hasGenerator ? 'with standby generator' : 'with direct STS grid supply');
+          return `Your profile is configured as ${getPowerSetupLabel()} (${backupStr}, no solar PV). At ~₦${monthlyGridNgn.toLocaleString()}/month on Band ${getBandFromRate(currentTariffRate)}, adding a 5kW solar array could save ~₦${estSave.toLocaleString()}/month.`;
+        }
+        const gridNote = isBlackout
+          ? 'Grid is currently offline — home is running on inverter battery islanding.'
+          : (isSurge ? 'Solar peak surge active (high PV harvest).' : 'Normal Lekki Band A grid + solar hybrid operation.');
+        return `${gridNote} Peak solar harvest occurs between 11:30 AM and 2:30 PM, covering ${m.solarOffsetPct}% of your current ${m.liveKw} kW load.`;
+      }
+
+      const leadSummary = topDev ? ` Top consumer is ${topDev.name} (${topDev.watts}W).` : '';
+      const sourceNote = powerSetup.hasSolar
+        ? `${m.solarOffsetPct}% solar offset`
+        : `${getPowerSetupLabel()} · ~₦${m.dailyGridCostNgn.toLocaleString()}/day`;
+      return `Live telemetry: ${m.liveKw} kW across ${m.activeCount} active appliances (${sourceNote}) and ${kwhLeft} kWh meter reserve.${leadSummary}`;
+    }
+
+    function sendQuickPrompt(text) {
+      appendChatMessage(text, true);
+      setTimeout(() => {
+        appendChatMessage(buildAiAssistantReply(text), false);
+      }, 320);
+    }
+
+    function sendChatMsg() {
+      const input = document.getElementById('chatTextInput');
+      if (!input) return;
+      const val = input.value.trim();
+      if (!val) return;
+      appendChatMessage(val, true);
+      input.value = '';
+      setTimeout(() => {
+        appendChatMessage(buildAiAssistantReply(val), false);
+      }, 360);
+    }
+
+    function appendChatMessage(msg, isUser) {
+      const feed = document.getElementById('aiChatFeed');
+      if (!feed) return;
+      const div = document.createElement('div');
+      div.className = isUser ? 'chat-msg-user' : 'chat-msg-ai';
+      const cleanText = String(msg ?? '').replace(/^\s*S\.E\.E\.\s*AI:\s*/i, '');
+      const safeMsg = escapeInsightsHtml(cleanText);
+      div.innerHTML = isUser ? safeMsg : `<strong>S.E.E. AI:</strong> ${safeMsg}`;
+      feed.appendChild(div);
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    // Guided Auto-Play Tour
+    let isTourRunning = false;
+    async function runAppGuidedTour() {
+      if (isTourRunning) return;
+      isTourRunning = true;
+      const tourBtn = document.getElementById('btnTour');
+      tourBtn.innerHTML = `<svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="#B6F05A"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg><span>Tour Playing...</span>`;
+
+      const tourSteps = [
+        { screen: 'splash', time: 1800, tip: 'Step 1: Solar Villa Onboarding Splash' },
+        { screen: 'home', time: 2400, tip: 'Step 2: Home Dashboard with 4-Source Grid' },
+        { screen: 'flow', time: 2800, tip: 'Step 3: 3D Villa with live pulsing green conduits & 60fps wave' },
+        { screen: 'insights', time: 2200, tip: 'Step 4: Insights & Appliance Breakdown' },
+        { screen: 'devices', time: 2200, tip: 'Step 5: Rooms & Individual Controls' },
+        { screen: 'climate', time: 2600, tip: 'Step 6: Glowing Green 24°C Rotary Dial & Steppers' },
+        { screen: 'ai', time: 2200, tip: 'Step 7: Conversational Energy Assistant' },
+        { screen: 'profile', time: 2200, tip: 'Step 8: Utility Specs & DisCo Prepaid Meter' },
+        { screen: 'vending', time: 2600, tip: 'Step 9: Buy Electricity & STS Token Generation' }
+      ];
+
+      for (let step of tourSteps) {
+        navTo(step.screen);
+        toast(step.tip);
+        if (step.screen === 'climate') {
+          stepTemp(1);
+          await new Promise(r => setTimeout(r, 600));
+          stepTemp(1);
+        }
+        await new Promise(r => setTimeout(r, step.time));
+      }
+
+      tourBtn.innerHTML = `<svg class="v-icon v-icon-sm" viewBox="0 0 24 24" fill="#3B6614"><path d="M8 5v14l11-7z"/></svg><span>Auto-Play Tour</span>`;
+      isTourRunning = false;
+      navTo('home');
+      toast('Tour complete! All features active and functional.');
+    }
+
+    // In-App Toast Engine
+    function toast(message) {
+      const t = document.getElementById('appToast');
+      t.innerText = message;
+      t.classList.add('show');
+      clearTimeout(window.toastTimer);
+      window.toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    // Window Load Init with Deep-Linking & Hash/Query Routing
+    window.addEventListener('DOMContentLoaded', () => {
+      let viewParam = null;
+      let screenParam = null;
+      let tabParam = null;
+      let tuneParam = null;
+      let roomParam = null;
+      let modeParam = null;
+
+      function extractRouteParams(p) {
+        if (!p) return;
+        const v = p.get('view');
+        const s = p.get('screen');
+        const fs = p.get('fullscreen');
+        if (v === 'phone' || v === 'board' || v === 'fullscreen' || v === 'mobile') {
+          modeParam = modeParam || v;
+        } else if (v) {
+          viewParam = viewParam || v;
+          screenParam = screenParam || v;
+        }
+        if (fs === 'true' || fs === '1') {
+          modeParam = modeParam || 'fullscreen';
+        }
+        if (s) {
+          viewParam = viewParam || s;
+          screenParam = screenParam || s;
+        }
+        tabParam = tabParam || p.get('tab');
+        tuneParam = tuneParam || p.get('tune');
+        roomParam = roomParam || p.get('room');
+        modeParam = modeParam || p.get('mode');
+      }
+
+      if (window.location.search) extractRouteParams(new URLSearchParams(window.location.search));
+      if (window.location.hash) {
+        const hashClean = window.location.hash.replace(/^#\/?/, '').replace(/&amp;/g, '&');
+        if (hashClean.includes('=')) {
+          extractRouteParams(new URLSearchParams(hashClean));
+        } else if (hashClean) {
+          if (hashClean === 'phone' || hashClean === 'board') {
+            modeParam = modeParam || hashClean;
+          } else {
+            viewParam = viewParam || hashClean;
+            screenParam = screenParam || hashClean;
+          }
+        }
+      }
+
+      if (modeParam === 'fullscreen' || modeParam === 'mobile' || window.innerWidth <= 640) {
+        toggleFullscreenPhone(true);
+      }
+      if (modeParam === 'board') {
+        switchViewMode('board');
+      } else {
+        switchViewMode('phone');
+      }
+
+      if (typeof loadAppState === 'function') {
+        loadAppState();
+      }
+      let themeParam = null;
+      if (window.location.search) themeParam = new URLSearchParams(window.location.search).get('theme');
+      if (window.location.hash) {
+        const cleanH = window.location.hash.replace(/^#\/?/, '').replace(/&amp;/g, '&');
+        if (cleanH.includes('=')) themeParam = themeParam || new URLSearchParams(cleanH).get('theme');
+      }
+      if (themeParam === 'dark' || themeParam === 'light') {
+        setAppTheme(themeParam, true);
+      }
+      let powerParam = null;
+      if (window.location.search) powerParam = new URLSearchParams(window.location.search).get('power');
+      if (window.location.hash) {
+        const cleanH = window.location.hash.replace(/^#\/?/, '').replace(/&amp;/g, '&');
+        if (cleanH.includes('=')) powerParam = powerParam || new URLSearchParams(cleanH).get('power');
+      }
+      if (powerParam === 'grid-only' || powerParam === 'grid-inverter' || powerParam === 'grid-gen' || powerParam === 'hybrid') {
+        applyPowerPreset(powerParam, true);
+      } else if (typeof syncPowerSetupControls === 'function') {
+        syncPowerSetupControls();
+      }
+      let telParam = null;
+      let meterTypeParam = null;
+      let modalParam = null;
+      if (window.location.search) {
+        const sp = new URLSearchParams(window.location.search);
+        telParam = sp.get('telemetry');
+        meterTypeParam = sp.get('meter_type');
+        modalParam = sp.get('modal');
+      }
+      if (window.location.hash) {
+        const cleanH = window.location.hash.replace(/^#\/?/, '').replace(/&amp;/g, '&');
+        if (cleanH.includes('=')) {
+          const hp = new URLSearchParams(cleanH);
+          telParam = telParam || hp.get('telemetry');
+          meterTypeParam = meterTypeParam || hp.get('meter_type');
+          modalParam = modalParam || hp.get('modal');
+        }
+      }
+      if (meterTypeParam === 'postpaid' || meterTypeParam === 'prepaid') {
+        if (typeof setOnboardMeterType === 'function') setOnboardMeterType(meterTypeParam);
+      }
+      if (telParam === 'meter-only' || telParam === 'live') {
+        setTelemetryMode(telParam, true);
+      }
+      if (typeof syncProfileQuickSpecs === 'function') syncProfileQuickSpecs();
+      if (typeof renderAiWelcomeState === 'function') renderAiWelcomeState();
+      if (typeof updateTokenBalanceDisplays === 'function') {
+        updateTokenBalanceDisplays();
+      }
+      if (typeof recalculateAllHouseholdWatts === 'function') {
+        recalculateAllHouseholdWatts();
+      }
+      if (typeof syncHomeDashboard === 'function') {
+        syncHomeDashboard();
+      }
+      if (typeof renderVendingDashboard === 'function') {
+        renderVendingDashboard();
+      }
+      if (typeof setInterval === 'function') {
+        setInterval(() => {
+          if (currentScreen !== 'flow' && currentScreen !== 'home') return;
+          const sineEl = document.getElementById('sineHzVal');
+          if (sineEl) {
+            const hz = isBlackout ? (powerSetup.hasBattery ? (49.90 + Math.random() * 0.06).toFixed(2) : (powerSetup.hasGenerator ? '49.85' : '0.00')) : (50.01 + Math.random() * 0.05).toFixed(2);
+            const volts = isBlackout ? (powerSetup.hasBattery ? (228.0 + Math.random() * 0.9).toFixed(1) : (powerSetup.hasGenerator ? '229.0' : '0.0')) : (230.6 + Math.random() * 1.4).toFixed(1);
+            const srcLabel = powerSetup.hasBattery ? 'Inverter' : (powerSetup.hasGenerator ? 'Generator' : 'Grid Offline');
+            sineEl.innerText = isBlackout ? `${hz} Hz · ${volts} V · ${srcLabel}` : `${hz} Hz · ${volts} V · 0.96 PF`;
+          }
+        }, 4000);
+      }
+
+      const initView = screenParam || 'splash';
+      navTo(initView);
+
+      if (tabParam === 'devices') {
+        switchDevicesView('devices');
+      }
+      let valParam = null;
+      if (window.location.search) {
+        valParam = new URLSearchParams(window.location.search).get('val');
+      }
+      if (window.location.hash) {
+        const cleanH = window.location.hash.replace(/^#\/?/, '').replace(/&amp;/g, '&');
+        if (cleanH.includes('=')) {
+          valParam = valParam || new URLSearchParams(cleanH).get('val');
+        }
+      }
+      let cinemaParam = null;
+      if (window.location.search) cinemaParam = new URLSearchParams(window.location.search).get('cinema');
+      if (window.location.hash) {
+        const cleanH = window.location.hash.replace(/^#\/?/, '').replace(/&amp;/g, '&');
+        if (cleanH.includes('=')) cinemaParam = cinemaParam || new URLSearchParams(cleanH).get('cinema');
+      }
+
+      if (tuneParam) {
+        setTimeout(() => {
+          openApplianceFullScreen4K(tuneParam);
+          if (valParam) {
+            setPrecisionPreset(parseFloat(valParam));
+          }
+          if (cinemaParam === 'true') {
+            openCinema4KOverlay();
+          }
+        }, 120);
+      }
+      if (roomParam) {
+        setTimeout(() => openRoomDetailModal(roomParam), 100);
+      }
+      let optionsParam = null;
+      if (window.location.search) optionsParam = new URLSearchParams(window.location.search).get('options');
+      if (window.location.hash) {
+        const cleanH = window.location.hash.replace(/^#\/?/, '').replace(/&amp;/g, '&');
+        if (cleanH.includes('=')) optionsParam = optionsParam || new URLSearchParams(cleanH).get('options');
+      }
+      if (optionsParam) {
+        setTimeout(() => openFunctionalOptionModal(optionsParam), 120);
+      }
+      let unitParam = null;
+      if (window.location.search) unitParam = new URLSearchParams(window.location.search).get('unit');
+      if (window.location.hash) {
+        const cleanH = window.location.hash.replace(/^#\/?/, '').replace(/&amp;/g, '&');
+        if (cleanH.includes('=')) unitParam = unitParam || new URLSearchParams(cleanH).get('unit');
+      }
+      if (unitParam && unitParam.toLowerCase() === 'kwh') {
+        const kwhPill = document.getElementById('pillUnitKWH');
+        selectDisplayUnit('kWh', kwhPill);
+      }
+      let meterParam = null;
+      if (window.location.search) meterParam = new URLSearchParams(window.location.search).get('meter');
+      if (window.location.hash) {
+        const cleanH = window.location.hash.replace(/^#\/?/, '').replace(/&amp;/g, '&');
+        if (cleanH.includes('=')) meterParam = meterParam || new URLSearchParams(cleanH).get('meter');
+      }
+      if (meterParam) {
+        handleOnboardMeterInput(meterParam, true);
+        let connectParam = null;
+        if (window.location.search) connectParam = new URLSearchParams(window.location.search).get('connect');
+        if (window.location.hash) {
+          const cleanH = window.location.hash.replace(/^#\/?/, '').replace(/&amp;/g, '&');
+          if (cleanH.includes('=')) connectParam = connectParam || new URLSearchParams(cleanH).get('connect');
+        }
+        if (connectParam === '1' || connectParam === 'true' || (initView && initView !== 'onboarding-meter')) {
+          submitOnboardingMeter();
+          navTo(initView);
+        }
+      }
+      let connectPreviewParam = null;
+      if (window.location.search) connectPreviewParam = new URLSearchParams(window.location.search).get('connect_preview');
+      if (window.location.hash) {
+        const cleanH = window.location.hash.replace(/^#\/?/, '').replace(/&amp;/g, '&');
+        if (cleanH.includes('=')) connectPreviewParam = connectPreviewParam || new URLSearchParams(cleanH).get('connect_preview');
+      }
+      if (connectPreviewParam === '1' || connectPreviewParam === 'locked') {
+        previewConnectOverlay(null, connectPreviewParam === 'locked');
+      }
+      if (modalParam === 'hardware') {
+        setTimeout(() => openHardwarePairingModal(), 60);
+      } else if (modalParam === 'activity') {
+        setTimeout(() => openActivityLogModal(), 60);
+      }
+      console.log('S.E.E. Real App Initialized in mode:', modeParam || 'phone', 'view:', initView, 'theme:', currentAppTheme, 'power:', getPowerSetupLabel());
+    });

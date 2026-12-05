@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" role="img" aria-label="S.E.E. Monochrome Symbol">
+  <defs>
+    <mask id="seeMask_mono_white_back_cut">
+      <rect width="256" height="256" fill="#FFFFFF"/>
+      <path d="M 24 134 L 24 89 C 24 77, 29 70, 41 63 L 113 24 C 122 19, 130 19, 139 23 C 128 24, 121 31, 117 45 C 111 66, 100 84, 72 98 C 46 111, 29 121, 24 134 Z" fill="#000000" stroke="#000000" stroke-width="8" stroke-linejoin="round"/>
+      <g transform="rotate(180 128 128)">
+        <path d="M 24 134 L 24 89 C 24 77, 29 70, 41 63 L 113 24 C 122 19, 130 19, 139 23 C 128 24, 121 31, 117 45 C 111 66, 100 84, 72 98 C 46 111, 29 121, 24 134 Z" fill="#000000" stroke="#000000" stroke-width="8" stroke-linejoin="round"/>
+      </g>
+    </mask>
+  </defs>
+  <g mask="url(#seeMask_mono_white_back_cut)">
+    <path d="M 118 26 C 126 20, 134 20, 144 25 L 216 64 C 227 70, 232 78, 232 90 L 232 132 C 222 117, 198 101, 166 83 C 142 70, 126 57, 118 42 C 115 35, 115 29, 118 26 Z" fill="#FFFFFF" fill-opacity="0.52"/>
+    <g transform="rotate(180 128 128)">
+      <path d="M 118 26 C 126 20, 134 20, 144 25 L 216 64 C 227 70, 232 78, 232 90 L 232 132 C 222 117, 198 101, 166 83 C 142 70, 126 57, 118 42 C 115 35, 115 29, 118 26 Z" fill="#FFFFFF" fill-opacity="0.52"/>
+    </g>
+  </g>
+  <path d="M 24 134 L 24 89 C 24 77, 29 70, 41 63 L 113 24 C 122 19, 130 19, 139 23 C 128 24, 121 31, 117 45 C 111 66, 100 84, 72 98 C 46 111, 29 121, 24 134 Z" fill="#FFFFFF"/>
+  <g transform="rotate(180 128 128)">
+    <path d="M 24 134 L 24 89 C 24 77, 29 70, 41 63 L 113 24 C 122 19, 130 19, 139 23 C 128 24, 121 31, 117 45 C 111 66, 100 84, 72 98 C 46 111, 29 121, 24 134 Z" fill="#FFFFFF"/>
+  </g>
+  <circle cx="128" cy="128" r="32" fill="#FFFFFF"/>
+</svg>

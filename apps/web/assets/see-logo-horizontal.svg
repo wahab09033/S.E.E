@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 112" fill="none" role="img" aria-label="S.E.E. Horizontal Header Logo">
+  <g transform="translate(10, 10) scale(0.359375)">
+  <defs>
+    <linearGradient id="seeSym_dark_f_tl" x1="20%" y1="15%" x2="80%" y2="85%">
+      <stop offset="0%" stop-color="#F7F4EC"/>
+      <stop offset="55%" stop-color="#ECE7D6"/>
+      <stop offset="100%" stop-color="#B6F05A"/>
+    </linearGradient>
+    <linearGradient id="seeSym_dark_f_br" x1="85%" y1="85%" x2="15%" y2="15%">
+      <stop offset="0%" stop-color="#F4F1E8"/>
+      <stop offset="48%" stop-color="#C8EC76"/>
+      <stop offset="100%" stop-color="#799B3B"/>
+    </linearGradient>
+    <linearGradient id="seeSym_dark_f_back_tr" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E271E"/>
+      <stop offset="52%" stop-color="#3E522B"/>
+      <stop offset="100%" stop-color="#6F8F37"/>
+    </linearGradient>
+    <linearGradient id="seeSym_dark_f_back_bl" x1="100%" y1="100%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#1E271E"/>
+      <stop offset="52%" stop-color="#4A622E"/>
+      <stop offset="100%" stop-color="#8CB542"/>
+    </linearGradient>
+    <linearGradient id="seeSym_dark_f_rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F4F1E8" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#B6F05A" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#B6F05A" stop-opacity="0.12"/>
+    </linearGradient>
+    <radialGradient id="seeSym_dark_f_orb" cx="36%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#FAF6E2"/>
+      <stop offset="38%" stop-color="#D7F38E"/>
+      <stop offset="72%" stop-color="#A6DC4C"/>
+      <stop offset="100%" stop-color="#4C6327"/>
+    </radialGradient>
+  </defs>
+  <!-- Recessed twisted orbital bands -->
+  <path d="M 118 26 C 126 20, 134 20, 144 25 L 216 64 C 227 70, 232 78, 232 90 L 232 132 C 222 117, 198 101, 166 83 C 142 70, 126 57, 118 42 C 115 35, 115 29, 118 26 Z" fill="url(#seeSym_dark_f_back_tr)"/>
+  <path d="M 127 21 C 134 21, 139 23, 144 25 L 216 64 C 227 70, 232 78, 232 90 L 232 126 C 229 102, 224 81, 211 73 L 142 34 C 135 30, 129 25, 127 21 Z" fill="url(#seeSym_dark_f_rim)"/>
+  <g transform="rotate(180 128 128)">
+    <path d="M 118 26 C 126 20, 134 20, 144 25 L 216 64 C 227 70, 232 78, 232 90 L 232 132 C 222 117, 198 101, 166 83 C 142 70, 126 57, 118 42 C 115 35, 115 29, 118 26 Z" fill="url(#seeSym_dark_f_back_bl)"/>
+    <path d="M 127 21 C 134 21, 139 23, 144 25 L 216 64 C 227 70, 232 78, 232 90 L 232 126 C 229 102, 224 81, 211 73 L 142 34 C 135 30, 129 25, 127 21 Z" fill="url(#seeSym_dark_f_rim)"/>
+  </g>
+  <!-- Sculpted primary ribbons (180-deg symmetric) -->
+  <path d="M 24 134 L 24 89 C 24 77, 29 70, 41 63 L 113 24 C 122 19, 130 19, 139 23 C 128 24, 121 31, 117 45 C 111 66, 100 84, 72 98 C 46 111, 29 121, 24 134 Z" fill="url(#seeSym_dark_f_tl)"/>
+  <g transform="rotate(180 128 128)">
+    <path d="M 24 134 L 24 89 C 24 77, 29 70, 41 63 L 113 24 C 122 19, 130 19, 139 23 C 128 24, 121 31, 117 45 C 111 66, 100 84, 72 98 C 46 111, 29 121, 24 134 Z" fill="url(#seeSym_dark_f_br)"/>
+  </g>
+  <!-- Central luminous energy orb -->
+  <circle cx="128" cy="128" r="33" fill="url(#seeSym_dark_f_orb)"/>
+
+  </g>
+  <g transform="translate(126, 30) scale(1.08)">
+    <g stroke="#F4F1E8" stroke-width="7.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <!-- Letter S -->
+      <path d="M 50 4 L 17 4 C 8 4, 4 8, 4 14 C 4 20, 8 24, 17 24 L 41 24 C 50 24, 54 28, 54 34 C 54 40, 50 44, 41 44 L 6 44"/>
+      <!-- First E -->
+      <path d="M 127 4 L 94 4 C 84 4, 80 9, 80 18 L 80 30 C 80 39, 84 44, 94 44 L 127 44"/>
+      <line x1="81" y1="24" x2="120" y2="24"/>
+      <!-- Second E -->
+      <path d="M 203 4 L 170 4 C 160 4, 156 9, 156 18 L 156 30 C 156 39, 160 44, 170 44 L 203 44"/>
+      <line x1="157" y1="24" x2="196" y2="24"/>
+    </g>
+    <!-- Characteristic S.E.E. periods -->
+    <circle cx="66.5" cy="43.5" r="4.6" fill="#B6F05A"/>
+    <circle cx="142.5" cy="43.5" r="4.6" fill="#B6F05A"/>
+    <circle cx="218.5" cy="43.5" r="4.6" fill="#B6F05A"/>
+
+  </g>
+</svg>

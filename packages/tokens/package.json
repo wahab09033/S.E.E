@@ -1,0 +1,10 @@
+{
+  "name": "@see/tokens",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/colors.mjs",
+  "exports": {
+    ".": "./src/colors.mjs",
+    "./tokens.css": "./src/tokens.css"
+  }
+}

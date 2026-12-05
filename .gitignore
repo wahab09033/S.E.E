@@ -1,0 +1,33 @@
+# Secrets & Environment Files (NEVER commit real keys)
+.env
+.env.*
+!.env.example
+
+# Runtime Database & Temp Files (contains user PII / tokens)
+data/*.json
+data/*.tmp
+data/*.db
+data/*.sqlite*
+apps/api/data/*.json
+apps/api/data/*.tmp
+
+# Signing Keys & Certificates (iOS / Android / TLS)
+*.pem
+*.key
+*.p12
+*.p8
+*.jks
+*.keystore
+*.mobileprovision
+
+# Dependencies, Builds & Logs
+node_modules/
+.expo/
+dist/
+build/
+*.log
+# Local tool caches
+.impeccable/
+.vercel/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" role="img" aria-label="S.E.E. Symbol">
+  <defs>
+    <linearGradient id="seeSym_light_f_wing" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#0B0F0D"/>
+      <stop offset="100%" stop-color="#222724"/>
+    </linearGradient>
+    <linearGradient id="seeSym_light_f_back" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2E3230"/>
+      <stop offset="100%" stop-color="#536830"/>
+    </linearGradient>
+    <radialGradient id="seeSym_light_f_orb_l" cx="36%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#D8F896"/>
+      <stop offset="48%" stop-color="#B6F05A"/>
+      <stop offset="100%" stop-color="#5B8620"/>
+    </radialGradient>
+  </defs>
+  <path d="M 118 26 C 126 20, 134 20, 144 25 L 216 64 C 227 70, 232 78, 232 90 L 232 132 C 222 117, 198 101, 166 83 C 142 70, 126 57, 118 42 C 115 35, 115 29, 118 26 Z" fill="url(#seeSym_light_f_back)" opacity="0.92"/>
+  <g transform="rotate(180 128 128)">
+    <path d="M 118 26 C 126 20, 134 20, 144 25 L 216 64 C 227 70, 232 78, 232 90 L 232 132 C 222 117, 198 101, 166 83 C 142 70, 126 57, 118 42 C 115 35, 115 29, 118 26 Z" fill="url(#seeSym_light_f_back)" opacity="0.92"/>
+  </g>
+  <path d="M 24 134 L 24 89 C 24 77, 29 70, 41 63 L 113 24 C 122 19, 130 19, 139 23 C 128 24, 121 31, 117 45 C 111 66, 100 84, 72 98 C 46 111, 29 121, 24 134 Z" fill="url(#seeSym_light_f_wing)"/>
+  <g transform="rotate(180 128 128)">
+    <path d="M 24 134 L 24 89 C 24 77, 29 70, 41 63 L 113 24 C 122 19, 130 19, 139 23 C 128 24, 121 31, 117 45 C 111 66, 100 84, 72 98 C 46 111, 29 121, 24 134 Z" fill="url(#seeSym_light_f_wing)"/>
+  </g>
+  <!-- Framed orb ensures >=4.5:1 visual separation against Sand Ivory / White -->
+  <circle cx="128" cy="128" r="33" fill="url(#seeSym_light_f_orb_l)" stroke="#0B0F0D" stroke-width="4.5"/>
+</svg>

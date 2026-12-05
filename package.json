@@ -1,0 +1,20 @@
+{
+  "name": "see-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "start": "node apps/api/src/server.mjs",
+    "dev": "node --watch apps/api/src/server.mjs",
+    "test": "node --test packages/core/tests/*.test.mjs apps/api/tests/*.test.mjs",
+    "test:core": "node --test packages/core/tests/*.test.mjs",
+    "test:api": "node --test apps/api/tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

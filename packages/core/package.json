@@ -1,0 +1,13 @@
+{
+  "name": "@see/core",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./tariff": "./src/tariff.mjs",
+    "./powerSetup": "./src/powerSetup.mjs",
+    "./insights": "./src/insights.mjs",
+    "./apiClient": "./src/apiClient.mjs"
+  }
+}

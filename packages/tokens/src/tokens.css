@@ -1,0 +1,57 @@
+/* ==============================================================
+   @see/tokens — Semantic shadcn + S.E.E. Design Tokens (Light & Dark)
+   Strict zero-gradient flat architectural surfaces, WCAG AA contrast.
+   ============================================================== */
+:root,
+[data-theme="light"] {
+  --background: #F4F1E8;
+  --foreground: #0B0F0D;
+  --card: #FFFFFF;
+  --card-foreground: #0B0F0D;
+  --popover: #FFFFFF;
+  --popover-foreground: #0B0F0D;
+  --primary: #0B0F0D;
+  --primary-foreground: #B6F05A;
+  --secondary: #ECE8DC;
+  --secondary-foreground: #0B0F0D;
+  --muted: #ECE8DC;
+  --muted-foreground: #525955;
+  --accent: #3B6614;
+  --accent-foreground: #FFFFFF;
+  --destructive: #964E22;
+  --border: #DCD7CA;
+  --input: #DCD7CA;
+  --ring: #3B6614;
+  --radius: 16px;
+
+  --see-lime: #B6F05A;
+  --see-olive: #3B6614;
+  --see-copper: #C77F52;
+  --see-copper-text: #964E22;
+}
+
+[data-theme="dark"] {
+  --background: #0B0F0D;
+  --foreground: #F4F1E8;
+  --card: #151A17;
+  --card-foreground: #F4F1E8;
+  --popover: #151A17;
+  --popover-foreground: #F4F1E8;
+  --primary: #B6F05A;
+  --primary-foreground: #0B0F0D;
+  --secondary: #1E2420;
+  --secondary-foreground: #F4F1E8;
+  --muted: #1E2420;
+  --muted-foreground: #9DA6A0;
+  --accent: #B6F05A;
+  --accent-foreground: #0B0F0D;
+  --destructive: #E29B6D;
+  --border: #2E3230;
+  --input: #2E3230;
+  --ring: #B6F05A;
+
+  --see-lime: #B6F05A;
+  --see-olive: #B6F05A;
+  --see-copper: #C77F52;
+  --see-copper-text: #E29B6D;
+}
