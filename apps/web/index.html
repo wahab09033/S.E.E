@@ -19,10 +19,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship30">
-<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship30">
-<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship30">
-<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship30">
+<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship31">
+<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship31">
+<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship31">
+<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship31">
 </head>
 <body>
 
@@ -407,7 +407,18 @@
                     <div class="f-capsule-tick"></div>
                   </div>
                   <div class="f-capsule-liquid" id="homeVesselFill" style="height:78%;">
-                    <div class="f-capsule-meniscus"></div>
+                    <div class="f-vessel-wave-wrap" aria-hidden="true">
+                      <svg class="f-vessel-wave-svg" viewBox="0 0 120 18" preserveAspectRatio="none">
+                        <path id="homeVesselWaveBack" class="f-vessel-wave-back" d="M 0 10 Q 30 4, 60 10 T 120 10 L 120 18 L 0 18 Z"/>
+                        <path id="homeVesselWaveFront" class="f-vessel-wave-front" d="M 0 10 Q 30 15, 60 10 T 120 10 L 120 18 L 0 18 Z"/>
+                      </svg>
+                    </div>
+                    <div class="f-vessel-bubbles" id="homeVesselBubbles" aria-hidden="true">
+                      <span class="f-v-bub b1"></span>
+                      <span class="f-v-bub b2"></span>
+                      <span class="f-v-bub b3"></span>
+                      <span class="f-v-bub b4"></span>
+                    </div>
                   </div>
                   <span class="f-capsule-pct" id="homeGaugePct">78%</span>
                 </div>
@@ -510,6 +521,9 @@
                     <path class="flow-conduit-bg" vector-effect="non-scaling-stroke" d="M 300 170 C 376 222, 428 272, 504 272"/>
                     <path id="flowLineHome" class="flow-conduit-active" vector-effect="non-scaling-stroke" stroke="#C6D568" d="M 300 170 C 376 222, 428 272, 504 272"/>
                   </g>
+
+                  <!-- 60fps Traveling Energy Photon Packets (JS-driven along exact SVG conduits) -->
+                  <g id="flowPhotonLayer"></g>
                 </svg>
 
                 <!-- CRISP NON-STRETCHING HTML OVERLAY PILLS & CENTRAL INVERTER HUB -->
@@ -2189,7 +2203,12 @@
         <div class="vault-overlay-modal" id="stsVaultModal">
           <div class="vault-dialog">
             <button type="button" class="vault-close-x" id="vaultCloseBtn" onclick="closeStsVaultModal()" aria-label="Close token modal">×</button>
-            <svg class="v-icon v-icon-lg" viewBox="0 0 24 24" fill="none" stroke="#17231F" stroke-width="2" style="margin-bottom:6px;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <div class="vault-verified-emblem" id="vaultVerifiedEmblem" aria-hidden="true">
+              <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
+                <circle class="vault-check-ring" cx="21" cy="21" r="18" stroke="#4F6958" stroke-width="2.2"/>
+                <path class="vault-check-mark" d="M 13 21.5 L 18.6 27 L 29.5 15.5" stroke="#C6D568" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
             <h3 style="font-size:17px; font-weight:800; color:#17231F;">STS Token Generated!</h3>
             <p style="font-size:12px; color:#55625a; margin-top:4px; line-height:1.35;" id="vaultSubHeader">Enter this 20-digit token into IKEDC Meter 0142 8920 412:</p>
             <div class="vault-token-strip" id="vaultTokenNumber">4819 2048 9182 0491 3382</div>
@@ -2200,9 +2219,9 @@
                 <span id="vaultApplyUnitsText">Apply to Meter (+111.0 kWh)</span>
               </button>
               <div style="display:flex; gap:8px;">
-                <button type="button" class="btn-get-started" style="flex:1; padding:11px; font-size:12px; background:#f4f2eb; color:#17231F; display:inline-flex; align-items:center; justify-content:center; gap:6px;" onclick="copyTokenToClipboard()">
+                <button type="button" id="vaultCopyTokenBtn" class="btn-get-started" style="flex:1; padding:11px; font-size:12px; background:#f4f2eb; color:#17231F; display:inline-flex; align-items:center; justify-content:center; gap:6px;" onclick="copyTokenToClipboard()">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                  <span>Copy Token</span>
+                  <span id="vaultCopyBtnLabel">Copy Token</span>
                 </button>
                 <button type="button" class="btn-get-started" style="flex:1; padding:11px; font-size:12px; background:#f4f2eb; color:#17231F; display:inline-flex; align-items:center; justify-content:center; gap:6px;" onclick="shareStsReceipt()">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
@@ -2328,7 +2347,7 @@
   <!-- ==============================================================
        CORE APPLICATION JAVASCRIPT ENGINE
        ============================================================== -->
-  <script src="/src/app-logic.js?v=flagship30"></script>
-  <script src="/src/api-bridge.js?v=flagship30" defer></script>
+  <script src="/src/app-logic.js?v=flagship31"></script>
+  <script src="/src/api-bridge.js?v=flagship31" defer></script>
 </body>
 </html>

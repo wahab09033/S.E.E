@@ -21,13 +21,20 @@
       document.getElementById('btnHeroUnitKw')?.classList.toggle('active', homeHeroUnitMode === 'kw');
       document.getElementById('btnHeroUnitBurn')?.classList.toggle('active', homeHeroUnitMode === 'burn');
       document.getElementById('btnHeroUnitBal')?.classList.toggle('active', homeHeroUnitMode === 'units');
+      if (typeof syncSlidingPill === 'function') syncSlidingPill('.f-seg-switch', '.f-seg-btn.active');
       if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
     }
 
     function setAppTheme(mode, silent) {
       const next = mode === 'dark' ? 'dark' : 'light';
+      const changed = currentAppTheme !== next;
       currentAppTheme = next;
       const vp = document.querySelector('.phone-screen-viewport');
+      if (vp && changed && !silent) {
+        vp.classList.add('theme-transitioning');
+        clearTimeout(vp._themeFadeTimer);
+        vp._themeFadeTimer = setTimeout(() => vp.classList.remove('theme-transitioning'), 280);
+      }
       if (vp) vp.setAttribute('data-theme', next);
       if (document.body) document.body.setAttribute('data-theme', next);
       const pillLight = document.getElementById('pillThemeLight');
@@ -1637,19 +1644,33 @@
         }
       }
 
-      // Sync sculptural open Hero readout ([ kW | ₦/hr | Units ])
+      // Sync sculptural open Hero readout ([ kW | ₦/hr | Units ]) with 60fps spring-rolling numerals
       const bigValEl = document.getElementById('homeHeroBigVal');
       const bigUnitEl = document.getElementById('homeHeroBigUnit');
       if (bigValEl && bigUnitEl) {
+        const modeChanged = bigValEl._lastHeroMode !== homeHeroUnitMode;
+        bigValEl._lastHeroMode = homeHeroUnitMode;
         if (homeHeroUnitMode === 'burn') {
           const hourlyNgn = Math.round(gridKw * currentTariffRate);
-          bigValEl.innerText = '₦' + hourlyNgn.toLocaleString();
+          if (typeof animateSpringNumber === 'function') {
+            animateSpringNumber(bigValEl, hourlyNgn, v => '₦' + Math.round(v).toLocaleString(), modeChanged ? 360 : 420, modeChanged ? Math.round(hourlyNgn * 0.72) : undefined);
+          } else {
+            bigValEl.innerText = '₦' + hourlyNgn.toLocaleString();
+          }
           bigUnitEl.innerText = '/hr';
         } else if (homeHeroUnitMode === 'units') {
-          bigValEl.innerText = kwhLeft.toFixed(1);
+          if (typeof animateSpringNumber === 'function') {
+            animateSpringNumber(bigValEl, kwhLeft, v => v.toFixed(1), modeChanged ? 360 : 420, modeChanged ? kwhLeft * 0.78 : undefined);
+          } else {
+            bigValEl.innerText = kwhLeft.toFixed(1);
+          }
           bigUnitEl.innerText = 'kWh';
         } else {
-          bigValEl.innerText = loadKw.toFixed(1);
+          if (typeof animateSpringNumber === 'function') {
+            animateSpringNumber(bigValEl, loadKw, v => v.toFixed(1), modeChanged ? 360 : 420, modeChanged ? loadKw * 0.72 : undefined);
+          } else {
+            bigValEl.innerText = loadKw.toFixed(1);
+          }
           bigUnitEl.innerText = 'kW';
         }
       }
@@ -1660,7 +1681,15 @@
       const capEl = document.getElementById('homeSpendCapSub');
       if (loadEl) loadEl.innerText = loadKw.toFixed(1) + ' kW';
       if (mixEl) mixEl.innerText = `${m.activeCount} active`;
-      if (spendEl) spendEl.innerText = '₦' + m.dailyGridCostNgn.toLocaleString() + ' today';
+      if (spendEl) {
+        if (typeof animateSpringNumber === 'function') {
+          animateSpringNumber(spendEl, m.dailyGridCostNgn, v => '₦' + Math.round(v).toLocaleString() + ' today', 420);
+        } else {
+          spendEl.innerText = '₦' + m.dailyGridCostNgn.toLocaleString() + ' today';
+        }
+      }
+      const bubblesEl = document.getElementById('homeVesselBubbles');
+      if (bubblesEl) bubblesEl.classList.toggle('charging', (hasSolar && solarKw > 0.5 && !isBlackout) || isSurge);
       const capShortStr = currentDailySpend >= 1000
         ? '₦' + (currentDailySpend / 1000).toFixed(currentDailySpend % 1000 === 0 ? 0 : 1) + 'k'
         : '₦' + currentDailySpend;
@@ -3020,7 +3049,16 @@
       const target = document.getElementById('screen-' + screenId);
       if (target) {
         target.classList.add('active');
+        if (screenId !== 'splash' && screenId !== 'onboarding-meter') {
+          target.classList.remove('see-tab-settled');
+          target.classList.add('see-tab-enter');
+          requestAnimationFrame(() => {
+            target.classList.remove('see-tab-enter');
+            target.classList.add('see-tab-settled');
+          });
+        }
       }
+      if (typeof syncMotionEnginesForScreen === 'function') syncMotionEnginesForScreen(screenId);
 
       // 5. Update dock navigation visibility and active tab
       const dockBar = document.getElementById('dockNavBar');
@@ -3645,6 +3683,7 @@
         pillDevices?.classList.add('active');
         renderAllDevicesList();
       }
+      if (typeof syncSlidingPill === 'function') syncSlidingPill('.devices-tab-pills', '.dev-tab-pill.active');
     }
 
     function setAllDevicesFilter(filter, el) {
@@ -5476,6 +5515,7 @@
       renderVendingCalculator();
       renderVendingHistory();
       document.getElementById('stsVaultModal')?.classList.add('active');
+      if (typeof animateStsVaultReveal === 'function') animateStsVaultReveal(token);
     }
 
     function closeStsVaultModal() {
@@ -5483,8 +5523,19 @@
     }
 
     function copyTokenToClipboard() {
-      const token = document.getElementById('vaultTokenNumber')?.innerText || '';
+      const token = (document.getElementById('vaultTokenNumber')?.dataset?.fullToken || document.getElementById('vaultTokenNumber')?.innerText || '').trim();
       navigator.clipboard?.writeText(token);
+      const copyBtn = document.getElementById('vaultCopyTokenBtn');
+      const copyLbl = document.getElementById('vaultCopyBtnLabel');
+      if (copyBtn && copyLbl) {
+        copyBtn.classList.add('copy-confirmed');
+        copyLbl.innerText = 'Copied ✓';
+        clearTimeout(copyBtn._copyTimer);
+        copyBtn._copyTimer = setTimeout(() => {
+          copyBtn.classList.remove('copy-confirmed');
+          copyLbl.innerText = 'Copy Token';
+        }, 1800);
+      }
       toast('Copied token to clipboard: ' + token);
     }
 
@@ -5746,14 +5797,20 @@
       }
 
       const linePath = buildSmoothSvgPath(coords);
-      lineEl.setAttribute('d', linePath);
-      areaEl.setAttribute('d', `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${yBottom} L ${coords[0].x.toFixed(1)} ${yBottom} Z`);
+      const areaPath = `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${yBottom} L ${coords[0].x.toFixed(1)} ${yBottom} Z`;
+      if (typeof morphInsightsCurve === 'function') {
+        morphInsightsCurve(lineEl, areaEl, coords, yBottom);
+      } else {
+        lineEl.setAttribute('d', linePath);
+        areaEl.setAttribute('d', areaPath);
+      }
 
       pointsEl.innerHTML = coords.map((pt, i) => {
         const isSel = i === selectedInsightsPointIdx;
         return `
           <g>
             ${isSel ? `<line x1="${pt.x.toFixed(1)}" y1="${pt.y.toFixed(1)}" x2="${pt.x.toFixed(1)}" y2="${yBottom}" stroke="#4F6958" stroke-width="1.5" stroke-dasharray="2 2"/>` : ''}
+            ${isSel ? `<circle class="chart-point-halo" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="10"/>` : ''}
             <circle class="chart-point-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${isSel ? 5.5 : 3.5}" fill="${isSel ? '#C6D568' : '#ffffff'}" stroke="${isSel ? '#17231F' : '#4F6958'}" stroke-width="${isSel ? 2.5 : 2}"/>
             <circle class="chart-point-hit" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="15" fill="transparent" onclick="selectInsightsPoint(${i})"/>
           </g>
@@ -5907,7 +5964,13 @@
         month: 'EST. 30-DAY ENERGY USAGE'
       };
       if (periodLabelEl) periodLabelEl.innerText = periodTitles[currentInsightsPeriod] || periodTitles.week;
-      if (totalValEl) totalValEl.innerText = metrics.periodGrossKwh.toFixed(1) + ' kWh';
+      if (totalValEl) {
+        if (typeof animateSpringNumber === 'function') {
+          animateSpringNumber(totalValEl, metrics.periodGrossKwh, v => v.toFixed(1) + ' kWh', 400);
+        } else {
+          totalValEl.innerText = metrics.periodGrossKwh.toFixed(1) + ' kWh';
+        }
+      }
 
       if (deltaBadgeEl) {
         if (metrics.totalActiveWatts === 0) {
@@ -5922,8 +5985,20 @@
         }
       }
 
-      if (kpiLiveKwEl) kpiLiveKwEl.innerText = metrics.liveKw.toFixed(1) + ' kW';
-      if (kpiCostEl) kpiCostEl.innerText = '₦' + metrics.periodCostNgn.toLocaleString();
+      if (kpiLiveKwEl) {
+        if (typeof animateSpringNumber === 'function') {
+          animateSpringNumber(kpiLiveKwEl, metrics.liveKw, v => v.toFixed(1) + ' kW', 360);
+        } else {
+          kpiLiveKwEl.innerText = metrics.liveKw.toFixed(1) + ' kW';
+        }
+      }
+      if (kpiCostEl) {
+        if (typeof animateSpringNumber === 'function') {
+          animateSpringNumber(kpiCostEl, metrics.periodCostNgn, v => '₦' + Math.round(v).toLocaleString(), 400);
+        } else {
+          kpiCostEl.innerText = '₦' + metrics.periodCostNgn.toLocaleString();
+        }
+      }
       if (kpiThirdLblEl) kpiThirdLblEl.innerText = powerSetup.hasSolar ? 'Solar Offset' : 'Meter Runway';
       if (kpiSolarEl) {
         kpiSolarEl.innerText = powerSetup.hasSolar
@@ -5952,6 +6027,7 @@
       document.querySelectorAll('.insights-tab-btn').forEach(b => {
         b.classList.toggle('active', b === el || b.dataset.period === currentInsightsPeriod);
       });
+      if (typeof syncSlidingPill === 'function') syncSlidingPill('.insights-tabs-bar', '.insights-tab-btn.active');
       renderInsightsDashboard();
       if (el) toast(`Switched analytics window to ${currentInsightsPeriod.toUpperCase()}`);
     }
@@ -6702,3 +6778,384 @@
         _splashHeroState.boundLeave = null;
       }
     }
+
+    /* ========================================================================
+       SIGNATURE IN-APP MOTION SUITE (ALL 6 FLAGSHIP 60FPS INTERACTION ENGINES)
+       ======================================================================== */
+
+    // 1. 60fps Spring-Rolling Telemetry Numerals
+    function animateSpringNumber(el, targetVal, formatter, durationMs = 400, overrideStartVal) {
+      if (!el || typeof targetVal !== 'number' || Number.isNaN(targetVal)) return;
+      const fmt = typeof formatter === 'function' ? formatter : (v => String(v));
+      if (el._springRaf) {
+        cancelAnimationFrame(el._springRaf);
+        el._springRaf = 0;
+      }
+      const hasPrev = typeof el._springVal === 'number' && !Number.isNaN(el._springVal);
+      const startVal = (typeof overrideStartVal === 'number')
+        ? overrideStartVal
+        : (hasPrev ? el._springVal : targetVal);
+
+      if (Math.abs(targetVal - startVal) < 0.001) {
+        el._springVal = targetVal;
+        el.innerText = fmt(targetVal);
+        return;
+      }
+      const startTs = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - startTs) / Math.max(120, durationMs));
+        // Smooth cubic-out spring settle
+        const eased = 1 - Math.pow(1 - t, 3);
+        const cur = startVal + (targetVal - startVal) * eased;
+        el._springVal = cur;
+        el.innerText = fmt(cur);
+        if (t < 1) {
+          el._springRaf = requestAnimationFrame(step);
+        } else {
+          el._springVal = targetVal;
+          el.innerText = fmt(targetVal);
+          el._springRaf = 0;
+        }
+      };
+      el._springRaf = requestAnimationFrame(step);
+    }
+
+    // 2. Tactile Sliding Spring Glass Pill on Segmented Controls
+    function syncSlidingPill(containerSelector, activeSelector) {
+      const container = document.querySelector(containerSelector);
+      if (!container) return;
+      const activeEl = container.querySelector(activeSelector);
+      if (!activeEl) return;
+      let pill = container.querySelector(':scope > .see-slide-pill');
+      if (!pill) {
+        pill = document.createElement('div');
+        pill.className = 'see-slide-pill';
+        pill.setAttribute('aria-hidden', 'true');
+        container.prepend(pill);
+        container.classList.add('has-slide-pill');
+      }
+      const left = activeEl.offsetLeft;
+      const width = activeEl.offsetWidth;
+      if (width > 0) {
+        pill.style.width = width + 'px';
+        pill.style.transform = `translate3d(${left}px, 0, 0)`;
+      }
+    }
+
+    function syncAllSlidingPills() {
+      syncSlidingPill('.f-seg-switch', '.f-seg-btn.active');
+      syncSlidingPill('.insights-tabs-bar', '.insights-tab-btn.active');
+      syncSlidingPill('.devices-tab-pills', '.dev-tab-pill.active');
+    }
+
+    // 3. Living Liquid Surface Wave + Micro-Bubbles inside Home Energy Vessel
+    const _vesselWaveEngine = { running: false, rafId: 0, startTs: 0 };
+
+    function _loopVesselWave(ts) {
+      if (!_vesselWaveEngine.running) {
+        _vesselWaveEngine.rafId = 0;
+        return;
+      }
+      if (!_vesselWaveEngine.startTs) _vesselWaveEngine.startTs = ts;
+      const t = (ts - _vesselWaveEngine.startTs) / 1000;
+
+      const backEl = document.getElementById('homeVesselWaveBack');
+      const frontEl = document.getElementById('homeVesselWaveFront');
+      const loadFactor = Math.min(2.0, 0.75 + (typeof houseLoadKw === 'number' ? houseLoadKw * 0.22 : 0.4) + (typeof isSurge !== 'undefined' && isSurge ? 0.45 : 0));
+      const amp = 2.6 + Math.min(1.6, loadFactor * 0.55);
+
+      if (frontEl && backEl) {
+        const p1 = t * (1.85 * loadFactor);
+        const p2 = t * (1.32 * loadFactor) + 1.8;
+        const y0 = 9.5 + Math.sin(p1) * amp;
+        const yc1 = 9.5 + Math.sin(p1 + 1.55) * (amp * 1.25);
+        const ym = 9.5 + Math.sin(p1 + 3.14) * amp;
+        const yc2 = 9.5 + Math.sin(p1 + 4.71) * (amp * 1.25);
+        const y2 = 9.5 + Math.sin(p1 + 6.28) * amp;
+        frontEl.setAttribute('d', `M 0 ${y0.toFixed(2)} Q 30 ${yc1.toFixed(2)}, 60 ${ym.toFixed(2)} Q 90 ${yc2.toFixed(2)}, 120 ${y2.toFixed(2)} L 120 18 L 0 18 Z`);
+
+        const b0 = 8.8 + Math.sin(p2) * (amp * 0.85);
+        const bc1 = 8.8 + Math.sin(p2 + 1.55) * (amp * 1.05);
+        const bm = 8.8 + Math.sin(p2 + 3.14) * (amp * 0.85);
+        const bc2 = 8.8 + Math.sin(p2 + 4.71) * (amp * 1.05);
+        const b2 = 8.8 + Math.sin(p2 + 6.28) * (amp * 0.85);
+        backEl.setAttribute('d', `M 0 ${b0.toFixed(2)} Q 30 ${bc1.toFixed(2)}, 60 ${bm.toFixed(2)} Q 90 ${bc2.toFixed(2)}, 120 ${b2.toFixed(2)} L 120 18 L 0 18 Z`);
+      }
+
+      // Delicate rising micro-bubbles when solar is charging
+      const bubblesWrap = document.getElementById('homeVesselBubbles');
+      if (bubblesWrap && bubblesWrap.classList.contains('charging')) {
+        const bubs = bubblesWrap.querySelectorAll('.f-v-bub');
+        bubs.forEach((b, idx) => {
+          const cycle = ((t * (0.38 + idx * 0.09) + idx * 0.27) % 1);
+          const yOff = -cycle * 86;
+          const xSway = Math.sin(t * 2.2 + idx * 1.9) * 3.5;
+          const op = Math.sin(cycle * Math.PI) * 0.68;
+          b.style.transform = `translate3d(${xSway.toFixed(1)}px, ${yOff.toFixed(1)}px, 0)`;
+          b.style.opacity = op.toFixed(3);
+        });
+      }
+
+      _vesselWaveEngine.rafId = requestAnimationFrame(_loopVesselWave);
+    }
+
+    function startHomeVesselWave() {
+      if (_vesselWaveEngine.running) return;
+      _vesselWaveEngine.running = true;
+      _vesselWaveEngine.startTs = 0;
+      _vesselWaveEngine.rafId = requestAnimationFrame(_loopVesselWave);
+    }
+
+    function stopHomeVesselWave() {
+      _vesselWaveEngine.running = false;
+      if (_vesselWaveEngine.rafId) {
+        cancelAnimationFrame(_vesselWaveEngine.rafId);
+        _vesselWaveEngine.rafId = 0;
+      }
+    }
+
+    // 4. 60fps Traveling Energy Photon Packets Along 3D Villa Conduits
+    const _flowPhotonEngine = { running: false, rafId: 0, startTs: 0, nodes: [] };
+
+    function _ensureFlowPhotonNodes(layer) {
+      if (_flowPhotonEngine.nodes.length > 0 && layer.childElementCount > 0) return;
+      layer.innerHTML = '';
+      _flowPhotonEngine.nodes = [];
+      const routes = [
+        { key: 'solar', pathId: 'flowLineSolar', count: 3, color: '#C6D568' },
+        { key: 'grid',  pathId: 'flowLineGrid',  count: 3, color: '#EAE8DC' },
+        { key: 'bat',   pathId: 'flowLineBattery', count: 3, color: '#B77F66' },
+        { key: 'home',  pathId: 'flowLineHome',  count: 4, color: '#C6D568' }
+      ];
+      const svgNS = 'http://www.w3.org/2000/svg';
+      routes.forEach(rt => {
+        for (let i = 0; i < rt.count; i++) {
+          const tail2 = document.createElementNS(svgNS, 'circle');
+          tail2.setAttribute('r', '2.1');
+          const tail1 = document.createElementNS(svgNS, 'circle');
+          tail1.setAttribute('r', '3.0');
+          const head = document.createElementNS(svgNS, 'circle');
+          head.setAttribute('r', '4.2');
+          layer.appendChild(tail2);
+          layer.appendChild(tail1);
+          layer.appendChild(head);
+          _flowPhotonEngine.nodes.push({
+            key: rt.key,
+            pathId: rt.pathId,
+            color: rt.color,
+            phase: i / rt.count,
+            head, tail1, tail2
+          });
+        }
+      });
+    }
+
+    function _loopFlowPhotons(ts) {
+      if (!_flowPhotonEngine.running) {
+        _flowPhotonEngine.rafId = 0;
+        return;
+      }
+      if (!_flowPhotonEngine.startTs) _flowPhotonEngine.startTs = ts;
+      const t = (ts - _flowPhotonEngine.startTs) / 1000;
+
+      const layer = document.getElementById('flowPhotonLayer');
+      if (layer) {
+        _ensureFlowPhotonNodes(layer);
+        const hasSolar = typeof powerSetup !== 'undefined' && !!powerSetup.hasSolar;
+        const hasBat = typeof powerSetup !== 'undefined' && !!powerSetup.hasBattery;
+        const surge = typeof isSurge !== 'undefined' && !!isSurge;
+        const outage = typeof isBlackout !== 'undefined' && !!isBlackout;
+        const load = typeof houseLoadKw === 'number' ? houseLoadKw : 3.4;
+
+        const speeds = {
+          solar: hasSolar ? (surge ? 0.62 : 0.36) : 0,
+          grid:  outage ? 0 : Math.max(0.18, Math.min(0.55, load * 0.11)),
+          bat:   (hasBat && outage) ? 0.54 : ((hasBat && surge && hasSolar) ? -0.34 : 0),
+          home:  load > 0.05 ? Math.max(0.28, Math.min(0.65, load * 0.14)) : 0
+        };
+
+        for (let i = 0; i < _flowPhotonEngine.nodes.length; i++) {
+          const n = _flowPhotonEngine.nodes[i];
+          const spd = speeds[n.key];
+          const pathEl = document.getElementById(n.pathId);
+          if (!pathEl || Math.abs(spd) < 0.01 || pathEl.classList.contains('paused')) {
+            n.head.style.opacity = '0';
+            n.tail1.style.opacity = '0';
+            n.tail2.style.opacity = '0';
+            continue;
+          }
+          const len = pathEl.getTotalLength();
+          if (!len) continue;
+          const reverse = spd < 0;
+          const rawProg = ((t * Math.abs(spd) + n.phase) % 1);
+          const prog = reverse ? (1 - rawProg) : rawProg;
+          const stepBack = reverse ? 0.036 : -0.036;
+
+          const pHead = pathEl.getPointAtLength(Math.max(0, Math.min(1, prog)) * len);
+          const pT1 = pathEl.getPointAtLength(Math.max(0, Math.min(1, prog + stepBack)) * len);
+          const pT2 = pathEl.getPointAtLength(Math.max(0, Math.min(1, prog + stepBack * 2)) * len);
+          const edgeFade = Math.sin(rawProg * Math.PI);
+          const col = (n.key === 'bat' && reverse) ? '#C6D568' : (pathEl.getAttribute('stroke') || n.color);
+
+          n.head.setAttribute('cx', pHead.x.toFixed(1));
+          n.head.setAttribute('cy', pHead.y.toFixed(1));
+          n.head.setAttribute('fill', col);
+          n.head.style.opacity = (0.95 * edgeFade).toFixed(3);
+
+          n.tail1.setAttribute('cx', pT1.x.toFixed(1));
+          n.tail1.setAttribute('cy', pT1.y.toFixed(1));
+          n.tail1.setAttribute('fill', col);
+          n.tail1.style.opacity = (0.48 * edgeFade).toFixed(3);
+
+          n.tail2.setAttribute('cx', pT2.x.toFixed(1));
+          n.tail2.setAttribute('cy', pT2.y.toFixed(1));
+          n.tail2.setAttribute('fill', col);
+          n.tail2.style.opacity = (0.20 * edgeFade).toFixed(3);
+        }
+
+        const hubCore = document.querySelector('#flowStageHud .flow-hub-core');
+        if (hubCore) {
+          const s = 1 + Math.sin(t * 2.8) * 0.07;
+          hubCore.style.transform = `translate(-50%, -50%) scale(${s.toFixed(3)})`;
+        }
+      }
+
+      _flowPhotonEngine.rafId = requestAnimationFrame(_loopFlowPhotons);
+    }
+
+    function startFlowPhotons() {
+      if (_flowPhotonEngine.running) return;
+      _flowPhotonEngine.running = true;
+      _flowPhotonEngine.startTs = 0;
+      _flowPhotonEngine.rafId = requestAnimationFrame(_loopFlowPhotons);
+    }
+
+    function stopFlowPhotons() {
+      _flowPhotonEngine.running = false;
+      if (_flowPhotonEngine.rafId) {
+        cancelAnimationFrame(_flowPhotonEngine.rafId);
+        _flowPhotonEngine.rafId = 0;
+      }
+    }
+
+    // 5. Smooth Morphing Insights SVG Curve (Day <-> Week <-> Month)
+    let _prevInsightsSamples = null;
+    let _insightsMorphRaf = 0;
+
+    function _resampleChartCoords(coords, count = 13) {
+      if (!coords || coords.length === 0) return [];
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const u = i / (count - 1);
+        const fIdx = u * (coords.length - 1);
+        const lo = Math.floor(fIdx);
+        const hi = Math.min(coords.length - 1, lo + 1);
+        const frac = fIdx - lo;
+        out.push({
+          x: coords[lo].x + (coords[hi].x - coords[lo].x) * frac,
+          y: coords[lo].y + (coords[hi].y - coords[lo].y) * frac
+        });
+      }
+      return out;
+    }
+
+    function morphInsightsCurve(lineEl, areaEl, targetCoords, yBottom) {
+      if (!lineEl || !areaEl || !targetCoords || targetCoords.length < 2) return;
+      const targetSamples = _resampleChartCoords(targetCoords, 13);
+      if (!_prevInsightsSamples) {
+        const d = buildSmoothSvgPath(targetCoords);
+        lineEl.setAttribute('d', d);
+        areaEl.setAttribute('d', `${d} L ${targetCoords[targetCoords.length - 1].x.toFixed(1)} ${yBottom} L ${targetCoords[0].x.toFixed(1)} ${yBottom} Z`);
+        _prevInsightsSamples = targetSamples;
+        return;
+      }
+      if (_insightsMorphRaf) cancelAnimationFrame(_insightsMorphRaf);
+      const fromSamples = _prevInsightsSamples;
+      const startTs = performance.now();
+      const duration = 300;
+      const step = (now) => {
+        const raw = Math.min(1, (now - startTs) / duration);
+        const ease = 1 - Math.pow(1 - raw, 3);
+        const cur = targetSamples.map((pt, i) => ({
+          x: fromSamples[i].x + (pt.x - fromSamples[i].x) * ease,
+          y: fromSamples[i].y + (pt.y - fromSamples[i].y) * ease
+        }));
+        const d = buildSmoothSvgPath(cur);
+        lineEl.setAttribute('d', d);
+        areaEl.setAttribute('d', `${d} L ${cur[cur.length - 1].x.toFixed(1)} ${yBottom} L ${cur[0].x.toFixed(1)} ${yBottom} Z`);
+        _prevInsightsSamples = cur;
+        if (raw < 1) {
+          _insightsMorphRaf = requestAnimationFrame(step);
+        } else {
+          const finalD = buildSmoothSvgPath(targetCoords);
+          lineEl.setAttribute('d', finalD);
+          areaEl.setAttribute('d', `${finalD} L ${targetCoords[targetCoords.length - 1].x.toFixed(1)} ${yBottom} L ${targetCoords[0].x.toFixed(1)} ${yBottom} Z`);
+          _prevInsightsSamples = targetSamples;
+          _insightsMorphRaf = 0;
+        }
+      };
+      _insightsMorphRaf = requestAnimationFrame(step);
+    }
+
+    // 6. Tactile STS Token Vault Unlock Reveal (Self-Drawing Check + Staggered Cipher Settle)
+    let _vaultRevealTimer = null;
+
+    function animateStsVaultReveal(fullToken) {
+      const emblem = document.getElementById('vaultVerifiedEmblem');
+      const tokEl = document.getElementById('vaultTokenNumber');
+      if (emblem) {
+        emblem.classList.remove('draw-active');
+        void emblem.offsetWidth;
+        requestAnimationFrame(() => emblem.classList.add('draw-active'));
+      }
+      if (!tokEl || !fullToken) return;
+      tokEl.dataset.fullToken = fullToken;
+      const groups = String(fullToken).trim().split(/\s+/);
+      tokEl.innerHTML = groups.map((g, idx) => `<span class="vault-tok-group scrambling" data-idx="${idx}">${g}</span>`).join('');
+      const spans = Array.from(tokEl.querySelectorAll('.vault-tok-group'));
+
+      if (_vaultRevealTimer) clearInterval(_vaultRevealTimer);
+      const startTs = performance.now();
+      _vaultRevealTimer = setInterval(() => {
+        const elapsed = performance.now() - startTs;
+        let allLocked = true;
+        spans.forEach((sp, idx) => {
+          const lockAt = 160 + idx * 110;
+          if (elapsed >= lockAt) {
+            sp.innerText = groups[idx];
+            sp.classList.remove('scrambling');
+            sp.classList.add('locked');
+          } else {
+            allLocked = false;
+            sp.innerText = String(Math.floor(1000 + Math.random() * 9000));
+          }
+        });
+        if (allLocked) {
+          clearInterval(_vaultRevealTimer);
+          _vaultRevealTimer = null;
+        }
+      }, 36);
+    }
+
+    // Screen-Aware Lifecycle Coordinator (zero wasted CPU on inactive tabs)
+    function syncMotionEnginesForScreen(screenId) {
+      if (screenId === 'home') startHomeVesselWave();
+      else stopHomeVesselWave();
+
+      if (screenId === 'flow') startFlowPhotons();
+      else stopFlowPhotons();
+
+      requestAnimationFrame(() => {
+        syncAllSlidingPills();
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      syncAllSlidingPills();
+    }, { passive: true });
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        syncAllSlidingPills();
+        if (typeof currentScreen === 'string') syncMotionEnginesForScreen(currentScreen);
+      }, 80);
+    });
