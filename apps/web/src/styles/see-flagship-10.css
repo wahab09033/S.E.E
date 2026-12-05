@@ -1985,166 +1985,78 @@ body.fullscreen-native-app .phone-shell {
 }
 
 /* ==========================================================================
-   SPLIT AC SILKY SINUOUS COOL-AIR FLOW (HIGH-CONTRAST LIGHT & DARK)
+   SPLIT AC VOLUMETRIC COOL-AIR MIST CURTAIN (DYSON / APPLE WEATHER ENGINE)
    ========================================================================== */
 #cinemaProductWrap,
-#fs4KProductWrap {
+#fs4KProductWrap,
+#cinemaMotionOverlay,
+#fs4KMotionOverlay,
+#tuneModalMotion,
+#cinemaMotionOverlay .appliance-motion-overlay,
+#fs4KMotionOverlay .appliance-motion-overlay,
+#tuneModalMotion .appliance-motion-overlay {
   overflow: visible !important;
 }
-.ac-breeze-wrap {
-  top: 54.8% !important;
-  left: 2% !important;
-  right: 2% !important;
-  height: 56% !important;
-  overflow: visible !important;
-  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.98) 10%, rgba(0,0,0,0.86) 52%, rgba(0,0,0,0.18) 80%, rgba(0,0,0,0) 97%);
-  mask-image: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.98) 10%, rgba(0,0,0,0.86) 52%, rgba(0,0,0,0.18) 80%, rgba(0,0,0,0) 97%);
-  transition: opacity 0.25s ease;
-}
-.device-item-card .ac-breeze-wrap {
-  top: 55% !important;
-  left: 8% !important;
-  right: 8% !important;
-  height: 36% !important;
-}
-.device-item-card .ac-cool-mote,
-.device-item-card .ac-mist-cloud {
-  display: none;
-}
-
-/* Soft flat blurred cool-air mist clouds (zero gradients, zero hard box edges) */
-.ac-mist-cloud {
+.ac-louver-slit {
   position: absolute;
-  left: 22%;
-  right: 22%;
-  top: 6%;
-  height: 46%;
-  border-radius: 50%;
-  background-color: rgba(79, 105, 88, 0.16);
-  filter: blur(24px);
+  top: 53.9%;
+  left: 23.5%;
+  right: 23.5%;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(114, 152, 134, 0.55);
+  filter: blur(1px);
   pointer-events: none;
-  opacity: 0;
-  animation: acMistCloudDrift calc(var(--ac-speed, 1.45s) * 1.65) ease-in-out infinite;
-  will-change: transform, opacity;
+  z-index: 5;
+  transition: opacity 0.3s ease;
 }
-.ac-mist-cloud.c2 {
-  left: 16%;
-  right: 16%;
-  top: 12%;
-  background-color: rgba(131, 153, 138, 0.15);
-  animation-delay: calc(var(--ac-speed, 1.45s) * -0.82);
+[data-theme="dark"] .ac-louver-slit {
+  background: rgba(198, 213, 104, 0.52);
 }
-[data-theme="dark"] .ac-mist-cloud {
-  background-color: rgba(198, 213, 104, 0.15);
+.device-item-card .ac-louver-slit,
+.device-item-card .ac-volumetric-wrap {
+  display: none !important;
 }
-[data-theme="dark"] .ac-mist-cloud.c2 {
-  background-color: rgba(131, 153, 138, 0.16);
-}
-
-.ac-airflow-svg {
+.ac-breeze-wrap.ac-volumetric-wrap {
+  top: 53.2% !important;
+  left: -34% !important;
+  right: -34% !important;
+  height: 92% !important;
   overflow: visible !important;
+  background: none !important;
+  pointer-events: none;
+  z-index: 4;
+  transition: opacity 0.35s ease;
 }
-.ac-stream-sway {
-  transform-origin: 180px 0px;
-  animation: acBreezeSway calc(var(--ac-speed, 1.45s) * 2.2) ease-in-out infinite;
-  will-change: transform;
+.ac-mist-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
-
-/* Continuous soft silk airflow tracks so curves always read as fluid breeze, never floating sticks */
-.ac-ribbon-track {
-  fill: none;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  stroke: rgba(61, 91, 73, 0.24);
-  stroke-width: 2.0;
-  opacity: var(--ac-alpha, 0.88);
+/* Whisper-subtle thermal stage atmosphere driven by --ac-frost (0 at 30°C -> 1 at 16°C) */
+.cinema-stage-box {
+  position: relative;
 }
-.ac-ribbon-track.secondary {
-  stroke: rgba(93, 125, 105, 0.18);
-  stroke-width: 1.5;
+.cinema-stage-box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: rgba(116, 154, 136, calc(var(--ac-frost, 0.4) * 0.065));
+  transition: background-color 0.35s ease;
+  z-index: 0;
 }
-[data-theme="dark"] .ac-ribbon-track {
-  stroke: rgba(198, 213, 104, 0.20);
+[data-theme="dark"] .cinema-stage-box::before {
+  background-color: rgba(131, 168, 150, calc(var(--ac-frost, 0.4) * 0.065));
 }
-[data-theme="dark"] .ac-ribbon-track.secondary {
-  stroke: rgba(131, 153, 138, 0.18);
+.cinema-stage-box .cinema-product-wrap {
+  position: relative;
+  z-index: 2;
 }
-
-/* Flowing high-contrast sinuous silk wind crests gliding down the curves */
-.ac-ribbon-flow {
-  fill: none;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-  stroke-dasharray: 84 156;
-  stroke-dashoffset: 240;
-  opacity: var(--ac-alpha, 0.90);
-  animation: acSilkGlide var(--ac-speed, 1.45s) cubic-bezier(0.32, 0.06, 0.56, 0.94) infinite;
-  will-change: stroke-dashoffset;
-}
-.ac-ribbon-flow.primary {
-  stroke: #2F513D;
-  stroke-width: 2.8;
-}
-.ac-ribbon-flow.secondary {
-  stroke: #547A64;
-  stroke-width: 2.1;
-  stroke-dasharray: 68 172;
-}
-.ac-ribbon-flow.accent {
-  stroke: #6F8729;
-  stroke-width: 2.5;
-  stroke-dasharray: 92 148;
-}
-[data-theme="dark"] .ac-ribbon-flow.primary {
-  stroke: #C6D568;
-}
-[data-theme="dark"] .ac-ribbon-flow.secondary {
-  stroke: #93B3A0;
-}
-[data-theme="dark"] .ac-ribbon-flow.accent {
-  stroke: #EAE8DC;
-}
-.ac-ribbon-flow.r1 { animation-delay: -0.25s; }
-.ac-ribbon-flow.r2 { animation-delay: -0.78s; }
-.ac-ribbon-flow.r3 { animation-delay: -0.10s; }
-.ac-ribbon-flow.r4 { animation-delay: -0.52s; }
-.ac-ribbon-flow.r5 { animation-delay: -1.04s; }
-
-/* Delicate drifting cool-air motes for tactile depth & speed feedback */
-.ac-cool-mote {
-  fill: #3D5B49;
-  opacity: 0;
-  animation: acMoteFloat calc(var(--ac-speed, 1.45s) * 1.25) ease-in-out infinite;
-  will-change: transform, opacity;
-}
-.ac-cool-mote.m3 { fill: #6F8729; }
-[data-theme="dark"] .ac-cool-mote { fill: #C6D568; }
-[data-theme="dark"] .ac-cool-mote.m2,
-[data-theme="dark"] .ac-cool-mote.m4 { fill: #EAE8DC; }
-.ac-cool-mote.m1 { animation-delay: -0.15s; }
-.ac-cool-mote.m2 { animation-delay: -0.58s; }
-.ac-cool-mote.m3 { animation-delay: -0.92s; }
-.ac-cool-mote.m4 { animation-delay: -0.34s; }
-.ac-cool-mote.m5 { animation-delay: -1.18s; }
-
-@keyframes acSilkGlide {
-  0%   { stroke-dashoffset: 240; }
-  100% { stroke-dashoffset: 0; }
-}
-@keyframes acBreezeSway {
-  0%, 100% { transform: translateX(-3px); }
-  50%      { transform: translateX(3px); }
-}
-@keyframes acMistCloudDrift {
-  0%   { opacity: 0; transform: translateY(-6px) scale(0.84, 0.72); }
-  30%  { opacity: calc(var(--ac-alpha, 0.88) * 0.92); }
-  100% { opacity: 0; transform: translateY(44px) scale(1.24, 1.18); }
-}
-@keyframes acMoteFloat {
-  0%   { opacity: 0; transform: translate(0px, 0px) scale(0.7); }
-  22%  { opacity: calc(var(--ac-alpha, 0.88) * 0.86); }
-  55%  { transform: translate(6px, 56px) scale(1.0); }
-  100% { opacity: 0; transform: translate(-5px, 118px) scale(0.5); }
+.cinema-stage-box .cinema-telemetry-bar {
+  z-index: 6;
 }
 @media (min-width: 720px) {
   .see-connect-stage {

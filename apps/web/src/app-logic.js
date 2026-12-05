@@ -3240,37 +3240,306 @@
         controllable: true, controlType: 'amps', controlVal: 16, controlMin: 6, controlMax: 32, controlStep: 2, controlUnit: 'A', controlLabel: 'Charge Rate', motionDesc: 'Standby · Solar Surge Charging Ready' }
     ];
 
+    /* ========================================================================
+       VOLUMETRIC COOL-AIR MIST ENGINE (60FPS DYSON / APPLE WEATHER FLUID SIM)
+       ======================================================================== */
+    const _acMistEngine = {
+      active: false,
+      tempVal: 24,
+      rafId: 0,
+      lastTs: 0,
+      time: 0,
+      sprites: {},
+      instances: new WeakMap(),
+      activeCanvases: new Set()
+    };
+
+    function _createAcMistSprite(r, g, b, seed) {
+      const sz = 128;
+      const c = document.createElement('canvas');
+      c.width = sz;
+      c.height = sz;
+      const ctx = c.getContext('2d');
+      if (!ctx) return c;
+      // Multi-lobe Gaussian-feathered vapor puff (organic cloud, zero hard circles)
+      const lobes = [
+        { ox: 0, oy: 0, rad: 46, a: 0.36 },
+        { ox: -16 + (seed % 5) * 2, oy: -6, rad: 34, a: 0.24 },
+        { ox: 18 - (seed % 4) * 2, oy: -4, rad: 36, a: 0.24 },
+        { ox: -10, oy: 12, rad: 30, a: 0.18 },
+        { ox: 12, oy: 10, rad: 32, a: 0.18 }
+      ];
+      lobes.forEach(lb => {
+        const cx = sz * 0.5 + lb.ox;
+        const cy = sz * 0.5 + lb.oy;
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, lb.rad);
+        grad.addColorStop(0, `rgba(${r},${g},${b},${lb.a})`);
+        grad.addColorStop(0.38, `rgba(${r},${g},${b},${(lb.a * 0.52).toFixed(3)})`);
+        grad.addColorStop(0.72, `rgba(${r},${g},${b},${(lb.a * 0.14).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, lb.rad, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      return c;
+    }
+
+    function _getAcMistSpriteBank(isDark) {
+      const key = isDark ? 'dark' : 'light';
+      if (_acMistEngine.sprites[key]) return _acMistEngine.sprites[key];
+      if (isDark) {
+        _acMistEngine.sprites[key] = {
+          deep: [
+            _createAcMistSprite(136, 174, 154, 1),
+            _createAcMistSprite(148, 184, 166, 2)
+          ],
+          mid: [
+            _createAcMistSprite(216, 226, 214, 3),
+            _createAcMistSprite(192, 212, 198, 4)
+          ],
+          accent: [
+            _createAcMistSprite(198, 213, 104, 5)
+          ]
+        };
+      } else {
+        // Airy frosted eucalyptus-sage body + crisp alpine-white scattering on Sand Ivory
+        _acMistEngine.sprites[key] = {
+          deep: [
+            _createAcMistSprite(96, 132, 114, 1),
+            _createAcMistSprite(110, 146, 128, 2)
+          ],
+          mid: [
+            _createAcMistSprite(136, 168, 152, 3),
+            _createAcMistSprite(154, 182, 168, 4)
+          ],
+          accent: [
+            _createAcMistSprite(255, 255, 255, 5)
+          ]
+        };
+      }
+      return _acMistEngine.sprites[key];
+    }
+
+    function _spawnAcMistPuff(p, randomLife) {
+      // Louver spans x ∈ [0.34, 0.66] of the wide volumetric canvas
+      const layerRoll = Math.random();
+      p.layer = layerRoll < 0.28 ? 'veil' : (layerRoll < 0.74 ? 'plume' : 'frost');
+      const spread = p.layer === 'veil' ? 0.28 : 0.30;
+      p.x = 0.5 + (Math.random() - 0.5) * spread;
+      p.y = 0.04 + Math.random() * 0.04;
+      p.life = randomLife ? Math.random() : 0;
+      p.maxLife = p.layer === 'veil'
+        ? (1.8 + Math.random() * 0.9)
+        : (2.7 + Math.random() * 1.4);
+      p.baseVx = (p.x - 0.5) * (0.22 + Math.random() * 0.18);
+      p.baseVy = p.layer === 'veil'
+        ? (0.14 + Math.random() * 0.07)
+        : (0.19 + Math.random() * 0.10);
+      p.size = p.layer === 'veil'
+        ? (38 + Math.random() * 20)
+        : (34 + Math.random() * 24);
+      p.aspect = p.layer === 'veil'
+        ? (1.95 + Math.random() * 0.45)
+        : (1.42 + Math.random() * 0.42);
+      p.phase = Math.random() * Math.PI * 2;
+      p.curlFreq = 1.15 + Math.random() * 0.85;
+      p.rot = (Math.random() - 0.5) * 0.26;
+      p.rotSpeed = (Math.random() - 0.5) * 0.14;
+      p.spriteIdx = Math.floor(Math.random() * 2);
+      p.weight = 0.70 + Math.random() * 0.42;
+      return p;
+    }
+
+    function _stepAcMistInstance(inst, dt, frost) {
+      const speedScale = 0.62 + frost * 0.98;
+      const fanBoost = 0.82 + frost * 0.52;
+      const t = _acMistEngine.time;
+      for (let i = 0; i < inst.puffs.length; i++) {
+        const p = inst.puffs[i];
+        p.life += (dt * speedScale) / p.maxLife;
+        if (p.life >= 1 || p.y > 0.96) {
+          _spawnAcMistPuff(p, false);
+          continue;
+        }
+        const decel = 1.0 - p.life * 0.46;
+        const curlX = Math.sin(p.y * 5.4 + t * p.curlFreq + p.phase) * 0.036 * (0.35 + p.life);
+        const curlY = Math.cos(p.x * 4.8 + t * 0.85 + p.phase) * 0.011;
+        p.x += (p.baseVx * fanBoost + curlX) * dt * speedScale;
+        p.y += (p.baseVy * decel + curlY) * dt * speedScale;
+        p.rot += p.rotSpeed * dt * speedScale;
+      }
+    }
+
+    function _renderAcMistInstance(canvas, inst) {
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, w, h);
+      if (!_acMistEngine.active) return;
+
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const bank = _getAcMistSpriteBank(isDark);
+      const pct = Math.max(0, Math.min(1, (_acMistEngine.tempVal - 16) / 14));
+      const frost = 1 - pct; // 0 at 30°C -> 1 at 16°C
+      const intensity = 0.52 + frost * 0.48; // serene at 29°C, rich cool cascade at 16°C
+
+      // 1. Soft focused cool-air discharge core directly beneath the AC louver width
+      ctx.save();
+      ctx.translate(w * 0.5, h * 0.16);
+      ctx.scale(1.25, 0.72);
+      const cGrad = ctx.createRadialGradient(0, 0, w * 0.02, 0, 0, w * 0.24);
+      if (isDark) {
+        cGrad.addColorStop(0, `rgba(164, 198, 178, ${(0.20 * intensity).toFixed(3)})`);
+        cGrad.addColorStop(0.55, `rgba(131, 166, 148, ${(0.08 * intensity).toFixed(3)})`);
+        cGrad.addColorStop(1, 'rgba(131, 166, 148, 0)');
+      } else {
+        cGrad.addColorStop(0, `rgba(104, 140, 122, ${(0.18 * intensity).toFixed(3)})`);
+        cGrad.addColorStop(0.55, `rgba(130, 164, 146, ${(0.07 * intensity).toFixed(3)})`);
+        cGrad.addColorStop(1, 'rgba(130, 164, 146, 0)');
+      }
+      ctx.fillStyle = cGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 2. Layered organic volumetric cool-air vapor sheets
+      for (let i = 0; i < inst.puffs.length; i++) {
+        const p = inst.puffs[i];
+        const env = Math.sin(Math.min(1, p.life) * Math.PI);
+        const alphaBase = p.layer === 'veil' ? 0.44 : (p.layer === 'plume' ? 0.40 : 0.46);
+        const alpha = Math.pow(env, 1.2) * alphaBase * intensity * p.weight;
+        if (alpha < 0.006) continue;
+
+        let sprite;
+        if (p.layer === 'veil') {
+          sprite = bank.deep[p.spriteIdx % bank.deep.length];
+        } else if (p.layer === 'plume') {
+          sprite = bank.mid[p.spriteIdx % bank.mid.length];
+        } else {
+          sprite = bank.accent[0];
+        }
+
+        const growth = 0.80 + p.life * (p.layer === 'veil' ? 1.25 : 1.65);
+        const drawW = p.size * p.aspect * growth;
+        const drawH = p.size * (0.70 + p.life * 0.46) * growth;
+
+        ctx.save();
+        ctx.globalAlpha = Math.min(0.76, alpha);
+        ctx.translate(p.x * w, p.y * h);
+        ctx.rotate(p.rot);
+        ctx.drawImage(sprite, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+        ctx.restore();
+      }
+
+      // 3. Seamless aerodynamic plume mask (guarantees ZERO rectangular canvas edges anywhere!)
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-in';
+      // Elliptical plume envelope fading cleanly to 0 at top, bottom, left, and right
+      ctx.translate(w * 0.5, h * 0.44);
+      ctx.scale(1.0, 1.0);
+      const maskGrad = ctx.createRadialGradient(0, -h * 0.08, w * 0.06, 0, h * 0.02, w * 0.44);
+      maskGrad.addColorStop(0, 'rgba(0,0,0,1)');
+      maskGrad.addColorStop(0.48, 'rgba(0,0,0,0.88)');
+      maskGrad.addColorStop(0.76, 'rgba(0,0,0,0.34)');
+      maskGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = maskGrad;
+      ctx.fillRect(-w * 0.5, -h * 0.44, w, h);
+      ctx.restore();
+
+      // Extra soft top-louver feather so mist emerges smoothly from under the AC lip
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-in';
+      const topMask = ctx.createLinearGradient(0, 0, 0, h);
+      topMask.addColorStop(0, 'rgba(0,0,0,0)');
+      topMask.addColorStop(0.11, 'rgba(0,0,0,1)');
+      topMask.addColorStop(0.68, 'rgba(0,0,0,0.82)');
+      topMask.addColorStop(0.95, 'rgba(0,0,0,0)');
+      topMask.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = topMask;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    function _tickAcMistLoop(ts) {
+      if (!_acMistEngine.active) {
+        _acMistEngine.rafId = 0;
+        return;
+      }
+      const dt = _acMistEngine.lastTs ? Math.min(0.05, (ts - _acMistEngine.lastTs) / 1000) : 0.016;
+      _acMistEngine.lastTs = ts;
+      _acMistEngine.time += dt;
+
+      const pct = Math.max(0, Math.min(1, (_acMistEngine.tempVal - 16) / 14));
+      const frost = 1 - pct;
+
+      let aliveCount = 0;
+      _acMistEngine.activeCanvases.forEach(canvas => {
+        if (!canvas.isConnected) {
+          _acMistEngine.activeCanvases.delete(canvas);
+          return;
+        }
+        const inst = _acMistEngine.instances.get(canvas);
+        if (!inst) return;
+        aliveCount++;
+        _stepAcMistInstance(inst, dt, frost);
+        _renderAcMistInstance(canvas, inst);
+      });
+
+      if (aliveCount > 0 && _acMistEngine.active) {
+        _acMistEngine.rafId = requestAnimationFrame(_tickAcMistLoop);
+      } else {
+        _acMistEngine.rafId = 0;
+      }
+    }
+
+    function syncACVolumetricMist(isOn, tempVal) {
+      _acMistEngine.active = !!isOn;
+      if (typeof tempVal === 'number' && !Number.isNaN(tempVal)) {
+        _acMistEngine.tempVal = tempVal;
+      }
+      const canvases = document.querySelectorAll('#cinemaMotionOverlay .ac-mist-canvas, #fs4KMotionOverlay .ac-mist-canvas, #tuneModalMotion .ac-mist-canvas');
+      const pct = Math.max(0, Math.min(1, (_acMistEngine.tempVal - 16) / 14));
+      const frost = 1 - pct;
+
+      canvases.forEach(canvas => {
+        let inst = _acMistEngine.instances.get(canvas);
+        if (!inst) {
+          const puffs = [];
+          for (let i = 0; i < 66; i++) {
+            puffs.push(_spawnAcMistPuff({}, true));
+          }
+          inst = { puffs };
+          _acMistEngine.instances.set(canvas, inst);
+          // Pre-warm fluid simulation so Frame 1 is immediately lush & mid-flow
+          for (let k = 0; k < 95; k++) {
+            _acMistEngine.time += 0.032;
+            _stepAcMistInstance(inst, 0.032, frost);
+          }
+        }
+        _acMistEngine.activeCanvases.add(canvas);
+        _renderAcMistInstance(canvas, inst);
+      });
+
+      if (_acMistEngine.active && _acMistEngine.activeCanvases.size > 0 && !_acMistEngine.rafId) {
+        _acMistEngine.lastTs = 0;
+        _acMistEngine.rafId = requestAnimationFrame(_tickAcMistLoop);
+      }
+    }
+
     function getApplianceMotionOverlay(cat, state, controlVal) {
       if (cat === 'climate') {
         const tempLabel = state ? ((controlVal ?? 24) + '°C') : 'OFF';
         return `
           <div class="appliance-motion-overlay">
             <div class="ac-live-led"><span class="ac-led-temp">${tempLabel}</span></div>
-            <div class="ac-breeze-wrap" style="${state ? '' : 'opacity:0;'}">
-              <div class="ac-mist-cloud c1" aria-hidden="true"></div>
-              <div class="ac-mist-cloud c2" aria-hidden="true"></div>
-              <svg class="ac-airflow-svg" viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true">
-                <g class="ac-stream-sway">
-                  <!-- Continuous Soft Sinuous Air-Flow Guide Tracks -->
-                  <path class="ac-ribbon-track secondary" d="M 94 2 C 58 34, 108 74, 58 116 C 32 138, 42 158, 18 178"/>
-                  <path class="ac-ribbon-track primary"   d="M 134 2 C 102 36, 152 78, 108 120 C 86 142, 102 160, 82 178"/>
-                  <path class="ac-ribbon-track primary"   d="M 180 2 C 150 38, 210 82, 174 122 C 156 144, 194 162, 180 178"/>
-                  <path class="ac-ribbon-track primary"   d="M 226 2 C 258 36, 208 78, 252 120 C 274 142, 258 160, 278 178"/>
-                  <path class="ac-ribbon-track secondary" d="M 266 2 C 302 34, 252 74, 302 116 C 328 138, 318 158, 342 178"/>
-                  <!-- Flowing High-Contrast Silk Wind Ribbons -->
-                  <path class="ac-ribbon-flow secondary r1" d="M 94 2 C 58 34, 108 74, 58 116 C 32 138, 42 158, 18 178"/>
-                  <path class="ac-ribbon-flow primary   r2" d="M 134 2 C 102 36, 152 78, 108 120 C 86 142, 102 160, 82 178"/>
-                  <path class="ac-ribbon-flow accent    r3" d="M 180 2 C 150 38, 210 82, 174 122 C 156 144, 194 162, 180 178"/>
-                  <path class="ac-ribbon-flow primary   r4" d="M 226 2 C 258 36, 208 78, 252 120 C 274 142, 258 160, 278 178"/>
-                  <path class="ac-ribbon-flow secondary r5" d="M 266 2 C 302 34, 252 74, 302 116 C 328 138, 318 158, 342 178"/>
-                </g>
-                <!-- Subtle Drifting Cool-Air Motes -->
-                <circle class="ac-cool-mote m1" cx="108" cy="18" r="2.2"/>
-                <circle class="ac-cool-mote m2" cx="148" cy="24" r="2.6"/>
-                <circle class="ac-cool-mote m3" cx="182" cy="14" r="2.8"/>
-                <circle class="ac-cool-mote m4" cx="218" cy="26" r="2.4"/>
-                <circle class="ac-cool-mote m5" cx="254" cy="18" r="2.1"/>
-              </svg>
+            <div class="ac-louver-slit" style="${state ? '' : 'opacity:0;'}" aria-hidden="true"></div>
+            <div class="ac-breeze-wrap ac-volumetric-wrap" style="${state ? '' : 'opacity:0;'}">
+              <canvas class="ac-mist-canvas" width="460" height="340" aria-hidden="true"></canvas>
             </div>
           </div>
         `;
@@ -3837,10 +4106,13 @@
             el.style.color = dev.state ? '#C6D568' : '#6c7a70';
           });
           motionEls.forEach(m => {
-            m.querySelectorAll('.ac-breeze-wrap').forEach(wrap => {
+            m.querySelectorAll('.ac-breeze-wrap, .ac-louver-slit').forEach(wrap => {
               wrap.style.opacity = dev.state ? '1' : '0';
             });
           });
+          if (typeof syncACVolumetricMist === 'function') {
+            syncACVolumetricMist(dev.state, val);
+          }
         }
 
         if (!dev.state) {
@@ -3855,18 +4127,25 @@
 
         if (dev.cat === 'climate') {
           const pct = Math.max(0, Math.min(1, (val - 16) / 14));
+          const frost = 1 - pct; // 1.0 at 16°C -> 0.0 at 30°C
           const speed = (0.92 + pct * 1.48).toFixed(2);
-          const alpha = (1.0 - pct * 0.28).toFixed(2); // 1.00 at 16°C -> 0.72 at 30°C (silky & crisp on Light & Dark)
+          const alpha = (0.64 + frost * 0.36).toFixed(2);
           const flowM3h = Math.round(950 - pct * 630);
           const rpm = Math.round(4800 - pct * 3600);
 
           motionEls.forEach(m => {
-            m.querySelectorAll('.ac-breeze-wrap').forEach(wrap => {
+            m.querySelectorAll('.ac-breeze-wrap, .ac-louver-slit').forEach(wrap => {
               wrap.style.setProperty('--ac-alpha', alpha);
               wrap.style.setProperty('--ac-speed', speed + 's');
+              wrap.style.setProperty('--ac-frost', frost.toFixed(2));
             });
           });
-          setTelemetryText(`${rpm.toLocaleString()} RPM · Flow ${flowM3h} m³/h · Frost ${Math.round((1 - pct) * 100)}%`);
+          const cinemaStage = document.querySelector('.cinema-stage-box');
+          if (cinemaStage) cinemaStage.style.setProperty('--ac-frost', frost.toFixed(2));
+          if (typeof syncACVolumetricMist === 'function') {
+            syncACVolumetricMist(true, val);
+          }
+          setTelemetryText(`${rpm.toLocaleString()} RPM · Flow ${flowM3h} m³/h · Frost ${Math.round(frost * 100)}%`);
 
         } else if (dev.cat === 'pump') {
           // Pressure: 1.6 Bar to 4.4 Bar
