@@ -32,7 +32,7 @@ export async function handleClimateRoute(req, res, pathname, method, ctx) {
     temp: c.temp,
     fan: c.fan
   });
-  store.save();
+  await store.save();
   await broadcastTelemetry();
   sendJson(res, 200, { ok: true, climate: c, watts: dev1 ? (c.power ? dev1.watts : 0) : 0, hardware: irRes });
   return true;

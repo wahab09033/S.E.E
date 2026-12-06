@@ -42,7 +42,7 @@ export async function handleDevicesRoute(req, res, pathname, method, ctx) {
 
     dev.state = targetState;
     store.state.lastSwitchTimestamps[devId] = Date.now();
-    store.addEvent(
+    await store.addEvent(
       targetState ? 'neutral' : 'ok',
       `${dev.name} turned ${targetState ? 'ON' : 'OFF'}`,
       hwResult.simulated ? 'Executed via S.E.E. Simulator.' : `Physical Tuya switch (${binding.tuyaDeviceId}) confirmed.`
@@ -63,7 +63,7 @@ export async function handleDevicesRoute(req, res, pathname, method, ctx) {
     const tuyaId = sanitizeIdString(String(body.tuyaDeviceId || ''), 64);
     const switchCode = sanitizeIdString(String(body.switchCode || 'switch_1'), 32) || 'switch_1';
     store.state.hardwareBindings.deviceMap[devId] = { tuyaDeviceId: tuyaId, switchCode };
-    store.save();
+    await store.save();
     sendJson(res, 200, { ok: true, devId, binding: store.state.hardwareBindings.deviceMap[devId] });
     return true;
   }

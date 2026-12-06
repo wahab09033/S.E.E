@@ -30,6 +30,9 @@ export function getConfig() {
   return {
     port: parseInt(process.env.PORT || '3400', 10),
     host: process.env.HOST || '127.0.0.1',
+    database: {
+      url: (process.env.DATABASE_URL || process.env.POSTGRES_URL || '').trim()
+    },
     security: {
       sessionSecret: (process.env.SEE_SESSION_SECRET || '').trim(),
       apiBearerToken: (process.env.SEE_API_TOKEN || '').trim(),

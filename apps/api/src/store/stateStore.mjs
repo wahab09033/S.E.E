@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { neon } from '@neondatabase/serverless';
 
 export function createDefaultState(cfg) {
   return {
@@ -76,36 +77,59 @@ export function createDefaultState(cfg) {
   };
 }
 
+function normalizeState(parsed, cfg) {
+  const base = createDefaultState(cfg);
+  if (!parsed || parsed.version !== 1 || !parsed.system) return base;
+  return {
+    ...base,
+    ...parsed,
+    system: { ...base.system, ...parsed.system },
+    hardwareBindings: { ...base.hardwareBindings, ...(parsed.hardwareBindings || {}) },
+    climate: { ...base.climate, ...(parsed.climate || {}) },
+    verifiedPayments: parsed.verifiedPayments || {},
+    idempotencyLedger: parsed.idempotencyLedger || {},
+    lastSwitchTimestamps: parsed.lastSwitchTimestamps || {},
+    accounts: (parsed.accounts && typeof parsed.accounts === 'object' && !Array.isArray(parsed.accounts))
+      ? parsed.accounts
+      : {}
+  };
+}
+
 export class StateStore {
   constructor(dbFilePath, cfg) {
     this.dbFilePath = dbFilePath;
     this.cfg = cfg;
-    this.state = this.load();
+    const dbUrl = cfg?.database?.url || '';
+    this.sql = dbUrl ? neon(dbUrl) : null;
+    this.schemaReadyPromise = null;
+    this.state = this.sql ? createDefaultState(cfg) : this.loadLocal();
   }
 
-  load() {
+  isPostgres() {
+    return Boolean(this.sql);
+  }
+
+  getBackendName() {
+    return this.sql ? 'neon-postgres' : 'local-json';
+  }
+
+  loadLocal() {
     try {
       if (fs.existsSync(this.dbFilePath)) {
         const parsed = JSON.parse(fs.readFileSync(this.dbFilePath, 'utf8'));
         if (parsed && parsed.version === 1 && parsed.system) {
-          parsed.verifiedPayments = parsed.verifiedPayments || {};
-          parsed.idempotencyLedger = parsed.idempotencyLedger || {};
-          parsed.lastSwitchTimestamps = parsed.lastSwitchTimestamps || {};
-          parsed.accounts = (parsed.accounts && typeof parsed.accounts === 'object' && !Array.isArray(parsed.accounts))
-            ? parsed.accounts
-            : {};
-          return parsed;
+          return normalizeState(parsed, this.cfg);
         }
       }
     } catch {
       // Fallback cleanly to default state
     }
     const fresh = createDefaultState(this.cfg);
-    this.save(fresh);
+    this.saveLocal(fresh);
     return fresh;
   }
 
-  save(nextState = this.state) {
+  saveLocal(nextState = this.state) {
     this.state = nextState;
     const dir = path.dirname(this.dbFilePath);
     fs.mkdirSync(dir, { recursive: true });
@@ -117,12 +141,133 @@ export class StateStore {
     return this.state;
   }
 
-  addEvent(type, title, detail) {
+  async ensureSchema() {
+    if (!this.sql) return;
+    if (!this.schemaReadyPromise) {
+      this.schemaReadyPromise = (async () => {
+        await this.sql`
+          CREATE TABLE IF NOT EXISTS see_state (
+            id VARCHAR(32) PRIMARY KEY,
+            payload JSONB NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )
+        `;
+        await this.sql`
+          CREATE TABLE IF NOT EXISTS see_accounts (
+            meter_key VARCHAR(16) PRIMARY KEY,
+            disco_code VARCHAR(16) NOT NULL DEFAULT 'IKEDC',
+            linked_meter_number VARCHAR(32) NOT NULL DEFAULT '',
+            theme VARCHAR(16) NOT NULL DEFAULT 'light',
+            meter_balance_ngn DOUBLE PRECISION NOT NULL DEFAULT 0,
+            tariff_rate DOUBLE PRECISION NOT NULL DEFAULT 209.5,
+            payload JSONB NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )
+        `;
+      })().catch((err) => {
+        this.schemaReadyPromise = null;
+        throw err;
+      });
+    }
+    await this.schemaReadyPromise;
+  }
+
+  async ensureLoaded() {
+    if (!this.sql) return this.state;
+    await this.ensureSchema();
+    const rows = await this.sql`SELECT payload FROM see_state WHERE id = 'primary' LIMIT 1`;
+    if (rows.length > 0 && rows[0]?.payload) {
+      const payload = typeof rows[0].payload === 'string' ? JSON.parse(rows[0].payload) : rows[0].payload;
+      this.state = normalizeState(payload, this.cfg);
+    } else {
+      this.state = createDefaultState(this.cfg);
+      await this.save(this.state);
+    }
+    return this.state;
+  }
+
+  async save(nextState = this.state) {
+    this.state = nextState;
+    if (!this.sql) {
+      return this.saveLocal(this.state);
+    }
+    await this.ensureSchema();
+    const { accounts, ...stateWithoutAccounts } = this.state;
+    const serialized = JSON.stringify(stateWithoutAccounts);
+    await this.sql`
+      INSERT INTO see_state (id, payload, updated_at)
+      VALUES ('primary', ${serialized}::jsonb, NOW())
+      ON CONFLICT (id)
+      DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
+    `;
+    return this.state;
+  }
+
+  async getAccount(meterKey) {
+    if (!this.sql) {
+      this.state.accounts = this.state.accounts || {};
+      return Object.prototype.hasOwnProperty.call(this.state.accounts, meterKey)
+        ? this.state.accounts[meterKey]
+        : null;
+    }
+    await this.ensureSchema();
+    const rows = await this.sql`SELECT payload FROM see_accounts WHERE meter_key = ${meterKey} LIMIT 1`;
+    if (rows.length === 0 || !rows[0]?.payload) return null;
+    return typeof rows[0].payload === 'string' ? JSON.parse(rows[0].payload) : rows[0].payload;
+  }
+
+  async upsertAccount(meterKey, account) {
+    if (!this.sql) {
+      this.state.accounts = this.state.accounts || {};
+      this.state.accounts[meterKey] = account;
+      this.saveLocal();
+      return account;
+    }
+    await this.ensureSchema();
+    const serialized = JSON.stringify(account);
+    await this.sql`
+      INSERT INTO see_accounts (
+        meter_key,
+        disco_code,
+        linked_meter_number,
+        theme,
+        meter_balance_ngn,
+        tariff_rate,
+        payload,
+        created_at,
+        updated_at
+      )
+      VALUES (
+        ${meterKey},
+        ${account.linkedDisCoCode || 'IKEDC'},
+        ${account.linkedMeterNumber || ''},
+        ${account.theme || 'light'},
+        ${Number(account.currentMeterBal) || 0},
+        ${Number(account.currentTariffRate) || 209.5},
+        ${serialized}::jsonb,
+        NOW(),
+        NOW()
+      )
+      ON CONFLICT (meter_key)
+      DO UPDATE SET
+        disco_code = EXCLUDED.disco_code,
+        linked_meter_number = EXCLUDED.linked_meter_number,
+        theme = EXCLUDED.theme,
+        meter_balance_ngn = EXCLUDED.meter_balance_ngn,
+        tariff_rate = EXCLUDED.tariff_rate,
+        payload = EXCLUDED.payload,
+        updated_at = NOW()
+    `;
+    return account;
+  }
+
+  async addEvent(type, title, detail) {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
     const mm = String(now.getMinutes()).padStart(2, '0');
     this.state.activityLog.unshift({ type, time: `${hh}:${mm}`, title, detail });
     if (this.state.activityLog.length > 20) this.state.activityLog.pop();
-    this.save();
+    await this.save();
   }
 }

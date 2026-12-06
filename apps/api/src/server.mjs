@@ -143,12 +143,14 @@ export function createSeeServer(options = {}) {
         return sendJson(res, 200, {
           ok: true,
           service: 'S.E.E. Monorepo API',
+          database: store.getBackendName(),
           adapters: getAdapterStatus(),
           uptimeSec: Math.round(process.uptime())
         });
       }
 
       if (method === 'POST' && pathname === '/api/webhooks/paystack') {
+        await store.ensureLoaded();
         return await handlePaystackWebhook(req, res, clientIp, ctx);
       }
 
@@ -167,6 +169,7 @@ export function createSeeServer(options = {}) {
         enforceRateLimit(clientIp, 'api-general', 120, 60_000);
         const principal = sessions.authenticateRequest(req, cfg.security?.apiBearerToken || '');
         if (!principal) throw new HttpError(401, 'Authentication required.');
+        await store.ensureLoaded();
 
         if (await handleTelemetryRoute(req, res, pathname, method, clientIp, ctx)) return;
         if (await handleDevicesRoute(req, res, pathname, method, ctx)) return;

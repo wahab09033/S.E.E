@@ -71,19 +71,15 @@ export async function handleSystemRoute(req, res, pathname, method, ctx) {
   const accMatch = pathname.match(/^\/api\/accounts\/(\d{11,13})$/);
   if (accMatch) {
     const meterKey = accMatch[1];
-    store.state.accounts = store.state.accounts || {};
     if (method === 'GET') {
-      const record = Object.prototype.hasOwnProperty.call(store.state.accounts, meterKey)
-        ? store.state.accounts[meterKey]
-        : null;
+      const record = await store.getAccount(meterKey);
       sendJson(res, 200, { ok: true, found: Boolean(record), meterKey, account: record });
       return true;
     }
     if (method === 'PUT') {
       const body = await readJsonBody(req, 220_000);
       const sanitized = sanitizeAccountPayload(body);
-      store.state.accounts[meterKey] = sanitized;
-      store.save();
+      await store.upsertAccount(meterKey, sanitized);
       sendJson(res, 200, { ok: true, meterKey, account: sanitized });
       return true;
     }
@@ -129,9 +125,9 @@ export async function handleSystemRoute(req, res, pathname, method, ctx) {
     s.isBlackout = body.isBlackout;
     if (s.isBlackout) {
       s.bandASupplyHours = Math.max(12.0, parseFloat((s.bandASupplyHours - 0.4).toFixed(1)));
-      store.addEvent('warn', `${s.discoCode} Grid Outage`, 'Feeder dropped — failover engaged.');
+      await store.addEvent('warn', `${s.discoCode} Grid Outage`, 'Feeder dropped — failover engaged.');
     } else {
-      store.addEvent('ok', `${s.discoCode} Grid Restored`, 'Utility voltage nominal at 231V.');
+      await store.addEvent('ok', `${s.discoCode} Grid Restored`, 'Utility voltage nominal at 231V.');
     }
   }
   if (typeof body.isSurge === 'boolean') s.isSurge = s.powerSetup.hasSolar ? body.isSurge : false;
@@ -139,7 +135,7 @@ export async function handleSystemRoute(req, res, pathname, method, ctx) {
     const cleanBindings = sanitizeHardwareBindingsPatch(body.hardwareBindings);
     store.state.hardwareBindings = { ...store.state.hardwareBindings, ...cleanBindings };
   }
-  store.save();
+  await store.save();
   await broadcastTelemetry();
   sendJson(res, 200, { ok: true, system: s, hardwareBindings: store.state.hardwareBindings });
   return true;

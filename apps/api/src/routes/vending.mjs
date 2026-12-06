@@ -15,7 +15,7 @@ export async function handlePaystackWebhook(req, res, clientIp, ctx) {
     const amountNgn = Math.round(Number(event.data.amount || 0) / 100);
     if (ref && amountNgn >= 500) {
       store.state.verifiedPayments[ref] = { amountNgn, verifiedAt: new Date().toISOString(), consumed: false };
-      store.save();
+      await store.save();
     }
   }
   sendJson(res, 200, { ok: true });
@@ -93,7 +93,7 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
     }
     const payload = { receipt, meterBalanceNgn: store.state.system.meterBalanceNgn };
     if (idemKey) store.state.idempotencyLedger[idemKey] = payload;
-    store.addEvent(
+    await store.addEvent(
       'ok',
       `${receipt.discoCode} ${receipt.meterType === 'postpaid' ? 'Bill Paid' : 'STS Token Vended'}`,
       `₦${receipt.amountNgn.toLocaleString()} (+${receipt.kwhCredited} kWh) · ${receipt.provider}`

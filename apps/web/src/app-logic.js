@@ -1254,7 +1254,8 @@
           controlMin: d.controlMin, controlMax: d.controlMax, controlStep: d.controlStep,
           controlUnit: d.controlUnit, controlLabel: d.controlLabel, motionDesc: d.motionDesc
         })) : [],
-        vendingTransactions: typeof vendingTransactions !== 'undefined' ? JSON.parse(JSON.stringify(vendingTransactions)) : []
+        vendingTransactions: typeof vendingTransactions !== 'undefined' ? JSON.parse(JSON.stringify(vendingTransactions)) : [],
+        updatedAt: new Date().toISOString()
       };
     }
 
@@ -1320,7 +1321,7 @@
       return true;
     }
 
-    function saveAppState() {
+    function saveAppState(skipCloudPush = false) {
       try {
         if (typeof localStorage === 'undefined') return;
         const meterKey = getActiveAccountKey();
@@ -1330,11 +1331,35 @@
         writeAccountsDb(db);
         localStorage.setItem(SEE_ACTIVE_METER_KEY, meterKey);
         localStorage.removeItem('see_user_avatar_v1');
-        if (typeof window.__seePushAccountRecord === 'function') {
+        if (!skipCloudPush && typeof window.__seePushAccountRecord === 'function') {
           window.__seePushAccountRecord(meterKey, snapshot);
         }
       } catch (e) {}
     }
+
+    window.__seeHydrateFromCloud = function (meterKey, serverRec, onlyIfNewer = false) {
+      try {
+        if (!serverRec || !meterKey || getActiveAccountKey() !== meterKey) return false;
+        const db = readAccountsDb();
+        const localRec = db[meterKey];
+        if (onlyIfNewer && localRec?.updatedAt && serverRec.updatedAt) {
+          if (new Date(localRec.updatedAt).getTime() >= new Date(serverRec.updatedAt).getTime()) {
+            return false;
+          }
+        }
+        hydrateAccountSnapshot(serverRec);
+        db[meterKey] = serverRec;
+        writeAccountsDb(db);
+        if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
+        if (typeof syncProfileQuickSpecs === 'function') syncProfileQuickSpecs();
+        if (typeof renderInsightsDashboard === 'function') renderInsightsDashboard();
+        if (typeof renderVendingHistory === 'function') renderVendingHistory();
+        if (typeof renderAllUserAvatars === 'function') renderAllUserAvatars();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    };
 
     function loadAppState() {
       try {
@@ -2492,23 +2517,25 @@
         if (typeof renderVendingHistory === 'function') renderVendingHistory();
         if (typeof renderAiWelcomeState === 'function') renderAiWelcomeState();
         if (typeof renderAllUserAvatars === 'function') renderAllUserAvatars();
-        if (typeof saveAppState === 'function') saveAppState();
-
-        // Check real backend database for persisted record of this meter
+        // Check Neon Postgres backend before pushing defaults on a fresh login/device
         if (!existingAccount && typeof window.__seeFetchAccountRecord === 'function') {
+          if (typeof saveAppState === 'function') saveAppState(true);
           window.__seeFetchAccountRecord(meterKey).then((serverRec) => {
             if (serverRec && getActiveAccountKey() === meterKey) {
-              hydrateAccountSnapshot(serverRec);
-              const db = readAccountsDb();
-              db[meterKey] = serverRec;
-              writeAccountsDb(db);
-              if (typeof syncHomeDashboard === 'function') syncHomeDashboard();
-              if (typeof syncProfileQuickSpecs === 'function') syncProfileQuickSpecs();
-              if (typeof renderInsightsDashboard === 'function') renderInsightsDashboard();
-              if (typeof renderVendingHistory === 'function') renderVendingHistory();
-              if (typeof renderAllUserAvatars === 'function') renderAllUserAvatars();
+              window.__seeHydrateFromCloud(meterKey, serverRec, false);
+            } else if (getActiveAccountKey() === meterKey && typeof saveAppState === 'function') {
+              saveAppState(false);
             }
-          }).catch(() => {});
+          }).catch(() => {
+            if (typeof saveAppState === 'function') saveAppState(false);
+          });
+        } else {
+          if (typeof saveAppState === 'function') saveAppState(false);
+          if (typeof window.__seeFetchAccountRecord === 'function') {
+            window.__seeFetchAccountRecord(meterKey).then((serverRec) => {
+              if (serverRec) window.__seeHydrateFromCloud(meterKey, serverRec, true);
+            }).catch(() => {});
+          }
         }
       }
 

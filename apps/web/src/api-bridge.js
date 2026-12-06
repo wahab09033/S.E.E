@@ -336,6 +336,16 @@
       wrapAppMutations();
       connectTelemetryStream();
       if (data.telemetry) applyTelemetryFrame(data.telemetry);
+      // Sync active meter account from persistent cloud database across devices/logins
+      try {
+        const activeMeterKey = localStorage.getItem('see_active_meter_v2');
+        if (activeMeterKey && typeof window.__seeFetchAccountRecord === 'function') {
+          const serverRec = await window.__seeFetchAccountRecord(activeMeterKey);
+          if (serverRec && typeof window.__seeHydrateFromCloud === 'function') {
+            window.__seeHydrateFromCloud(activeMeterKey, serverRec, true);
+          }
+        }
+      } catch {}
       console.log('S.E.E. Live Backend Bridge connected (authenticated):', bridgeState.adapters);
     } catch (err) {
       console.warn('S.E.E. running standalone (backend bridge unavailable):', err.message);
