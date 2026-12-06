@@ -27,9 +27,13 @@ export async function handleTelemetryRoute(req, res, pathname, method, clientIp,
       'Cache-Control': 'no-cache, no-transform',
       Connection: 'keep-alive'
     });
-    sseClients.set(res, clientIp);
     const first = await computeLiveTelemetry();
     res.write(`event: telemetry\ndata: ${JSON.stringify(first)}\n\n`);
+    if (process.env.VERCEL) {
+      res.end();
+      return true;
+    }
+    sseClients.set(res, clientIp);
     req.on('close', () => sseClients.delete(res));
     return true;
   }

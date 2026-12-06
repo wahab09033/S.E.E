@@ -12,6 +12,15 @@ export function sendJson(res, status, data, extraHeaders = {}) {
 }
 
 export async function readRawBody(req, maxBytes = 262_144) {
+  if (req.readableEnded && req.body !== undefined) {
+    const buf = Buffer.isBuffer(req.body)
+      ? req.body
+      : typeof req.body === 'string'
+        ? Buffer.from(req.body, 'utf8')
+        : Buffer.from(JSON.stringify(req.body), 'utf8');
+    if (buf.length > maxBytes) throw new HttpError(413, 'Request payload too large.');
+    return buf;
+  }
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {

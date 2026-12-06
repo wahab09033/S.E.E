@@ -3,6 +3,12 @@ import os from 'node:os';
 import { createSeeServer } from '../apps/api/src/server.mjs';
 import { getConfig } from '../apps/api/src/config.mjs';
 
+export const config = {
+  api: {
+    bodyParser: false
+  }
+};
+
 let instance = null;
 
 function getHandler() {
@@ -16,5 +22,9 @@ function getHandler() {
 
 export default function handler(req, res) {
   const srv = getHandler();
-  srv.emit('request', req, res);
+  return new Promise((resolve) => {
+    res.once('finish', resolve);
+    res.once('close', resolve);
+    srv.emit('request', req, res);
+  });
 }

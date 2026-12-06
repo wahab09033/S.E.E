@@ -1,11 +1,22 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index.mjs" },
     { "source": "/packages/(.*)", "destination": "/packages/$1" },
     { "source": "/src/(.*)", "destination": "/apps/web/src/$1" },
     { "source": "/assets/(.*)", "destination": "/apps/web/assets/$1" },
+    { "source": "/favicon.ico", "destination": "/apps/web/assets/favicon.ico" },
     { "source": "/manifest.webmanifest", "destination": "/apps/web/manifest.webmanifest" },
     { "source": "/(.*)", "destination": "/apps/web/index.html" }
   ]

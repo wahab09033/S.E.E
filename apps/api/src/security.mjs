@@ -137,6 +137,10 @@ export class RateLimiter {
 }
 
 export function getClientIp(req) {
+  if (process.env.VERCEL) {
+    const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    if (fwd) return fwd;
+  }
   return req.socket?.remoteAddress || '127.0.0.1';
 }
 

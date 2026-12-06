@@ -1,0 +1,7 @@
+.git
+.env
+.env.*
+.impeccable
+apps/api/data
+*.log
+README.md
