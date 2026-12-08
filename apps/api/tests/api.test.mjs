@@ -239,3 +239,158 @@ test('Per-meter account isolation: separate avatars, residents & settings across
     await stop();
   }
 });
+
+test('Phase 1 Production DisCo API: all 11 DisCos, VTpass live verify/vend/099-requery & Paystack server verify', async () => {
+  const { VtpassAdapter } = await import('../src/adapters/vtpass.mjs');
+
+  const vtpassCalls = [];
+  const mockVtpassFetch = async (url, init) => {
+    const body = JSON.parse(init.body || '{}');
+    vtpassCalls.push({ url, body });
+    if (url.endsWith('/merchant-verify')) {
+      return {
+        ok: true,
+        json: async () => ({
+          code: '000',
+          content: {
+            Customer_Name: 'WAHAB OLANIYI',
+            Address: '12 Adeola Odeku, Victoria Island, Lagos',
+            Customer_Arrears: '0',
+            Min_Purchase_Amount: '1000',
+            Customer_Account_Type: 'Band A MD'
+          }
+        })
+      };
+    }
+    if (url.endsWith('/pay')) {
+      // Simulate real VTPass 099 Processing -> triggers auto-requery!
+      return { ok: true, json: async () => ({ code: '099', response_description: 'TRANSACTION IS PROCESSING' }) };
+    }
+    if (url.endsWith('/requery')) {
+      return {
+        ok: true,
+        json: async () => ({
+          code: '000',
+          purchased_code: 'Token : 48192048918204913382',
+          units: '44.4 kWh',
+          content: { transactions: { status: 'delivered', amount: 10000 } }
+        })
+      };
+    }
+    throw new Error('Unexpected VTPass URL: ' + url);
+  };
+
+  const mockPaystackFetch = async (url) => {
+    if (url.includes('/transaction/initialize')) {
+      return {
+        ok: true,
+        json: async () => ({
+          status: true,
+          data: { reference: 'SEE_PS_TEST_123', access_code: 'acc_test', authorization_url: 'https://checkout.paystack.com/acc_test' }
+        })
+      };
+    }
+    if (url.includes('/transaction/verify/SEE_PS_TEST_123')) {
+      return {
+        ok: true,
+        json: async () => ({
+          status: true,
+          data: { status: 'success', reference: 'SEE_PS_TEST_123', amount: 1000000, channel: 'card', customer: { email: 'wahab@myseehub.app' } }
+        })
+      };
+    }
+    return { ok: false, json: async () => ({ status: false, message: 'Not found' }) };
+  };
+
+  const liveVtpass = new VtpassAdapter(
+    { mode: 'sandbox', baseUrl: 'https://sandbox.vtpass.com/api', apiKey: 'test-api', secretKey: 'SK_test', enabled: true },
+    mockVtpassFetch
+  );
+
+  const cfg = getConfig();
+  cfg.security.paystackSecretKey = 'sk_test_mock_secret';
+  cfg.security.paystackPublicKey = 'pk_test_mock_public';
+
+  const { server } = createSeeServer({
+    config: cfg,
+    dbPath: makeTempDb(),
+    vtpass: liveVtpass,
+    fetchImpl: mockPaystackFetch
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  try {
+    const cookie = await createSessionCookie(base);
+    const authHeaders = { 'Content-Type': 'application/json', Cookie: cookie, Origin: base };
+
+    // 1. Check /api/vending/config exposes all 11 DisCos & public status without leaking secrets
+    const cfgRes = await fetch(`${base}/api/vending/config`, { headers: { Cookie: cookie } });
+    assert.equal(cfgRes.status, 200);
+    const vcfg = await cfgRes.json();
+    assert.equal(vcfg.vtpassLive, true);
+    assert.equal(vcfg.vtpassMode, 'sandbox');
+    assert.equal(vcfg.paystackEnabled, true);
+    assert.equal(vcfg.paystackPublicKey, 'pk_test_mock_public');
+    assert.equal(vcfg.supportedDiscos.length, 11);
+    assert.ok(vcfg.supportedDiscos.some(d => d.code === 'KEDCO' && d.serviceID === 'kano-electric'));
+    assert.ok(vcfg.supportedDiscos.some(d => d.code === 'YEDC' && d.serviceID === 'yola-electric'));
+    assert.equal('paystackSecretKey' in vcfg, false);
+
+    // 2. Verify VTPass Sandbox test meter 1111111111111 + JED -> jos-electric alias
+    const verRes = await fetch(`${base}/api/meters/verify`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ discoCode: 'JED', meterNumber: '1111111111111', meterType: 'prepaid' })
+    });
+    assert.equal(verRes.status, 200);
+    const ver = await verRes.json();
+    assert.equal(ver.verification.simulated, false);
+    assert.equal(ver.verification.customerName, 'WAHAB OLANIYI');
+    assert.equal(ver.verification.serviceID, 'jos-electric');
+    assert.equal(ver.verification.band, 'A');
+
+    // 3. Reject live vend without verified Paystack reference (402)
+    const unpaidRes = await fetch(`${base}/api/vending/pay`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ discoCode: 'EKEDC', meterNumber: '1111111111111', amountNgn: 10000 })
+    });
+    assert.equal(unpaidRes.status, 402);
+
+    // 4. Initialize Paystack -> Verify Server-Side -> Vend -> Auto-Requery 099 -> Real 20-digit STS Token!
+    const initRes = await fetch(`${base}/api/vending/paystack/initialize`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ amountNgn: 10000, email: 'wahab@myseehub.app', discoCode: 'EKEDC', meterNumber: '1111111111111' })
+    });
+    assert.equal(initRes.status, 200);
+    const initData = await initRes.json();
+    assert.equal(initData.reference, 'SEE_PS_TEST_123');
+
+    const psVerRes = await fetch(`${base}/api/vending/paystack/verify`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ reference: 'SEE_PS_TEST_123' })
+    });
+    assert.equal(psVerRes.status, 200);
+    const psVer = await psVerRes.json();
+    assert.equal(psVer.verified, true);
+    assert.equal(psVer.amountNgn, 10000);
+
+    const vendRes = await fetch(`${base}/api/vending/pay`, {
+      method: 'POST',
+      headers: { ...authHeaders, 'Idempotency-Key': 'phase1-live-test-01' },
+      body: JSON.stringify({ discoCode: 'EKEDC', meterNumber: '1111111111111', amountNgn: 10000, paymentReference: 'SEE_PS_TEST_123' })
+    });
+    assert.equal(vendRes.status, 200);
+    const vend = await vendRes.json();
+    assert.equal(vend.receipt.simulated, false);
+    assert.equal(vend.receipt.token, '4819 2048 9182 0491 3382');
+    assert.equal(vend.receipt.kwhCredited, 44.4);
+    assert.ok(vtpassCalls.some(c => c.url.endsWith('/requery')));
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise(resolve => server.close(resolve));
+  }
+});

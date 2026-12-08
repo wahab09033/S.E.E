@@ -11,9 +11,38 @@
   const bridgeState = {
     connected: false,
     adapters: { tuya: 'simulator', solarman: 'simulator', vtpass: 'simulator' },
+    vendingConfig: { vtpassLive: false, vtpassMode: 'simulator', paystackEnabled: false, paystackPublicKey: '', requirePaymentProof: false },
     hardwareBindings: { ctClampDeviceId: '', solarmanStationId: '', irBlasterId: '', acRemoteId: '', deviceMap: {} },
     sse: null,
     syncingFromServer: false
+  };
+
+  function loadPaystackInlineScript() {
+    if (typeof window.PaystackPop !== 'undefined') return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-see-paystack]');
+      if (existing) {
+        existing.addEventListener('load', resolve, { once: true });
+        existing.addEventListener('error', reject, { once: true });
+        return;
+      }
+      const sc = document.createElement('script');
+      sc.src = 'https://js.paystack.co/v1/inline.js';
+      sc.async = true;
+      sc.dataset.seePaystack = '1';
+      sc.onload = resolve;
+      sc.onerror = () => reject(new Error('Failed to load Paystack checkout script.'));
+      document.head.appendChild(sc);
+    });
+  }
+
+  window.__seeVerifyMeterLive = async function ({ discoCode, meterNumber, meterType }) {
+    if (!bridgeState.connected) return null;
+    const resp = await apiFetch('/api/meters/verify', {
+      method: 'POST',
+      body: JSON.stringify({ discoCode, meterNumber, meterType })
+    });
+    return resp?.verification || null;
   };
 
   async function apiFetch(url, opts = {}) {
@@ -271,20 +300,117 @@
       };
     }
 
-    // 5. Real VTPass STS Vending Bridge
+    // 5. Phase 1 Production VTPass + Paystack STS Vending Bridge
     if (typeof window.executeSTSPayment === 'function') {
       const origPay = window.executeSTSPayment;
-      window.executeSTSPayment = function () {
-        const r = origPay.apply(this, arguments);
+      window.executeSTSPayment = async function () {
+        const vc = bridgeState.vendingConfig || {};
         const amountNgn = typeof window.selectedAmount === 'number' ? window.selectedAmount : 25000;
         const meterNumber = window.vendingActiveMeter?.meterNo || '0142 8920 412';
         const discoCode = window.vendingActiveMeter?.discoCode || 'IKEDC';
         const meterType = typeof window.onboardMeterType !== 'undefined' ? window.onboardMeterType : 'prepaid';
+        const contactInput = (document.getElementById('vendingContactInput')?.value || '').trim();
+        const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactInput) ? contactInput : 'customer@myseehub.app';
+        const phone = contactInput.replace(/[^0-9+]/g, '').length >= 10 ? contactInput.replace(/[^0-9+]/g, '') : '08034128920';
+
+        // LIVE MODE (VTPass Live/Sandbox + Paystack Checkout)
+        if (bridgeState.connected && vc.requirePaymentProof) {
+          if (!vc.paystackEnabled) {
+            if (typeof window.toast === 'function') {
+              window.toast('Live vending requires PAYSTACK_PUBLIC_KEY & PAYSTACK_SECRET_KEY configured on the server.');
+            }
+            return;
+          }
+          const payBtn = document.getElementById('vendingPayBtn');
+          if (payBtn) { payBtn.disabled = true; payBtn.innerText = 'Opening Secure Paystack Checkout…'; }
+          try {
+            const init = await apiFetch('/api/vending/paystack/initialize', {
+              method: 'POST',
+              body: JSON.stringify({ amountNgn, email, discoCode, meterNumber, meterType })
+            });
+            await loadPaystackInlineScript();
+            const handler = window.PaystackPop.setup({
+              key: init.publicKey || vc.paystackPublicKey,
+              email,
+              amount: Math.round(amountNgn * 100),
+              currency: 'NGN',
+              ref: init.reference,
+              onClose: () => {
+                if (typeof window.renderVendingCalculator === 'function') window.renderVendingCalculator();
+                if (typeof window.toast === 'function') window.toast('Payment window closed.');
+              },
+              callback: async (psResp) => {
+                try {
+                  if (typeof window.toast === 'function') window.toast('Payment received — verifying & generating 20-digit STS token…');
+                  await apiFetch('/api/vending/paystack/verify', {
+                    method: 'POST',
+                    body: JSON.stringify({ reference: psResp.reference })
+                  });
+                  const idemKey = `vend-live-${psResp.reference}`;
+                  const vendResp = await apiFetch('/api/vending/pay', {
+                    method: 'POST',
+                    headers: { 'Idempotency-Key': idemKey },
+                    body: JSON.stringify({
+                      discoCode,
+                      meterNumber,
+                      meterType,
+                      amountNgn,
+                      phone,
+                      paymentReference: psResp.reference,
+                      method: 'Paystack Live'
+                    })
+                  });
+                  const rcp = vendResp?.receipt;
+                  if (rcp) {
+                    if (Array.isArray(window.vendingTransactions)) {
+                      window.vendingTransactions.unshift({
+                        id: rcp.txId,
+                        dateLabel: 'Just now',
+                        discoCode: rcp.discoCode,
+                        meterNo: rcp.meterNumber,
+                        amountNgn: rcp.amountNgn,
+                        feeNgn: 0,
+                        kwh: rcp.kwhCredited,
+                        method: 'Paystack Live',
+                        token: rcp.token,
+                        applied: false
+                      });
+                    }
+                    const subEl = document.getElementById('vaultSubHeader');
+                    const tokEl = document.getElementById('vaultTokenNumber');
+                    const metaEl = document.getElementById('vaultMetaSummary');
+                    const applyEl = document.getElementById('vaultApplyUnitsText');
+                    if (subEl) subEl.innerText = `Enter this 20-digit token into ${rcp.discoCode} Meter ${rcp.meterNumber}:`;
+                    if (tokEl) tokEl.innerText = rcp.token;
+                    if (metaEl) metaEl.innerText = `Paid ₦${rcp.amountNgn.toLocaleString()} · ${rcp.provider} · Ref ${rcp.txId}`;
+                    if (applyEl) applyEl.innerText = `Apply to Meter (+${Number(rcp.kwhCredited || 0).toFixed(1)} kWh)`;
+                    if (typeof window.renderVendingHistory === 'function') window.renderVendingHistory();
+                    if (typeof window.saveAppState === 'function') window.saveAppState();
+                    document.getElementById('stsVaultModal')?.classList.add('active');
+                    if (typeof window.animateStsVaultReveal === 'function') window.animateStsVaultReveal(rcp.token);
+                  }
+                } catch (err) {
+                  if (typeof window.toast === 'function') window.toast(err.message || 'Token vending failed. Contact support with ref ' + psResp.reference);
+                } finally {
+                  if (typeof window.renderVendingCalculator === 'function') window.renderVendingCalculator();
+                }
+              }
+            });
+            handler.openIframe();
+          } catch (err) {
+            if (typeof window.renderVendingCalculator === 'function') window.renderVendingCalculator();
+            if (typeof window.toast === 'function') window.toast(err.message || 'Unable to start Paystack checkout.');
+          }
+          return;
+        }
+
+        // SIMULATOR MODE (No VTPass/Paystack keys set yet)
+        const r = origPay.apply(this, arguments);
         const idemKey = `vend-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
         apiFetch('/api/vending/pay', {
           method: 'POST',
           headers: { 'Idempotency-Key': idemKey },
-          body: JSON.stringify({ discoCode, meterNumber, meterType, amountNgn })
+          body: JSON.stringify({ discoCode, meterNumber, meterType, amountNgn, phone })
         }).then((resp) => {
           if (resp?.receipt?.token) {
             const tokEl = document.getElementById('vaultTokenNumber');
@@ -332,6 +458,11 @@
       bridgeState.connected = true;
       bridgeState.adapters = data.adapters || bridgeState.adapters;
       bridgeState.hardwareBindings = data.state?.hardwareBindings || bridgeState.hardwareBindings;
+      try {
+        const vCfg = await apiFetch('/api/vending/config');
+        bridgeState.vendingConfig = vCfg;
+        window.__seeVendingConfig = vCfg;
+      } catch {}
       injectHardwareBridgePanel();
       wrapAppMutations();
       connectTelemetryStream();

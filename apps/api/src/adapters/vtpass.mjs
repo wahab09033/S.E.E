@@ -1,25 +1,73 @@
 import crypto from 'node:crypto';
 
-const DISCO_REGISTRY = {
-  IKEDC: { serviceID: 'ikeja-electric', name: 'Ikeja Electric', area: 'Lekki Phase 1, Lagos', feeder: 'Ikeja 33kV Express', band: 'A', rate: 209.50 },
-  EKEDC: { serviceID: 'eko-electric', name: 'Eko Electric', area: 'Victoria Island, Lagos', feeder: 'Eko Island 33kV', band: 'A', rate: 209.50 },
-  AEDC:  { serviceID: 'abuja-electric', name: 'Abuja Electric', area: 'Maitama, FCT Abuja', feeder: 'Abuja Central 33kV', band: 'A', rate: 209.50 },
-  IBEDC: { serviceID: 'ibadan-electric', name: 'Ibadan Electric', area: 'Bodija, Ibadan', feeder: 'Ibadan North 33kV', band: 'A', rate: 209.50 },
-  EEDC:  { serviceID: 'enugu-electric', name: 'Enugu Electric', area: 'Independence Layout, Enugu', feeder: 'Enugu Metro 33kV', band: 'A', rate: 209.50 },
-  PHED:  { serviceID: 'portharcourt-electric', name: 'Port Harcourt Electric', area: 'GRA Phase 2, Port Harcourt', feeder: 'PH Industrial 33kV', band: 'A', rate: 209.50 }
+export const DISCO_REGISTRY = {
+  IKEDC:  { serviceID: 'ikeja-electric',        name: 'Ikeja Electric',          area: 'Lekki Phase 1, Lagos',          feeder: 'Ikeja 33kV Express',     band: 'A', rate: 209.50 },
+  EKEDC:  { serviceID: 'eko-electric',          name: 'Eko Electric',            area: 'Victoria Island, Lagos',        feeder: 'Eko Island 33kV',        band: 'A', rate: 209.50 },
+  AEDC:   { serviceID: 'abuja-electric',        name: 'Abuja Electric',          area: 'Maitama, FCT Abuja',            feeder: 'Abuja Central 33kV',     band: 'A', rate: 209.50 },
+  IBEDC:  { serviceID: 'ibadan-electric',       name: 'Ibadan Electric',         area: 'Bodija, Ibadan',                feeder: 'Ibadan North 33kV',      band: 'A', rate: 209.50 },
+  EEDC:   { serviceID: 'enugu-electric',        name: 'Enugu Electric',          area: 'Independence Layout, Enugu',    feeder: 'Enugu Metro 33kV',       band: 'A', rate: 209.50 },
+  PHED:   { serviceID: 'portharcourt-electric', name: 'Port Harcourt Electric',  area: 'GRA Phase 2, Port Harcourt',    feeder: 'PH Industrial 33kV',     band: 'A', rate: 209.50 },
+  KEDCO:  { serviceID: 'kano-electric',         name: 'Kano Electric',           area: 'Nasarawa GRA, Kano',            feeder: 'Kano Central 33kV',      band: 'A', rate: 209.50 },
+  KAEDCO: { serviceID: 'kaduna-electric',       name: 'Kaduna Electric',         area: 'Barnawa GRA, Kaduna',           feeder: 'Kaduna South 33kV',      band: 'A', rate: 209.50 },
+  JEDC:   { serviceID: 'jos-electric',          name: 'Jos Electric',            area: 'Rayfield, Jos',                 feeder: 'Jos Plateau 33kV',       band: 'A', rate: 209.50 },
+  BEDC:   { serviceID: 'benin-electric',        name: 'Benin Electric',          area: 'GRA Benin City, Edo',           feeder: 'Benin Metro 33kV',       band: 'A', rate: 209.50 },
+  YEDC:   { serviceID: 'yola-electric',         name: 'Yola Electric',           area: 'Jimeta, Yola',                  feeder: 'Yola North 33kV',        band: 'A', rate: 209.50 }
 };
 
+export function getSupportedDiscos() {
+  return Object.entries(DISCO_REGISTRY).map(([code, meta]) => ({
+    code,
+    serviceID: meta.serviceID,
+    name: meta.name,
+    area: meta.area
+  }));
+}
+
+function parseBandFromVtpassContent(content, fallbackBand = 'A') {
+  const raw = String(
+    content?.Customer_Account_Type ||
+    content?.Tariff_Class ||
+    content?.Band ||
+    content?.band ||
+    ''
+  ).toUpperCase();
+  const m = raw.match(/BAND\s*([A-E])|\b([A-E])\b/);
+  const band = (m && (m[1] || m[2])) || fallbackBand;
+  const bandRates = { A: 209.50, B: 140.80, C: 102.50, D: 68.00, E: 52.00 };
+  const bandHours = { A: 20, B: 16, C: 12, D: 8, E: 4 };
+  return {
+    band,
+    rate: bandRates[band] || 209.50,
+    minDailyHours: bandHours[band] || 20
+  };
+}
+
+function formatStsToken(rawVal, fallbackLabel = 'POSTPAID-RECEIPT') {
+  const raw = String(rawVal || '');
+  const digits = raw.replace(/[^0-9]/g, '');
+  if (digits.length >= 16) {
+    return digits.replace(/(\d{4})(?=\d)/g, '$1 ').trim();
+  }
+  return raw.trim() || fallbackLabel;
+}
+
 /**
- * Real VTPass Nigerian DisCo STS Metering & Electricity Vending Adapter
+ * Production VTPass Nigerian DisCo STS Metering & Electricity Vending Adapter
+ * Covers all 11 licensed Nigerian DisCos with Verify, Vend, and Auto-Requery.
  * Automatically switches between Live/Sandbox VTPass API and Simulator fallback.
  */
 export class VtpassAdapter {
-  constructor(cfg) {
+  constructor(cfg, fetchImpl = globalThis.fetch) {
     this.cfg = cfg;
+    this.fetchImpl = fetchImpl;
   }
 
   isLive() {
     return Boolean(this.cfg?.enabled);
+  }
+
+  getMode() {
+    return this.isLive() ? (this.cfg?.mode || 'sandbox') : 'simulator';
   }
 
   static formatMeterDigits(raw) {
@@ -40,26 +88,38 @@ export class VtpassAdapter {
     return `${stamp}SEE${rand}`;
   }
 
+  _headers() {
+    return {
+      'Content-Type': 'application/json',
+      'api-key': this.cfg.apiKey,
+      'secret-key': this.cfg.secretKey
+    };
+  }
+
   async verifyMeter({ discoCode = 'IKEDC', meterNumber, meterType = 'prepaid' }) {
     const digits = String(meterNumber || '').replace(/\D/g, '');
     if (digits.length < 11 || digits.length > 13) {
       throw new Error('Meter number must be 11 to 13 digits.');
     }
-    if (/^(\d)\1+$/.test(digits)) {
+    const isVtpassSandboxTestMeter =
+      this.isLive() &&
+      this.cfg?.mode === 'sandbox' &&
+      (digits === '1111111111111' || digits === '1010101010101');
+    if (!isVtpassSandboxTestMeter && /^(\d)\1+$/.test(digits)) {
       throw new Error('Invalid repeating meter serial number.');
     }
-    const disco = DISCO_REGISTRY[discoCode] || DISCO_REGISTRY.IKEDC;
+
+    const rawCode = String(discoCode || 'IKEDC').toUpperCase();
+    const normDiscoCode = rawCode === 'JED' ? 'JEDC' : rawCode;
+    const disco = DISCO_REGISTRY[normDiscoCode] || DISCO_REGISTRY.IKEDC;
+    const resolvedDiscoCode = normDiscoCode in DISCO_REGISTRY ? normDiscoCode : 'IKEDC';
     const normType = meterType === 'postpaid' ? 'postpaid' : 'prepaid';
 
     if (this.isLive()) {
-      const res = await fetch(`${this.cfg.baseUrl}/merchant-verify`, {
+      const res = await this.fetchImpl(`${this.cfg.baseUrl}/merchant-verify`, {
         method: 'POST',
-        signal: AbortSignal.timeout(10000),
-        headers: {
-          'Content-Type': 'application/json',
-          'api-key': this.cfg.apiKey,
-          'secret-key': this.cfg.secretKey
-        },
+        signal: AbortSignal.timeout(12000),
+        headers: this._headers(),
         body: JSON.stringify({
           billersCode: digits,
           serviceID: disco.serviceID,
@@ -71,24 +131,30 @@ export class VtpassAdapter {
       if (data.code !== '000' || content.error) {
         throw new Error(content.error || data.response_description || 'DisCo meter verification failed.');
       }
+      const bandMeta = parseBandFromVtpassContent(content, disco.band);
       return {
         simulated: false,
+        mode: this.cfg.mode,
         provider: `VTPass (${this.cfg.mode})`,
-        discoCode: Object.keys(DISCO_REGISTRY).find(k => DISCO_REGISTRY[k].serviceID === disco.serviceID) || discoCode,
+        discoCode: resolvedDiscoCode,
         discoName: disco.name,
+        serviceID: disco.serviceID,
         meterNumber: VtpassAdapter.formatMeterDigits(digits),
         meterRaw: digits,
         meterType: normType,
-        customerName: content.Customer_Name || 'Verified Customer',
-        address: content.Address || disco.area,
-        band: disco.band,
-        tariffRate: disco.rate,
-        arrearsNgn: Number(content.Customer_Arrears || 0),
-        minPurchaseNgn: Number(content.Min_Purchase_Amount || 500)
+        customerName: String(content.Customer_Name || 'Verified Customer').trim(),
+        address: String(content.Address || disco.area).trim(),
+        businessUnit: content.Business_Unit || '',
+        canVend: content.Can_Vend !== 'no',
+        band: bandMeta.band,
+        tariffRate: bandMeta.rate,
+        minDailyHours: bandMeta.minDailyHours,
+        arrearsNgn: Number(String(content.Customer_Arrears || '0').replace(/[^0-9.-]/g, '')) || 0,
+        minPurchaseNgn: Number(String(content.Min_Purchase_Amount || '500').replace(/[^0-9.]/g, '')) || 500
       };
     }
 
-    // Deterministic local simulator fallback across ALL 5 NERC Bands (A–E)
+    // Deterministic local simulator fallback across ALL 11 DisCos & 5 NERC Bands (A–E)
     const names = ['Ada Okafor', 'Chinedu Eze', 'Tunde Adeyemi', 'Amina Bello', 'Ngozi Nwosu', 'Femi Balogun'];
     const bandCatalog = [
       { band: 'A', rate: 209.50, minHours: 20 },
@@ -102,14 +168,18 @@ export class VtpassAdapter {
     const pickedBand = digits === '01428920412' ? bandCatalog[0] : bandCatalog[hash % bandCatalog.length];
     return {
       simulated: true,
+      mode: 'simulator',
       provider: 'S.E.E. Local DisCo Simulator',
-      discoCode: discoCode in DISCO_REGISTRY ? discoCode : 'IKEDC',
+      discoCode: resolvedDiscoCode,
       discoName: disco.name,
+      serviceID: disco.serviceID,
       meterNumber: VtpassAdapter.formatMeterDigits(digits),
       meterRaw: digits,
       meterType: normType,
       customerName,
       address: digits === '01428920412' ? 'Plot 14 Admiralty Way, Lekki Phase 1, Lagos' : `Plot ${10 + (hash % 45)}, ${disco.area}`,
+      businessUnit: disco.feeder,
+      canVend: true,
       band: pickedBand.band,
       tariffRate: pickedBand.rate,
       minDailyHours: pickedBand.minHours,
@@ -118,53 +188,102 @@ export class VtpassAdapter {
     };
   }
 
-  async vendElectricity({ discoCode = 'IKEDC', meterNumber, meterType = 'prepaid', amountNgn, phone = '08034128920', tariffRate }) {
+  async requeryTransaction(requestId) {
+    if (!this.isLive()) {
+      return { simulated: true, status: 'delivered', requestId };
+    }
+    const res = await this.fetchImpl(`${this.cfg.baseUrl}/requery`, {
+      method: 'POST',
+      signal: AbortSignal.timeout(12000),
+      headers: this._headers(),
+      body: JSON.stringify({ request_id: String(requestId || '').trim() })
+    });
+    const data = await res.json();
+    const tx = data?.content?.transactions || {};
+    const status = String(tx.status || '').toLowerCase();
+    const rawToken = data.purchased_code || data.token || data.mainToken || '';
+    return {
+      simulated: false,
+      code: data.code,
+      status: status || (data.code === '000' ? 'delivered' : 'pending'),
+      requestId,
+      provider: `VTPass (${this.cfg.mode})`,
+      token: rawToken ? formatStsToken(rawToken) : '',
+      units: Number(String(data.units || data.mainTokenUnits || '').replace(/[^0-9.]/g, '')) || 0,
+      amountNgn: Number(tx.amount || data.amount || 0),
+      responseDescription: data.response_description || ''
+    };
+  }
+
+  async vendElectricity({ discoCode = 'IKEDC', meterNumber, meterType = 'prepaid', amountNgn, phone = '08034128920', tariffRate, requestId: providedRequestId }) {
     const digits = String(meterNumber || '').replace(/\D/g, '');
     const amount = Math.round(Number(amountNgn) || 0);
     if (amount < 500 || amount > 500_000) {
       throw new Error('Amount must be between ₦500 and ₦500,000.');
     }
-    const disco = DISCO_REGISTRY[discoCode] || DISCO_REGISTRY.IKEDC;
+    const rawCode = String(discoCode || 'IKEDC').toUpperCase();
+    const normDiscoCode = rawCode === 'JED' ? 'JEDC' : rawCode;
+    const disco = DISCO_REGISTRY[normDiscoCode] || DISCO_REGISTRY.IKEDC;
+    const resolvedDiscoCode = normDiscoCode in DISCO_REGISTRY ? normDiscoCode : 'IKEDC';
     const normType = meterType === 'postpaid' ? 'postpaid' : 'prepaid';
     const rate = Number(tariffRate) || disco.rate;
-    const requestId = VtpassAdapter.buildRequestId();
+    const requestId = providedRequestId || VtpassAdapter.buildRequestId();
 
     if (this.isLive()) {
-      const res = await fetch(`${this.cfg.baseUrl}/pay`, {
+      const res = await this.fetchImpl(`${this.cfg.baseUrl}/pay`, {
         method: 'POST',
-        signal: AbortSignal.timeout(15000),
-        headers: {
-          'Content-Type': 'application/json',
-          'api-key': this.cfg.apiKey,
-          'secret-key': this.cfg.secretKey
-        },
+        signal: AbortSignal.timeout(18000),
+        headers: this._headers(),
         body: JSON.stringify({
           request_id: requestId,
           serviceID: disco.serviceID,
           billersCode: digits,
           variation_code: normType,
           amount,
-          phone
+          phone: String(phone || '08034128920').replace(/[^0-9+]/g, '').slice(0, 16)
         })
       });
-      const data = await res.json();
-      if (data.code !== '000') {
-        throw new Error(data.response_description || 'VTPass vending failed.');
+      let data = await res.json();
+
+      // Handle VTPass "099 TRANSACTION IS PROCESSING" cleanly with bounded auto-requery
+      if (data.code === '099') {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          await new Promise((r) => setTimeout(r, 1200));
+          const reqData = await this.requeryTransaction(requestId);
+          if (reqData.code === '000' && (reqData.token || normType === 'postpaid')) {
+            data = {
+              code: '000',
+              purchased_code: reqData.token,
+              units: reqData.units
+            };
+            break;
+          }
+        }
       }
-      const rawToken = String(data.purchased_code || data.token || '').replace(/[^0-9]/g, '');
-      const formattedToken = rawToken.length >= 16
-        ? rawToken.replace(/(\d{4})(?=\d)/g, '$1 ').trim()
-        : (data.purchased_code || 'POSTPAID-RECEIPT');
+
+      if (data.code !== '000') {
+        const err = new Error(data.response_description || 'VTPass vending failed.');
+        err.vtpassCode = data.code;
+        err.requestId = requestId;
+        throw err;
+      }
+
+      const rawToken = data.purchased_code || data.token || data.mainToken || '';
+      const formattedToken = formatStsToken(rawToken, normType === 'postpaid' ? `POSTPAID-${requestId.slice(-8)}` : 'TOKEN-PENDING');
       const kwh = parseFloat(((amount / 1.075) / rate).toFixed(1));
+      const parsedUnits = Number(String(data.units || data.mainTokenUnits || '').replace(/[^0-9.]/g, ''));
+
       return {
         simulated: false,
+        mode: this.cfg.mode,
         provider: `VTPass (${this.cfg.mode})`,
         txId: requestId,
-        discoCode,
+        discoCode: resolvedDiscoCode,
+        discoName: disco.name,
         meterNumber: VtpassAdapter.formatMeterDigits(digits),
         meterType: normType,
         amountNgn: amount,
-        kwhCredited: Number(String(data.units || '').replace(/[^0-9.]/g, '')) || kwh,
+        kwhCredited: parsedUnits > 0 ? parsedUnits : kwh,
         token: formattedToken,
         timestamp: new Date().toISOString()
       };
@@ -176,9 +295,11 @@ export class VtpassAdapter {
     const kwhCredited = parseFloat((baseNgn / rate).toFixed(1));
     return {
       simulated: true,
+      mode: 'simulator',
       provider: 'S.E.E. Local STS Simulator',
       txId: `SEE-${crypto.randomInt(10000, 99999)}`,
-      discoCode,
+      discoCode: resolvedDiscoCode,
+      discoName: disco.name,
       meterNumber: VtpassAdapter.formatMeterDigits(digits),
       meterType: normType,
       amountNgn: amount,

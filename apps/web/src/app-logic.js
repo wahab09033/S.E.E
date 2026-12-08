@@ -2221,7 +2221,11 @@
         const discoSel = document.getElementById('selectOnboardDisCo');
         const autoBadge = document.getElementById('labelAutoDetected');
 
-        if (/^(\d)\1+$/.test(digits)) {
+        const isSandboxTestMeter =
+          window.__seeVendingConfig?.vtpassLive &&
+          window.__seeVendingConfig?.vtpassMode === 'sandbox' &&
+          (digits === '1111111111111' || digits === '1010101010101');
+        if (!isSandboxTestMeter && /^(\d)\1+$/.test(digits)) {
           onboardVerifiedState = false;
           if (card) card.className = 'onboard-discovery-card';
           showOnboardError('Invalid meter serial detected. Check the 11–13 digit number on your keypad.');
@@ -2242,15 +2246,14 @@
         if (btn) btn.disabled = true;
         if (btnText) btnText.innerText = 'Verifying meter…';
 
-        const doResolve = () => {
+        const applyVerifiedProfile = (prof, liveTag) => {
           lastFetchedMeter = digits;
-          const prof = hashMeterToProfile(digits, selectedCode);
           activeGeneratedProfile = prof;
           onboardVerifiedState = true;
 
           if (discoSel && !userSelectedDisCo) discoSel.value = prof.disco.code;
           if (autoBadge) {
-            autoBadge.innerText = `${prof.disco.code} matched`;
+            autoBadge.innerText = liveTag ? `${prof.disco.code} · ${liveTag}` : `${prof.disco.code} matched`;
             autoBadge.classList.add('ready');
           }
 
@@ -2272,9 +2275,62 @@
           if (fetchingBox) fetchingBox.style.display = 'none';
           if (detailsRows) detailsRows.style.display = 'block';
           if (card) card.className = 'onboard-discovery-card verified';
-          if (statusPill) statusPill.innerText = onboardMeterType === 'postpaid' ? 'Verified · Postpaid' : 'Verified · Prepaid STS';
+          if (statusPill) {
+            const typeText = onboardMeterType === 'postpaid' ? 'Postpaid' : 'Prepaid STS';
+            statusPill.innerText = liveTag ? `${liveTag} · ${typeText}` : `Verified · ${typeText}`;
+          }
           if (btn) btn.disabled = false;
           if (btnText) btnText.innerText = `Connect ${prof.first}'s Meter`;
+        };
+
+        const doResolve = async () => {
+          const fallbackProf = hashMeterToProfile(digits, selectedCode);
+          // Call live VTpass backend when connected
+          if (typeof window.__seeVerifyMeterLive === 'function' && !isInstant) {
+            try {
+              const targetCode = selectedCode || (discoSel ? discoSel.value : null) || fallbackProf.disco.code;
+              const live = await window.__seeVerifyMeterLive({
+                discoCode: targetCode,
+                meterNumber: digits,
+                meterType: onboardMeterType
+              });
+              if (live && !live.simulated) {
+                const nameParts = String(live.customerName || 'Verified Customer').trim().split(/\s+/);
+                const matchedDisco = NIGERIAN_DISCOS.find(d => d.code === live.discoCode || (live.discoCode === 'JEDC' && d.code === 'JED')) || fallbackProf.disco;
+                const liveBand = live.band || fallbackProf.band;
+                const liveProf = {
+                  ...fallbackProf,
+                  first: nameParts[0] || 'Customer',
+                  last: nameParts.slice(1).join(' '),
+                  fullName: live.customerName || fallbackProf.fullName,
+                  disco: matchedDisco,
+                  address: live.address || fallbackProf.address,
+                  band: liveBand,
+                  rate: live.tariffRate || fallbackProf.rate,
+                  minHours: live.minDailyHours || fallbackProf.minHours,
+                  feeder: `${live.businessUnit || matchedDisco.feeder} · Band ${liveBand}`,
+                  arrearsNgn: live.arrearsNgn || 0,
+                  minPurchaseNgn: live.minPurchaseNgn || 500,
+                  liveVerified: true,
+                  provider: live.provider
+                };
+                applyVerifiedProfile(liveProf, live.mode === 'live' ? 'LIVE DisCo' : 'VTPass Sandbox');
+                return;
+              }
+            } catch (err) {
+              // If VTPass live mode is active, surface the real DisCo error honestly instead of faking a name
+              if (window.__seeVendingConfig?.vtpassLive) {
+                onboardVerifiedState = false;
+                if (fetchingBox) fetchingBox.style.display = 'none';
+                if (card) card.className = 'onboard-discovery-card';
+                showOnboardError(err.message || 'Meter not found with selected DisCo. Check your meter number & DisCo.');
+                if (btn) btn.disabled = true;
+                if (btnText) btnText.innerText = 'Verify meter again';
+                return;
+              }
+            }
+          }
+          applyVerifiedProfile(fallbackProf, '');
         };
 
         if (isInstant) {
@@ -5094,7 +5150,13 @@
       AEDC: 'Abuja Electric',
       IBEDC: 'Ibadan Electric',
       EEDC: 'Enugu Electric',
-      PHED: 'Port Harcourt Electric'
+      PHED: 'Port Harcourt Electric',
+      KEDCO: 'Kano Electric',
+      BEDC: 'Benin Electric',
+      KAEDCO: 'Kaduna Electric',
+      JED: 'Jos Electric',
+      JEDC: 'Jos Electric',
+      YEDC: 'Yola Electric'
     };
 
     let vendingTransactions = [
@@ -5153,7 +5215,7 @@
       return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
     }
 
-    function verifyCustomVendingMeter() {
+    async function verifyCustomVendingMeter() {
       const sel = document.getElementById('vendingDiscoSelect');
       const input = document.getElementById('vendingCustomMeterInput');
       if (!input) return;
@@ -5163,8 +5225,38 @@
         return;
       }
       const code = (sel && sel.value) || 'IKEDC';
-      const prof = typeof hashMeterToProfile === 'function' ? hashMeterToProfile(digits) : null;
       const formatted = formatMeterNumberGroups(digits);
+      const meterType = typeof isPostpaidMeter === 'function' && isPostpaidMeter() ? 'postpaid' : 'prepaid';
+
+      if (typeof window.__seeVerifyMeterLive === 'function') {
+        try {
+          toast(`Verifying ${formatted} with ${code}…`);
+          const live = await window.__seeVerifyMeterLive({ discoCode: code, meterNumber: digits, meterType });
+          if (live && !live.simulated) {
+            vendingActiveMeter = {
+              discoCode: code,
+              discoName: live.discoName || DISCO_NAME_MAP[code] || code,
+              meterNo: live.meterNumber || formatted,
+              holder: live.customerName || 'Verified Customer',
+              arrearsNgn: Number(live.arrearsNgn || 0),
+              band: live.band ? `Band ${live.band}` : (vendingActiveMeter.band || 'Band A'),
+              liveVerified: true,
+              provider: live.provider
+            };
+            document.getElementById('vendingMeterDrawer')?.classList.remove('open');
+            renderVendingMeterBanner();
+            toast(`LIVE Verified: ${vendingActiveMeter.holder} (${code}) ✓`);
+            return;
+          }
+        } catch (err) {
+          if (window.__seeVendingConfig?.vtpassLive) {
+            toast(err.message || `Could not verify ${formatted} on ${code}`);
+            return;
+          }
+        }
+      }
+
+      const prof = typeof hashMeterToProfile === 'function' ? hashMeterToProfile(digits, code) : null;
       vendingActiveMeter = {
         discoCode: code,
         discoName: DISCO_NAME_MAP[code] || code,

@@ -1,5 +1,28 @@
+import crypto from 'node:crypto';
 import { HttpError, sanitizeIdString, verifyPaystackSignature } from '../security.mjs';
 import { sendJson, readJsonBody, readRawBody } from './httpUtils.mjs';
+import { getSupportedDiscos } from '../adapters/vtpass.mjs';
+
+async function verifyPaystackReferenceWithApi(reference, secretKey, fetchImpl = globalThis.fetch) {
+  const res = await fetchImpl(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
+    method: 'GET',
+    signal: AbortSignal.timeout(12000),
+    headers: {
+      Authorization: `Bearer ${secretKey}`,
+      'Content-Type': 'application/json'
+    }
+  });
+  const data = await res.json();
+  if (!res.ok || !data?.status || data?.data?.status !== 'success') {
+    throw new HttpError(402, data?.message || 'Paystack payment not confirmed yet.');
+  }
+  return {
+    reference: sanitizeIdString(String(data.data.reference || reference), 80),
+    amountNgn: Math.round(Number(data.data.amount || 0) / 100),
+    channel: String(data.data.channel || 'paystack').slice(0, 32),
+    customerEmail: String(data.data.customer?.email || '').slice(0, 120)
+  };
+}
 
 export async function handlePaystackWebhook(req, res, clientIp, ctx) {
   const { store, cfg, enforceRateLimit } = ctx;
@@ -14,8 +37,10 @@ export async function handlePaystackWebhook(req, res, clientIp, ctx) {
     const ref = sanitizeIdString(String(event.data.reference), 80);
     const amountNgn = Math.round(Number(event.data.amount || 0) / 100);
     if (ref && amountNgn >= 500) {
-      store.state.verifiedPayments[ref] = { amountNgn, verifiedAt: new Date().toISOString(), consumed: false };
-      await store.save();
+      if (!store.state.verifiedPayments[ref]) {
+        store.state.verifiedPayments[ref] = { amountNgn, verifiedAt: new Date().toISOString(), consumed: false };
+        await store.save();
+      }
     }
   }
   sendJson(res, 200, { ok: true });
@@ -23,10 +48,27 @@ export async function handlePaystackWebhook(req, res, clientIp, ctx) {
 
 export async function handleVendingRoute(req, res, pathname, method, clientIp, ctx) {
   const { store, vtpass, cfg, options, enforceRateLimit, broadcastTelemetry } = ctx;
+  const fetchImpl = options.fetchImpl || globalThis.fetch;
+
+  // GET /api/vending/config — safe public Phase 1 status (never exposes secrets)
+  if (method === 'GET' && pathname === '/api/vending/config') {
+    const paystackSecret = Boolean(cfg.security?.paystackSecretKey);
+    const paystackPublicKey = cfg.security?.paystackPublicKey || '';
+    sendJson(res, 200, {
+      ok: true,
+      vtpassLive: vtpass.isLive(),
+      vtpassMode: vtpass.getMode(),
+      paystackEnabled: paystackSecret && Boolean(paystackPublicKey),
+      paystackPublicKey: paystackSecret ? paystackPublicKey : '',
+      requirePaymentProof: vtpass.isLive() || paystackSecret,
+      supportedDiscos: getSupportedDiscos()
+    });
+    return true;
+  }
 
   // POST /api/meters/verify
   if (method === 'POST' && pathname === '/api/meters/verify') {
-    enforceRateLimit(clientIp, 'meter-verify', options.meterVerifyLimit || 12, 60_000);
+    enforceRateLimit(clientIp, 'meter-verify', options.meterVerifyLimit || 20, 60_000);
     const body = await readJsonBody(req);
     try {
       const verified = await vtpass.verifyMeter({
@@ -39,6 +81,97 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
     } catch (err) {
       throw new HttpError(400, err.message || 'Meter verification failed.');
     }
+  }
+
+  // POST /api/vending/paystack/initialize — initializes a real Paystack checkout transaction
+  if (method === 'POST' && pathname === '/api/vending/paystack/initialize') {
+    enforceRateLimit(clientIp, 'paystack-init', 10, 60_000);
+    const secret = cfg.security?.paystackSecretKey || '';
+    if (!secret) {
+      throw new HttpError(503, 'Paystack checkout is not configured on this server yet.');
+    }
+    const body = await readJsonBody(req);
+    const amountNgn = Math.round(Number(body.amountNgn) || 0);
+    if (amountNgn < 500 || amountNgn > 500_000) {
+      throw new HttpError(400, 'Amount must be between ₦500 and ₦500,000.');
+    }
+    const emailRaw = String(body.email || 'customer@myseehub.app').trim().slice(0, 120);
+    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw) ? emailRaw : 'customer@myseehub.app';
+    const reference = `SEE_PS_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
+
+    const psRes = await fetchImpl('https://api.paystack.co/transaction/initialize', {
+      method: 'POST',
+      signal: AbortSignal.timeout(12000),
+      headers: {
+        Authorization: `Bearer ${secret}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        email,
+        amount: amountNgn * 100,
+        currency: 'NGN',
+        reference,
+        metadata: {
+          discoCode: sanitizeIdString(String(body.discoCode || 'IKEDC'), 16),
+          meterNumber: String(body.meterNumber || '').replace(/\D/g, '').slice(0, 13),
+          meterType: body.meterType === 'postpaid' ? 'postpaid' : 'prepaid'
+        }
+      })
+    });
+    const psData = await psRes.json();
+    if (!psRes.ok || !psData?.status || !psData?.data?.reference) {
+      throw new HttpError(502, psData?.message || 'Unable to initialize Paystack checkout.');
+    }
+    sendJson(res, 200, {
+      ok: true,
+      reference: psData.data.reference,
+      accessCode: psData.data.access_code,
+      authorizationUrl: psData.data.authorization_url,
+      publicKey: cfg.security?.paystackPublicKey || ''
+    });
+    return true;
+  }
+
+  // POST /api/vending/paystack/verify — server-side verification against Paystack API
+  if (method === 'POST' && pathname === '/api/vending/paystack/verify') {
+    enforceRateLimit(clientIp, 'paystack-verify', 15, 60_000);
+    const secret = cfg.security?.paystackSecretKey || '';
+    if (!secret) {
+      throw new HttpError(503, 'Paystack verification is not configured on this server yet.');
+    }
+    const body = await readJsonBody(req);
+    const ref = sanitizeIdString(String(body.reference || ''), 80);
+    if (!ref) throw new HttpError(400, 'Payment reference is required.');
+
+    const verified = await verifyPaystackReferenceWithApi(ref, secret, fetchImpl);
+    if (!store.state.verifiedPayments[verified.reference]) {
+      store.state.verifiedPayments[verified.reference] = {
+        amountNgn: verified.amountNgn,
+        channel: verified.channel,
+        verifiedAt: new Date().toISOString(),
+        consumed: false
+      };
+      await store.save();
+    }
+    sendJson(res, 200, {
+      ok: true,
+      verified: true,
+      reference: verified.reference,
+      amountNgn: verified.amountNgn,
+      channel: verified.channel
+    });
+    return true;
+  }
+
+  // POST /api/vending/requery — fetch delayed 20-digit STS token by request_id
+  if (method === 'POST' && pathname === '/api/vending/requery') {
+    enforceRateLimit(clientIp, 'vending-requery', 15, 60_000);
+    const body = await readJsonBody(req);
+    const requestId = sanitizeIdString(String(body.requestId || ''), 80);
+    if (!requestId) throw new HttpError(400, 'Transaction requestId is required.');
+    const result = await vtpass.requeryTransaction(requestId);
+    sendJson(res, 200, { ok: true, result });
+    return true;
   }
 
   // POST /api/vending/pay
@@ -61,11 +194,26 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
     const requirePaymentProof = vtpass.isLive() || Boolean(cfg.security?.paystackSecretKey);
     if (requirePaymentProof) {
       const payRef = sanitizeIdString(String(body.paymentReference || ''), 80);
-      const verifiedPay = payRef ? store.state.verifiedPayments[payRef] : null;
+      if (!payRef) {
+        throw new HttpError(402, 'Verified payment confirmation required before vending electricity units.');
+      }
+      let verifiedPay = store.state.verifiedPayments[payRef];
+      // If webhook hasn't arrived yet but Paystack secret is configured, verify directly with Paystack API!
+      if (!verifiedPay && cfg.security?.paystackSecretKey) {
+        const direct = await verifyPaystackReferenceWithApi(payRef, cfg.security.paystackSecretKey, fetchImpl);
+        verifiedPay = {
+          amountNgn: direct.amountNgn,
+          channel: direct.channel,
+          verifiedAt: new Date().toISOString(),
+          consumed: false
+        };
+        store.state.verifiedPayments[payRef] = verifiedPay;
+      }
       if (!verifiedPay || verifiedPay.consumed || verifiedPay.amountNgn < amountNgn) {
         throw new HttpError(402, 'Verified payment confirmation required before vending electricity units.');
       }
       verifiedPay.consumed = true;
+      await store.save();
     }
 
     const receipt = await vtpass.vendElectricity({
@@ -86,6 +234,7 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
       kwh: receipt.kwhCredited,
       method: String(body.method || 'Bank Transfer').slice(0, 32),
       token: receipt.token,
+      provider: receipt.provider,
       applied: true
     });
     if (receipt.meterType === 'prepaid') {

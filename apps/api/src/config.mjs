@@ -37,6 +37,7 @@ export function getConfig() {
       sessionSecret: (process.env.SEE_SESSION_SECRET || '').trim(),
       apiBearerToken: (process.env.SEE_API_TOKEN || '').trim(),
       paystackSecretKey: (process.env.PAYSTACK_SECRET_KEY || '').trim(),
+      paystackPublicKey: (process.env.PAYSTACK_PUBLIC_KEY || '').trim(),
       compressorCooldownSec: parseInt(process.env.SEE_COMPRESSOR_COOLDOWN_SEC || '180', 10),
       maxSseClientsTotal: 20,
       maxSseClientsPerIp: 3
