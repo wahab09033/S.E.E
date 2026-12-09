@@ -106,7 +106,11 @@ export class VtpassAdapter {
       this.cfg?.mode === 'sandbox' &&
       (digits === '1111111111111' || digits === '1010101010101');
     if (!isVtpassSandboxTestMeter && /^(\d)\1+$/.test(digits)) {
-      throw new Error('Invalid repeating meter serial number.');
+      throw new Error(
+        this.isLive() && this.cfg?.mode === 'sandbox'
+          ? 'VTpass Sandbox prepaid test meter must be exactly 13 ones: 1111111111111'
+          : 'Invalid repeating meter serial number.'
+      );
     }
 
     const rawCode = String(discoCode || 'IKEDC').toUpperCase();
