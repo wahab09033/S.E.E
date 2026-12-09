@@ -3120,6 +3120,16 @@
     // Bulletproof Navigation Engine
     function navTo(screenId) {
       currentScreen = screenId;
+      try {
+        const persistable = ['home', 'devices', 'flow', 'insights', 'vending', 'ai', 'profile', 'accounts', 'climate'];
+        if (persistable.includes(screenId)) {
+          localStorage.setItem('see_last_screen', screenId);
+          localStorage.setItem('see_onboarded', '1');
+        } else if (screenId === 'splash' || screenId === 'onboarding') {
+          localStorage.removeItem('see_last_screen');
+          if (screenId === 'splash') localStorage.removeItem('see_onboarded');
+        }
+      } catch {}
 
       if (screenId !== 'appliance-4k' && typeof closeCinema4KOverlay === 'function') {
         const focusEl = document.getElementById('cinema4KOverlay');
@@ -6597,7 +6607,16 @@
         }, 4000);
       }
 
-      const initView = screenParam || 'splash';
+      let persistedScreen = null;
+      try {
+        const isOnboarded = localStorage.getItem('see_onboarded') === '1' || Boolean(localStorage.getItem(SEE_ACTIVE_METER_KEY));
+        const savedScreen = localStorage.getItem('see_last_screen');
+        const allowedScreens = ['home', 'devices', 'flow', 'insights', 'vending', 'ai', 'profile', 'accounts', 'climate'];
+        if (isOnboarded) {
+          persistedScreen = allowedScreens.includes(savedScreen) ? savedScreen : 'home';
+        }
+      } catch {}
+      const initView = screenParam || persistedScreen || 'splash';
       navTo(initView);
 
       if (tabParam === 'devices') {
