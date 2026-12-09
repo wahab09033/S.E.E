@@ -5597,6 +5597,7 @@
             </div>
             <div class="vending-history-actions">
               <button type="button" class="vending-history-btn" onclick="copyHistoryToken('${tx.id}')">Copy Token</button>
+              <button type="button" class="vending-history-btn" onclick="copyHistoryRef('${tx.id}')">Copy Ref ID</button>
               <button type="button" class="vending-history-btn" onclick="rebuyTransaction('${tx.id}')">Buy Again (₦${tx.amountNgn.toLocaleString()})</button>
             </div>
           </div>
@@ -5698,6 +5699,66 @@
       navigator.clipboard?.writeText(tx.token);
       toast(`Copied ${tx.id} token: ${tx.token}`);
     }
+
+    function copyHistoryRef(txId) {
+      const tx = vendingTransactions.find(t => t.id === txId);
+      if (!tx) return;
+      navigator.clipboard?.writeText(tx.id);
+      toast(`Copied Request ID: ${tx.id}`);
+    }
+
+    window.__seeGetVendingContext = function () {
+      const q = computeVendingQuote();
+      return {
+        isValid: q.isValid,
+        amountNgn: Math.round(q.energyPurchaseNgn || selectedAmount || 0),
+        totalPayableNgn: Math.round(q.totalPayableNgn || q.energyPurchaseNgn || 0),
+        discoCode: vendingActiveMeter.discoCode,
+        discoName: vendingActiveMeter.discoName,
+        meterNumber: vendingActiveMeter.meterNo,
+        meterType: typeof isPostpaidMeter === 'function' && isPostpaidMeter() ? 'postpaid' : 'prepaid'
+      };
+    };
+
+    window.__seeRecordLiveVendReceipt = function (rcp, methodLabel) {
+      if (!rcp) return;
+      const amt = Math.round(Number(rcp.amountNgn || selectedAmount || 0));
+      const kwh = Number(rcp.kwhCredited || selectedKwh || 0);
+      selectedAmount = amt;
+      selectedKwh = parseFloat(kwh.toFixed(1));
+      latestVendingTxId = rcp.txId;
+
+      vendingTransactions.unshift({
+        id: rcp.txId,
+        dateLabel: 'Just now',
+        discoCode: rcp.discoCode || vendingActiveMeter.discoCode,
+        meterNo: rcp.meterNumber || vendingActiveMeter.meterNo,
+        amountNgn: amt,
+        feeNgn: 0,
+        kwh: selectedKwh,
+        method: methodLabel || rcp.provider || 'Paystack Live',
+        token: rcp.token || 'TOKEN-ISSUED',
+        applied: false
+      });
+
+      const subEl = document.getElementById('vaultSubHeader');
+      const tokEl = document.getElementById('vaultTokenNumber');
+      const metaEl = document.getElementById('vaultMetaSummary');
+      const applyEl = document.getElementById('vaultApplyUnitsText');
+      if (subEl) subEl.innerText = `Enter this 20-digit token into ${rcp.discoCode || vendingActiveMeter.discoCode} Meter ${rcp.meterNumber || vendingActiveMeter.meterNo}:`;
+      if (tokEl) {
+        tokEl.dataset.fullToken = rcp.token || '';
+        tokEl.innerText = rcp.token || '';
+      }
+      if (metaEl) metaEl.innerText = `Paid ₦${amt.toLocaleString()} · ${rcp.provider || 'VTPass'} · Request ID: ${rcp.txId}`;
+      if (applyEl) applyEl.innerText = `Apply to Meter (+${selectedKwh.toFixed(1)} kWh)`;
+
+      renderVendingCalculator();
+      renderVendingHistory();
+      if (typeof saveAppState === 'function') saveAppState();
+      document.getElementById('stsVaultModal')?.classList.add('active');
+      if (typeof animateStsVaultReveal === 'function') animateStsVaultReveal(rcp.token || '');
+    };
 
     function rebuyTransaction(txId) {
       const tx = vendingTransactions.find(t => t.id === txId);

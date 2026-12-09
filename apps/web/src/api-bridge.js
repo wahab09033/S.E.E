@@ -305,13 +305,20 @@
       const origPay = window.executeSTSPayment;
       window.executeSTSPayment = async function () {
         const vc = bridgeState.vendingConfig || {};
-        const amountNgn = typeof window.selectedAmount === 'number' ? window.selectedAmount : 25000;
-        const meterNumber = window.vendingActiveMeter?.meterNo || '0142 8920 412';
-        const discoCode = window.vendingActiveMeter?.discoCode || 'IKEDC';
-        const meterType = typeof window.onboardMeterType !== 'undefined' ? window.onboardMeterType : 'prepaid';
+        const vctx = typeof window.__seeGetVendingContext === 'function'
+          ? window.__seeGetVendingContext()
+          : { isValid: true, amountNgn: 5000, discoCode: 'IKEDC', meterNumber: '0142 8920 412', meterType: 'prepaid' };
+        if (!vctx.isValid || vctx.amountNgn < 500) {
+          if (typeof window.toast === 'function') window.toast('Enter a valid amount between ₦500 and ₦500,000.');
+          return;
+        }
+        const amountNgn = vctx.amountNgn;
+        const meterNumber = vctx.meterNumber;
+        const discoCode = vctx.discoCode;
+        const meterType = vctx.meterType;
         const contactInput = (document.getElementById('vendingContactInput')?.value || '').trim();
         const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactInput) ? contactInput : 'customer@myseehub.app';
-        const phone = contactInput.replace(/[^0-9+]/g, '').length >= 10 ? contactInput.replace(/[^0-9+]/g, '') : '08034128920';
+        const phone = contactInput.replace(/[^0-9+]/g, '').length >= 10 ? contactInput.replace(/[^0-9+]/g, '') : '08011111111';
 
         // LIVE MODE (VTPass Live/Sandbox + Paystack Checkout)
         if (bridgeState.connected && vc.requirePaymentProof) {
@@ -331,7 +338,7 @@
             await loadPaystackInlineScript();
             const handlePaystackSuccess = async (psResp) => {
               try {
-                if (typeof window.toast === 'function') window.toast('Payment received — verifying & generating 20-digit STS token…');
+                if (typeof window.toast === 'function') window.toast(`Payment confirmed — vending ${discoCode} ${meterNumber}…`);
                 await apiFetch('/api/vending/paystack/verify', {
                   method: 'POST',
                   body: JSON.stringify({ reference: psResp.reference })
@@ -347,40 +354,16 @@
                     amountNgn,
                     phone,
                     paymentReference: psResp.reference,
-                    method: 'Paystack Live'
+                    method: vc.vtpassMode === 'sandbox' ? 'Paystack Test' : 'Paystack Live'
                   })
                 });
                 const rcp = vendResp?.receipt;
-                if (rcp) {
-                  if (Array.isArray(window.vendingTransactions)) {
-                    window.vendingTransactions.unshift({
-                      id: rcp.txId,
-                      dateLabel: 'Just now',
-                      discoCode: rcp.discoCode,
-                      meterNo: rcp.meterNumber,
-                      amountNgn: rcp.amountNgn,
-                      feeNgn: 0,
-                      kwh: rcp.kwhCredited,
-                      method: 'Paystack Live',
-                      token: rcp.token,
-                      applied: false
-                    });
-                  }
-                  const subEl = document.getElementById('vaultSubHeader');
-                  const tokEl = document.getElementById('vaultTokenNumber');
-                  const metaEl = document.getElementById('vaultMetaSummary');
-                  const applyEl = document.getElementById('vaultApplyUnitsText');
-                  if (subEl) subEl.innerText = `Enter this 20-digit token into ${rcp.discoCode} Meter ${rcp.meterNumber}:`;
-                  if (tokEl) tokEl.innerText = rcp.token;
-                  if (metaEl) metaEl.innerText = `Paid ₦${rcp.amountNgn.toLocaleString()} · ${rcp.provider} · Ref ${rcp.txId}`;
-                  if (applyEl) applyEl.innerText = `Apply to Meter (+${Number(rcp.kwhCredited || 0).toFixed(1)} kWh)`;
-                  if (typeof window.renderVendingHistory === 'function') window.renderVendingHistory();
-                  if (typeof window.saveAppState === 'function') window.saveAppState();
-                  document.getElementById('stsVaultModal')?.classList.add('active');
-                  if (typeof window.animateStsVaultReveal === 'function') window.animateStsVaultReveal(rcp.token);
+                if (rcp && typeof window.__seeRecordLiveVendReceipt === 'function') {
+                  window.__seeRecordLiveVendReceipt(rcp, vc.vtpassMode === 'sandbox' ? 'Paystack Test' : 'Paystack Live');
                 }
               } catch (err) {
-                if (typeof window.toast === 'function') window.toast(err.message || 'Token vending failed. Contact support with ref ' + psResp.reference);
+                console.error('[S.E.E. Live Vend Error]', err);
+                if (typeof window.toast === 'function') window.toast(err.message || 'Token vending failed for ' + discoCode + ' ' + meterNumber);
               } finally {
                 if (typeof window.renderVendingCalculator === 'function') window.renderVendingCalculator();
               }
@@ -420,7 +403,7 @@
             const tokEl = document.getElementById('vaultTokenNumber');
             const metaEl = document.getElementById('vaultMetaSummary');
             if (tokEl) tokEl.innerText = resp.receipt.token;
-            if (metaEl) metaEl.innerText = `Paid ₦${resp.receipt.amountNgn.toLocaleString()} · ${resp.receipt.provider} · Ref ${resp.receipt.txId}`;
+            if (metaEl) metaEl.innerText = `Paid ₦${resp.receipt.amountNgn.toLocaleString()} · ${resp.receipt.provider} · Request ID: ${resp.receipt.txId}`;
           }
         }).catch(() => {});
         return r;
