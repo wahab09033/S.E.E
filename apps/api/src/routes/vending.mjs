@@ -90,6 +90,9 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
     if (!secret) {
       throw new HttpError(503, 'Paystack checkout is not configured on this server yet.');
     }
+    if (vtpass.getMode() === 'sandbox' && secret.startsWith('sk_live_')) {
+      throw new HttpError(409, 'Safety lock: Live Paystack keys are blocked while VTpass is in sandbox mode. Use Paystack Test keys (pk_test_ / sk_test_) for sandbox testing.');
+    }
     const body = await readJsonBody(req);
     const amountNgn = Math.round(Number(body.amountNgn) || 0);
     if (amountNgn < 500 || amountNgn > 500_000) {
