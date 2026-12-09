@@ -329,71 +329,75 @@
               body: JSON.stringify({ amountNgn, email, discoCode, meterNumber, meterType })
             });
             await loadPaystackInlineScript();
+            const handlePaystackSuccess = async (psResp) => {
+              try {
+                if (typeof window.toast === 'function') window.toast('Payment received — verifying & generating 20-digit STS token…');
+                await apiFetch('/api/vending/paystack/verify', {
+                  method: 'POST',
+                  body: JSON.stringify({ reference: psResp.reference })
+                });
+                const idemKey = `vend-live-${psResp.reference}`;
+                const vendResp = await apiFetch('/api/vending/pay', {
+                  method: 'POST',
+                  headers: { 'Idempotency-Key': idemKey },
+                  body: JSON.stringify({
+                    discoCode,
+                    meterNumber,
+                    meterType,
+                    amountNgn,
+                    phone,
+                    paymentReference: psResp.reference,
+                    method: 'Paystack Live'
+                  })
+                });
+                const rcp = vendResp?.receipt;
+                if (rcp) {
+                  if (Array.isArray(window.vendingTransactions)) {
+                    window.vendingTransactions.unshift({
+                      id: rcp.txId,
+                      dateLabel: 'Just now',
+                      discoCode: rcp.discoCode,
+                      meterNo: rcp.meterNumber,
+                      amountNgn: rcp.amountNgn,
+                      feeNgn: 0,
+                      kwh: rcp.kwhCredited,
+                      method: 'Paystack Live',
+                      token: rcp.token,
+                      applied: false
+                    });
+                  }
+                  const subEl = document.getElementById('vaultSubHeader');
+                  const tokEl = document.getElementById('vaultTokenNumber');
+                  const metaEl = document.getElementById('vaultMetaSummary');
+                  const applyEl = document.getElementById('vaultApplyUnitsText');
+                  if (subEl) subEl.innerText = `Enter this 20-digit token into ${rcp.discoCode} Meter ${rcp.meterNumber}:`;
+                  if (tokEl) tokEl.innerText = rcp.token;
+                  if (metaEl) metaEl.innerText = `Paid ₦${rcp.amountNgn.toLocaleString()} · ${rcp.provider} · Ref ${rcp.txId}`;
+                  if (applyEl) applyEl.innerText = `Apply to Meter (+${Number(rcp.kwhCredited || 0).toFixed(1)} kWh)`;
+                  if (typeof window.renderVendingHistory === 'function') window.renderVendingHistory();
+                  if (typeof window.saveAppState === 'function') window.saveAppState();
+                  document.getElementById('stsVaultModal')?.classList.add('active');
+                  if (typeof window.animateStsVaultReveal === 'function') window.animateStsVaultReveal(rcp.token);
+                }
+              } catch (err) {
+                if (typeof window.toast === 'function') window.toast(err.message || 'Token vending failed. Contact support with ref ' + psResp.reference);
+              } finally {
+                if (typeof window.renderVendingCalculator === 'function') window.renderVendingCalculator();
+              }
+            };
+
             const handler = window.PaystackPop.setup({
               key: init.publicKey || vc.paystackPublicKey,
               email,
               amount: Math.round(amountNgn * 100),
               currency: 'NGN',
               ref: init.reference,
-              onClose: () => {
+              onClose: function () {
                 if (typeof window.renderVendingCalculator === 'function') window.renderVendingCalculator();
                 if (typeof window.toast === 'function') window.toast('Payment window closed.');
               },
-              callback: async (psResp) => {
-                try {
-                  if (typeof window.toast === 'function') window.toast('Payment received — verifying & generating 20-digit STS token…');
-                  await apiFetch('/api/vending/paystack/verify', {
-                    method: 'POST',
-                    body: JSON.stringify({ reference: psResp.reference })
-                  });
-                  const idemKey = `vend-live-${psResp.reference}`;
-                  const vendResp = await apiFetch('/api/vending/pay', {
-                    method: 'POST',
-                    headers: { 'Idempotency-Key': idemKey },
-                    body: JSON.stringify({
-                      discoCode,
-                      meterNumber,
-                      meterType,
-                      amountNgn,
-                      phone,
-                      paymentReference: psResp.reference,
-                      method: 'Paystack Live'
-                    })
-                  });
-                  const rcp = vendResp?.receipt;
-                  if (rcp) {
-                    if (Array.isArray(window.vendingTransactions)) {
-                      window.vendingTransactions.unshift({
-                        id: rcp.txId,
-                        dateLabel: 'Just now',
-                        discoCode: rcp.discoCode,
-                        meterNo: rcp.meterNumber,
-                        amountNgn: rcp.amountNgn,
-                        feeNgn: 0,
-                        kwh: rcp.kwhCredited,
-                        method: 'Paystack Live',
-                        token: rcp.token,
-                        applied: false
-                      });
-                    }
-                    const subEl = document.getElementById('vaultSubHeader');
-                    const tokEl = document.getElementById('vaultTokenNumber');
-                    const metaEl = document.getElementById('vaultMetaSummary');
-                    const applyEl = document.getElementById('vaultApplyUnitsText');
-                    if (subEl) subEl.innerText = `Enter this 20-digit token into ${rcp.discoCode} Meter ${rcp.meterNumber}:`;
-                    if (tokEl) tokEl.innerText = rcp.token;
-                    if (metaEl) metaEl.innerText = `Paid ₦${rcp.amountNgn.toLocaleString()} · ${rcp.provider} · Ref ${rcp.txId}`;
-                    if (applyEl) applyEl.innerText = `Apply to Meter (+${Number(rcp.kwhCredited || 0).toFixed(1)} kWh)`;
-                    if (typeof window.renderVendingHistory === 'function') window.renderVendingHistory();
-                    if (typeof window.saveAppState === 'function') window.saveAppState();
-                    document.getElementById('stsVaultModal')?.classList.add('active');
-                    if (typeof window.animateStsVaultReveal === 'function') window.animateStsVaultReveal(rcp.token);
-                  }
-                } catch (err) {
-                  if (typeof window.toast === 'function') window.toast(err.message || 'Token vending failed. Contact support with ref ' + psResp.reference);
-                } finally {
-                  if (typeof window.renderVendingCalculator === 'function') window.renderVendingCalculator();
-                }
+              callback: function (psResp) {
+                handlePaystackSuccess(psResp);
               }
             });
             handler.openIframe();
