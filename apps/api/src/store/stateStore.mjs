@@ -73,7 +73,10 @@ export function createDefaultState(cfg) {
     verifiedPayments: {},     // { [paystackRef]: { amountNgn, verifiedAt, consumed } }
     idempotencyLedger: {},    // { [idempotencyKey]: { receipt, meterBalanceNgn } }
     lastSwitchTimestamps: {}, // { [deviceId]: epochMs } for anti-short-cycle protection
-    accounts: {}              // { [meterDigits]: isolated per-account profile & settings }
+    accounts: {},             // { [meterDigits]: { ...account, ownerUserId } }
+    users: {},                // { [userId]: { id, email, fullName, passwordHash, role, ownerPinHash, failedLoginCount, lockedUntil, createdAt, updatedAt } }
+    sessions: {},             // { [jti]: { jti, userId, role, revoked, expiresAt, createdAt, ipAddress } }
+    auditLogs: []             // Recent security audit events
   };
 }
 
@@ -91,7 +94,14 @@ function normalizeState(parsed, cfg) {
     lastSwitchTimestamps: parsed.lastSwitchTimestamps || {},
     accounts: (parsed.accounts && typeof parsed.accounts === 'object' && !Array.isArray(parsed.accounts))
       ? parsed.accounts
-      : {}
+      : {},
+    users: (parsed.users && typeof parsed.users === 'object' && !Array.isArray(parsed.users))
+      ? parsed.users
+      : {},
+    sessions: (parsed.sessions && typeof parsed.sessions === 'object' && !Array.isArray(parsed.sessions))
+      ? parsed.sessions
+      : {},
+    auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs.slice(0, 200) : []
   };
 }
 
@@ -155,6 +165,7 @@ export class StateStore {
         await this.sql`
           CREATE TABLE IF NOT EXISTS see_accounts (
             meter_key VARCHAR(16) PRIMARY KEY,
+            owner_user_id VARCHAR(64) NOT NULL DEFAULT '',
             disco_code VARCHAR(16) NOT NULL DEFAULT 'IKEDC',
             linked_meter_number VARCHAR(32) NOT NULL DEFAULT '',
             theme VARCHAR(16) NOT NULL DEFAULT 'light',
@@ -165,6 +176,61 @@ export class StateStore {
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
           )
         `;
+        await this.sql`ALTER TABLE see_accounts ADD COLUMN IF NOT EXISTS owner_user_id VARCHAR(64) NOT NULL DEFAULT ''`;
+        await this.sql`CREATE INDEX IF NOT EXISTS idx_see_accounts_owner ON see_accounts (owner_user_id)`;
+        await this.sql`CREATE INDEX IF NOT EXISTS idx_see_accounts_disco ON see_accounts (disco_code)`;
+        await this.sql`CREATE INDEX IF NOT EXISTS idx_see_accounts_updated ON see_accounts (updated_at DESC)`;
+
+        await this.sql`
+          CREATE TABLE IF NOT EXISTS see_users (
+            id VARCHAR(64) PRIMARY KEY,
+            email VARCHAR(120) UNIQUE NOT NULL,
+            full_name VARCHAR(80) NOT NULL DEFAULT '',
+            password_hash TEXT NOT NULL,
+            role VARCHAR(24) NOT NULL DEFAULT 'owner',
+            owner_pin_hash TEXT NOT NULL DEFAULT '',
+            failed_login_count INTEGER NOT NULL DEFAULT 0,
+            locked_until TIMESTAMPTZ NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )
+        `;
+        await this.sql`CREATE INDEX IF NOT EXISTS idx_see_users_email ON see_users (email)`;
+
+        await this.sql`
+          CREATE TABLE IF NOT EXISTS see_sessions (
+            jti VARCHAR(64) PRIMARY KEY,
+            user_id VARCHAR(64) NOT NULL,
+            role VARCHAR(24) NOT NULL DEFAULT 'owner',
+            revoked BOOLEAN NOT NULL DEFAULT FALSE,
+            expires_at TIMESTAMPTZ NOT NULL,
+            ip_address VARCHAR(64) NOT NULL DEFAULT '',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )
+        `;
+        await this.sql`CREATE INDEX IF NOT EXISTS idx_see_sessions_user ON see_sessions (user_id)`;
+        await this.sql`CREATE INDEX IF NOT EXISTS idx_see_sessions_exp ON see_sessions (expires_at)`;
+
+        await this.sql`
+          CREATE TABLE IF NOT EXISTS see_rate_limits (
+            bucket_key VARCHAR(128) PRIMARY KEY,
+            count INTEGER NOT NULL DEFAULT 1,
+            reset_at TIMESTAMPTZ NOT NULL
+          )
+        `;
+
+        await this.sql`
+          CREATE TABLE IF NOT EXISTS see_audit_logs (
+            id BIGSERIAL PRIMARY KEY,
+            event_type VARCHAR(64) NOT NULL,
+            actor_id VARCHAR(64) NOT NULL DEFAULT '',
+            actor_role VARCHAR(24) NOT NULL DEFAULT '',
+            ip_address VARCHAR(64) NOT NULL DEFAULT '',
+            detail JSONB NOT NULL DEFAULT '{}'::jsonb,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          )
+        `;
+        await this.sql`CREATE INDEX IF NOT EXISTS idx_see_audit_logs_created ON see_audit_logs (created_at DESC)`;
       })().catch((err) => {
         this.schemaReadyPromise = null;
         throw err;
@@ -193,8 +259,8 @@ export class StateStore {
       return this.saveLocal(this.state);
     }
     await this.ensureSchema();
-    const { accounts, ...stateWithoutAccounts } = this.state;
-    const serialized = JSON.stringify(stateWithoutAccounts);
+    const { accounts, users, sessions, auditLogs, ...stateWithoutTables } = this.state;
+    const serialized = JSON.stringify(stateWithoutTables);
     await this.sql`
       INSERT INTO see_state (id, payload, updated_at)
       VALUES ('primary', ${serialized}::jsonb, NOW())
@@ -204,31 +270,272 @@ export class StateStore {
     return this.state;
   }
 
-  async getAccount(meterKey) {
+  /* ── Users (NIST SP 800-63B) ── */
+  async getUserByEmail(email) {
+    const clean = String(email || '').trim().toLowerCase();
+    if (!clean) return null;
     if (!this.sql) {
-      this.state.accounts = this.state.accounts || {};
-      return Object.prototype.hasOwnProperty.call(this.state.accounts, meterKey)
-        ? this.state.accounts[meterKey]
-        : null;
+      this.state.users = this.state.users || {};
+      return Object.values(this.state.users).find(u => u.email === clean) || null;
     }
     await this.ensureSchema();
-    const rows = await this.sql`SELECT payload FROM see_accounts WHERE meter_key = ${meterKey} LIMIT 1`;
-    if (rows.length === 0 || !rows[0]?.payload) return null;
-    return typeof rows[0].payload === 'string' ? JSON.parse(rows[0].payload) : rows[0].payload;
+    const rows = await this.sql`
+      SELECT id, email, full_name, password_hash, role, owner_pin_hash, failed_login_count, locked_until, created_at, updated_at
+      FROM see_users WHERE email = ${clean} LIMIT 1
+    `;
+    if (!rows.length) return null;
+    const r = rows[0];
+    return {
+      id: r.id,
+      email: r.email,
+      fullName: r.full_name,
+      passwordHash: r.password_hash,
+      role: r.role,
+      ownerPinHash: r.owner_pin_hash || '',
+      failedLoginCount: Number(r.failed_login_count || 0),
+      lockedUntil: r.locked_until ? new Date(r.locked_until).getTime() : 0,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at
+    };
   }
 
-  async upsertAccount(meterKey, account) {
+  async getUserById(userId) {
+    if (!userId) return null;
     if (!this.sql) {
-      this.state.accounts = this.state.accounts || {};
-      this.state.accounts[meterKey] = account;
-      this.saveLocal();
-      return account;
+      this.state.users = this.state.users || {};
+      return Object.prototype.hasOwnProperty.call(this.state.users, userId) ? this.state.users[userId] : null;
     }
     await this.ensureSchema();
-    const serialized = JSON.stringify(account);
+    const rows = await this.sql`
+      SELECT id, email, full_name, password_hash, role, owner_pin_hash, failed_login_count, locked_until, created_at, updated_at
+      FROM see_users WHERE id = ${userId} LIMIT 1
+    `;
+    if (!rows.length) return null;
+    const r = rows[0];
+    return {
+      id: r.id,
+      email: r.email,
+      fullName: r.full_name,
+      passwordHash: r.password_hash,
+      role: r.role,
+      ownerPinHash: r.owner_pin_hash || '',
+      failedLoginCount: Number(r.failed_login_count || 0),
+      lockedUntil: r.locked_until ? new Date(r.locked_until).getTime() : 0,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at
+    };
+  }
+
+  async createUser({ email, fullName, passwordHash, role = 'owner', ownerPinHash = '' }) {
+    const id = `usr_${crypto.randomBytes(10).toString('hex')}`;
+    const now = new Date().toISOString();
+    const user = {
+      id,
+      email: email.toLowerCase(),
+      fullName: fullName || '',
+      passwordHash,
+      role,
+      ownerPinHash,
+      failedLoginCount: 0,
+      lockedUntil: 0,
+      createdAt: now,
+      updatedAt: now
+    };
+    if (!this.sql) {
+      this.state.users = this.state.users || {};
+      this.state.users[id] = user;
+      this.saveLocal();
+      return user;
+    }
+    await this.ensureSchema();
+    await this.sql`
+      INSERT INTO see_users (id, email, full_name, password_hash, role, owner_pin_hash, failed_login_count, locked_until, created_at, updated_at)
+      VALUES (${user.id}, ${user.email}, ${user.fullName}, ${user.passwordHash}, ${user.role}, ${user.ownerPinHash}, 0, NULL, NOW(), NOW())
+    `;
+    return user;
+  }
+
+  async updateUser(userId, patch) {
+    if (!this.sql) {
+      this.state.users = this.state.users || {};
+      const existing = this.state.users[userId];
+      if (!existing) return null;
+      const updated = { ...existing, ...patch, updatedAt: new Date().toISOString() };
+      this.state.users[userId] = updated;
+      this.saveLocal();
+      return updated;
+    }
+    const existing = await this.getUserById(userId);
+    if (!existing) return null;
+    const next = { ...existing, ...patch };
+    const lockedIso = next.lockedUntil && next.lockedUntil > 0 ? new Date(next.lockedUntil).toISOString() : null;
+    await this.sql`
+      UPDATE see_users
+      SET full_name = ${next.fullName || ''},
+          password_hash = ${next.passwordHash},
+          role = ${next.role},
+          owner_pin_hash = ${next.ownerPinHash || ''},
+          failed_login_count = ${Number(next.failedLoginCount || 0)},
+          locked_until = ${lockedIso},
+          updated_at = NOW()
+      WHERE id = ${userId}
+    `;
+    return next;
+  }
+
+  async deleteUserAndData(userId) {
+    if (!this.sql) {
+      this.state.users = this.state.users || {};
+      this.state.sessions = this.state.sessions || {};
+      this.state.accounts = this.state.accounts || {};
+      delete this.state.users[userId];
+      for (const [jti, sess] of Object.entries(this.state.sessions)) {
+        if (sess.userId === userId) delete this.state.sessions[jti];
+      }
+      let deletedAccounts = 0;
+      for (const [meterKey, acc] of Object.entries(this.state.accounts)) {
+        if (acc?.ownerUserId === userId) {
+          delete this.state.accounts[meterKey];
+          deletedAccounts++;
+        }
+      }
+      this.saveLocal();
+      return { deletedAccounts };
+    }
+    await this.ensureSchema();
+    const accRows = await this.sql`DELETE FROM see_accounts WHERE owner_user_id = ${userId} RETURNING meter_key`;
+    await this.sql`DELETE FROM see_sessions WHERE user_id = ${userId}`;
+    await this.sql`DELETE FROM see_users WHERE id = ${userId}`;
+    return { deletedAccounts: accRows.length };
+  }
+
+  /* ── Revocable Sessions ── */
+  async createSessionRecord({ jti, userId, role, expiresAt, ipAddress = '' }) {
+    if (!jti) return;
+    if (!this.sql) {
+      this.state.sessions = this.state.sessions || {};
+      this.state.sessions[jti] = {
+        jti,
+        userId,
+        role,
+        revoked: false,
+        expiresAt,
+        ipAddress,
+        createdAt: new Date().toISOString()
+      };
+      // Prune expired local sessions to keep JSON lean
+      const now = Date.now();
+      for (const [k, s] of Object.entries(this.state.sessions)) {
+        if (s.expiresAt && s.expiresAt < now) delete this.state.sessions[k];
+      }
+      this.saveLocal();
+      return;
+    }
+    await this.ensureSchema();
+    await this.sql`
+      INSERT INTO see_sessions (jti, user_id, role, revoked, expires_at, ip_address, created_at)
+      VALUES (${jti}, ${userId}, ${role}, FALSE, ${new Date(expiresAt).toISOString()}, ${ipAddress}, NOW())
+      ON CONFLICT (jti) DO NOTHING
+    `;
+  }
+
+  async isSessionRevoked(jti) {
+    if (!jti || jti === 'api-token') return false;
+    if (!this.sql) {
+      const s = this.state.sessions?.[jti];
+      return Boolean(s && s.revoked === true);
+    }
+    await this.ensureSchema();
+    const rows = await this.sql`SELECT revoked FROM see_sessions WHERE jti = ${jti} LIMIT 1`;
+    if (!rows.length) return false;
+    return Boolean(rows[0].revoked);
+  }
+
+  async revokeSession(jti) {
+    if (!jti) return;
+    if (!this.sql) {
+      this.state.sessions = this.state.sessions || {};
+      if (this.state.sessions[jti]) {
+        this.state.sessions[jti].revoked = true;
+      } else {
+        this.state.sessions[jti] = { jti, revoked: true, expiresAt: Date.now() + 24 * 60 * 60 * 1000 };
+      }
+      this.saveLocal();
+      return;
+    }
+    await this.ensureSchema();
+    await this.sql`
+      INSERT INTO see_sessions (jti, user_id, role, revoked, expires_at, created_at)
+      VALUES (${jti}, 'revoked', 'none', TRUE, NOW() + INTERVAL '24 hours', NOW())
+      ON CONFLICT (jti) DO UPDATE SET revoked = TRUE
+    `;
+  }
+
+  async revokeAllUserSessions(userId) {
+    if (!userId) return;
+    if (!this.sql) {
+      this.state.sessions = this.state.sessions || {};
+      for (const s of Object.values(this.state.sessions)) {
+        if (s.userId === userId) s.revoked = true;
+      }
+      this.saveLocal();
+      return;
+    }
+    await this.ensureSchema();
+    await this.sql`UPDATE see_sessions SET revoked = TRUE WHERE user_id = ${userId}`;
+  }
+
+  /* ── Per-Meter Accounts with Owner Isolation (IDOR protection) ── */
+  async getAccountRecord(meterKey) {
+    if (!this.sql) {
+      this.state.accounts = this.state.accounts || {};
+      if (!Object.prototype.hasOwnProperty.call(this.state.accounts, meterKey)) return null;
+      const raw = this.state.accounts[meterKey];
+      return { account: raw, ownerUserId: raw?.ownerUserId || '' };
+    }
+    await this.ensureSchema();
+    const rows = await this.sql`SELECT payload, owner_user_id FROM see_accounts WHERE meter_key = ${meterKey} LIMIT 1`;
+    if (rows.length === 0 || !rows[0]?.payload) return null;
+    const payload = typeof rows[0].payload === 'string' ? JSON.parse(rows[0].payload) : rows[0].payload;
+    return { account: payload, ownerUserId: rows[0].owner_user_id || payload?.ownerUserId || '' };
+  }
+
+  async getAccount(meterKey) {
+    const rec = await this.getAccountRecord(meterKey);
+    return rec ? rec.account : null;
+  }
+
+  async listAccountsByOwner(ownerUserId) {
+    if (!ownerUserId) return [];
+    if (!this.sql) {
+      this.state.accounts = this.state.accounts || {};
+      return Object.entries(this.state.accounts)
+        .filter(([, acc]) => acc?.ownerUserId === ownerUserId)
+        .map(([meterKey, acc]) => ({ meterKey, discoCode: acc.linkedDisCoCode || 'IKEDC', meterNumber: acc.linkedMeterNumber || meterKey }));
+    }
+    await this.ensureSchema();
+    const rows = await this.sql`
+      SELECT meter_key, disco_code, linked_meter_number FROM see_accounts
+      WHERE owner_user_id = ${ownerUserId}
+      ORDER BY updated_at DESC LIMIT 20
+    `;
+    return rows.map(r => ({ meterKey: r.meter_key, discoCode: r.disco_code, meterNumber: r.linked_meter_number }));
+  }
+
+  async upsertAccount(meterKey, account, ownerUserId = '') {
+    const storedAccount = { ...account, ownerUserId: ownerUserId || account.ownerUserId || '' };
+    if (!this.sql) {
+      this.state.accounts = this.state.accounts || {};
+      this.state.accounts[meterKey] = storedAccount;
+      this.saveLocal();
+      return storedAccount;
+    }
+    await this.ensureSchema();
+    const serialized = JSON.stringify(storedAccount);
     await this.sql`
       INSERT INTO see_accounts (
         meter_key,
+        owner_user_id,
         disco_code,
         linked_meter_number,
         theme,
@@ -240,17 +547,19 @@ export class StateStore {
       )
       VALUES (
         ${meterKey},
-        ${account.linkedDisCoCode || 'IKEDC'},
-        ${account.linkedMeterNumber || ''},
-        ${account.theme || 'light'},
-        ${Number(account.currentMeterBal) || 0},
-        ${Number(account.currentTariffRate) || 209.5},
+        ${storedAccount.ownerUserId},
+        ${storedAccount.linkedDisCoCode || 'IKEDC'},
+        ${storedAccount.linkedMeterNumber || ''},
+        ${storedAccount.theme || 'light'},
+        ${Number(storedAccount.currentMeterBal) || 0},
+        ${Number(storedAccount.currentTariffRate) || 209.5},
         ${serialized}::jsonb,
         NOW(),
         NOW()
       )
       ON CONFLICT (meter_key)
       DO UPDATE SET
+        owner_user_id = CASE WHEN see_accounts.owner_user_id = '' THEN EXCLUDED.owner_user_id ELSE see_accounts.owner_user_id END,
         disco_code = EXCLUDED.disco_code,
         linked_meter_number = EXCLUDED.linked_meter_number,
         theme = EXCLUDED.theme,
@@ -259,7 +568,73 @@ export class StateStore {
         payload = EXCLUDED.payload,
         updated_at = NOW()
     `;
-    return account;
+    return storedAccount;
+  }
+
+  async deleteAccount(meterKey) {
+    if (!this.sql) {
+      this.state.accounts = this.state.accounts || {};
+      const existed = Object.prototype.hasOwnProperty.call(this.state.accounts, meterKey);
+      if (existed) {
+        delete this.state.accounts[meterKey];
+        this.saveLocal();
+      }
+      return existed;
+    }
+    await this.ensureSchema();
+    const rows = await this.sql`DELETE FROM see_accounts WHERE meter_key = ${meterKey} RETURNING meter_key`;
+    return rows.length > 0;
+  }
+
+  /* ── Distributed Rate Limiter (Neon Postgres atomic UPSERT) ── */
+  async checkDistributedRateLimit(bucketKey, maxRequests, windowMs) {
+    if (!this.sql) return null; // Caller uses in-memory RateLimiter for local mode
+    try {
+      await this.ensureSchema();
+      const windowSec = Math.max(1, Math.ceil(windowMs / 1000));
+      const rows = await this.sql`
+        INSERT INTO see_rate_limits (bucket_key, count, reset_at)
+        VALUES (${bucketKey}, 1, NOW() + (${windowSec} * INTERVAL '1 second'))
+        ON CONFLICT (bucket_key) DO UPDATE SET
+          count = CASE WHEN see_rate_limits.reset_at <= NOW() THEN 1 ELSE see_rate_limits.count + 1 END,
+          reset_at = CASE WHEN see_rate_limits.reset_at <= NOW() THEN NOW() + (${windowSec} * INTERVAL '1 second') ELSE see_rate_limits.reset_at END
+        RETURNING count, EXTRACT(EPOCH FROM (reset_at - NOW())) AS retry_sec
+      `;
+      if (!rows.length) return { allowed: true, retryAfterSec: 0 };
+      const count = Number(rows[0].count || 1);
+      const retryAfterSec = Math.max(1, Math.ceil(Number(rows[0].retry_sec || 1)));
+      return { allowed: count <= maxRequests, retryAfterSec: count <= maxRequests ? 0 : retryAfterSec };
+    } catch {
+      return null; // Graceful fallback to in-memory limiter if DB hiccups
+    }
+  }
+
+  /* ── Security Audit Log ── */
+  async writeAuditLog(eventType, { actorId = '', actorRole = '', ipAddress = '', detail = {} } = {}) {
+    const entry = {
+      eventType,
+      actorId,
+      actorRole,
+      ipAddress,
+      detail,
+      createdAt: new Date().toISOString()
+    };
+    if (!this.sql) {
+      this.state.auditLogs = this.state.auditLogs || [];
+      this.state.auditLogs.unshift(entry);
+      if (this.state.auditLogs.length > 200) this.state.auditLogs.pop();
+      this.saveLocal();
+      return;
+    }
+    try {
+      await this.ensureSchema();
+      await this.sql`
+        INSERT INTO see_audit_logs (event_type, actor_id, actor_role, ip_address, detail, created_at)
+        VALUES (${eventType}, ${actorId}, ${actorRole}, ${ipAddress}, ${JSON.stringify(detail)}::jsonb, NOW())
+      `;
+    } catch {
+      // Never block request lifecycle on audit write failure
+    }
   }
 
   async addEvent(type, title, detail) {

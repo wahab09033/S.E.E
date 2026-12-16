@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Allow: /privacy
+Allow: /terms
+Disallow: /api/
+
+Sitemap: https://myseehub.vercel.app/sitemap.xml

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — S.E.E. (See Everything Energy)</title>
+  <meta name="description" content="S.E.E. (See Everything Energy) Privacy Policy — NDPA 2023 compliant data handling, encryption, and user rights.">
+  <link rel="icon" type="image/svg+xml" href="/assets/media/media-046af6945ba2.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F6F4EE;
+      --surface: #FFFFFF;
+      --fg: #17231F;
+      --muted: #4A5752;
+      --border: #DDD8CC;
+      --accent: #3FA372;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 40px 20px 72px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 32px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      color: var(--fg);
+      text-decoration: none;
+    }
+    .back-link {
+      color: var(--fg);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    h1 {
+      font-size: 28px;
+      line-height: 1.25;
+      margin: 0 0 8px;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 28px;
+    }
+    h2 {
+      font-size: 18px;
+      margin: 28px 0 10px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    p, li { color: var(--fg); }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    a { color: #1E6B47; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <a class="brand" href="/">S.E.E. — SEE EVERYTHING ENERGY</a>
+      <a class="back-link" href="/">← Back to S.E.E. App</a>
+    </header>
+
+    <h1>Privacy Policy</h1>
+    <p class="meta">Effective Date: December 2026 · Compliance: Nigeria Data Protection Act (NDPA 2023) &amp; NIST Privacy Principles</p>
+
+    <p>S.E.E. (See Everything Energy) respects your privacy and protects the personal, utility, and home-energy data you entrust to us. This policy explains what information we collect, how we secure it, and how you can export or permanently delete it at any time.</p>
+
+    <h2>1. Information We Collect</h2>
+    <ul>
+      <li><strong>Account Information:</strong> Email address, display name, account role (Owner or Tenant), and salted <code>scrypt</code> password/PIN hashes. We never store plaintext passwords or PINs.</li>
+      <li><strong>Utility &amp; Meter Data:</strong> Nigerian DisCo selection (IKEDC, EKEDC, AEDC, IBEDC, EEDC, PHED, KEDCO, KAEDCO, JED, BEDC, YEDC), prepaid/postpaid meter number, tariff band, and vending receipts/STS token references.</li>
+      <li><strong>Optional Smart Hardware Telemetry:</strong> Only when you explicitly bind hardware (such as a Tuya CT clamp, smart breaker, AC IR blaster, or Solarman inverter station), we store your device binding identifiers and real-time wattage/voltage readings.</li>
+      <li><strong>Security &amp; Audit Metadata:</strong> Session identifiers (for instant logout revocation), rate-limit counters, and minimal security event timestamps to prevent unauthorized access and fraud.</li>
+    </ul>
+
+    <h2>2. Payment Processing (Paystack &amp; VTpass)</h2>
+    <p>All Naira card, bank transfer, and USSD payments are processed directly by <strong>Paystack</strong> (PCI-DSS Level 1 certified). S.E.E. never receives, processes, or stores your debit/credit card number, CVV, or bank PIN. Electricity meter verification and 20-digit STS token generation are fulfilled via regulated utility aggregation partners (<strong>VTpass</strong>).</p>
+
+    <h2>3. How We Protect Your Data</h2>
+    <ul>
+      <li><strong>Encryption in Transit &amp; at Rest:</strong> All traffic is enforced over HTTPS/TLS with HSTS. Cloud records are stored in encrypted Neon Postgres databases, and authentication secrets use memory-hard <code>scrypt</code> hashing with per-user random salts.</li>
+      <li><strong>Strict Account Isolation:</strong> Per-meter profiles are isolated by owner identity with server-side ownership checks and role-based access control (Owner vs. Tenant).</li>
+      <li><strong>Session Security:</strong> Sessions use <code>HttpOnly</code>, <code>SameSite=Strict</code>, <code>Secure</code> signed cookies with server-side revocation on sign-out.</li>
+    </ul>
+
+    <h2>4. Your Rights (Access, Export &amp; Deletion)</h2>
+    <p>Under the Nigeria Data Protection Act (NDPA 2023), you have the right to:</p>
+    <ul>
+      <li><strong>Export your data:</strong> Download your energy audit log as CSV directly inside <em>Settings → Security &amp; Privacy Vault</em>.</li>
+      <li><strong>Delete your account &amp; meter profiles:</strong> Permanently erase your S.E.E. user account, active sessions, and linked meter records at any time from <em>Security &amp; Privacy Vault → Delete My Account &amp; Data</em>, or by calling <code>DELETE /api/auth/account</code>.</li>
+    </ul>
+
+    <h2>5. Contact</h2>
+    <p>For privacy requests, security disclosures, or NDPA inquiries, contact <a href="mailto:wahabolaniyi1@gmail.com">wahabolaniyi1@gmail.com</a>.</p>
+
+    <footer>
+      <span>© 2026 S.E.E. (See Everything Energy)</span>
+      <span><a href="/terms">Terms of Service</a> · <a href="/">Open App</a></span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -437,9 +437,147 @@
     }
   };
 
+  window.__seeDeleteMeterAccount = async function (meterKey) {
+    if (!bridgeState.connected || !meterKey) return false;
+    const digits = String(meterKey).replace(/\D/g, '').slice(0, 13);
+    if (digits.length < 11) return false;
+    await apiFetch(`/api/accounts/${digits}`, { method: 'DELETE' });
+    return true;
+  };
+
+  async function refreshAuthUI() {
+    try {
+      const me = await apiFetch('/api/auth/me');
+      bridgeState.auth = me;
+      const statusEl = document.getElementById('seeAuthStatusText');
+      const badgeEl = document.getElementById('seeAuthRoleBadge');
+      const guestForms = document.getElementById('seeAuthGuestForms');
+      const signedActions = document.getElementById('seeAuthSignedInActions');
+      const delPw = document.getElementById('seeDeletePasswordInput');
+
+      if (!me.isDemo && me.user?.email) {
+        if (statusEl) statusEl.innerText = me.user.email;
+        if (badgeEl) badgeEl.innerText = String(me.user.role || 'owner').toUpperCase();
+        if (guestForms) guestForms.style.display = 'none';
+        if (signedActions) signedActions.style.display = 'flex';
+        if (delPw) delPw.style.display = 'block';
+      } else {
+        if (statusEl) statusEl.innerText = 'Guest Preview Session (Sign in to sync privately)';
+        if (badgeEl) badgeEl.innerText = 'DEMO';
+        if (guestForms) guestForms.style.display = 'flex';
+        if (signedActions) signedActions.style.display = 'none';
+        if (delPw) delPw.style.display = 'none';
+      }
+    } catch {
+      // Ignore if offline
+    }
+  }
+
+  function wireSecurityVaultControls() {
+    const loginBtn = document.getElementById('btnSeeAuthLogin');
+    const regBtn = document.getElementById('btnSeeAuthRegister');
+    const logoutBtn = document.getElementById('btnSeeAuthLogout');
+    const toggleDelBtn = document.getElementById('btnToggleDeleteAccount');
+    const cancelDelBtn = document.getElementById('btnCancelDeleteAccount');
+    const confirmDelBtn = document.getElementById('btnConfirmDeleteAccount');
+    const delDrawer = document.getElementById('seeDeleteAccountDrawer');
+
+    if (loginBtn && !loginBtn.dataset.wired) {
+      loginBtn.dataset.wired = '1';
+      loginBtn.addEventListener('click', async () => {
+        const email = (document.getElementById('seeAuthEmailInput')?.value || '').trim();
+        const password = document.getElementById('seeAuthPasswordInput')?.value || '';
+        try {
+          const resp = await apiFetch('/api/auth/login', {
+            method: 'POST',
+            body: JSON.stringify({ email, password })
+          });
+          if (document.getElementById('seeAuthPasswordInput')) document.getElementById('seeAuthPasswordInput').value = '';
+          await refreshAuthUI();
+          if (typeof window.toast === 'function') window.toast(`Signed in as ${resp.user.email} (${resp.user.role})`);
+        } catch (err) {
+          if (typeof window.toast === 'function') window.toast(err.message || 'Sign-in failed.');
+        }
+      });
+    }
+
+    if (regBtn && !regBtn.dataset.wired) {
+      regBtn.dataset.wired = '1';
+      regBtn.addEventListener('click', async () => {
+        const email = (document.getElementById('seeAuthEmailInput')?.value || '').trim();
+        const password = document.getElementById('seeAuthPasswordInput')?.value || '';
+        const role = document.getElementById('seeAuthRoleSelect')?.value || 'owner';
+        try {
+          const resp = await apiFetch('/api/auth/register', {
+            method: 'POST',
+            body: JSON.stringify({ email, password, role })
+          });
+          if (document.getElementById('seeAuthPasswordInput')) document.getElementById('seeAuthPasswordInput').value = '';
+          await refreshAuthUI();
+          if (typeof window.toast === 'function') window.toast(`Account created for ${resp.user.email}`);
+        } catch (err) {
+          if (typeof window.toast === 'function') window.toast(err.message || 'Registration failed.');
+        }
+      });
+    }
+
+    if (logoutBtn && !logoutBtn.dataset.wired) {
+      logoutBtn.dataset.wired = '1';
+      logoutBtn.addEventListener('click', async () => {
+        try {
+          await apiFetch('/api/auth/logout', { method: 'POST', body: '{}' });
+          // Re-establish clean scoped demo session so app UI remains usable
+          await apiFetch('/api/auth/session', { method: 'POST', body: '{}' });
+          await refreshAuthUI();
+          if (typeof window.toast === 'function') window.toast('Signed out — session revoked on server.');
+        } catch (err) {
+          if (typeof window.toast === 'function') window.toast(err.message || 'Sign-out failed.');
+        }
+      });
+    }
+
+    if (toggleDelBtn && !toggleDelBtn.dataset.wired) {
+      toggleDelBtn.dataset.wired = '1';
+      toggleDelBtn.addEventListener('click', () => {
+        if (delDrawer) delDrawer.style.display = delDrawer.style.display === 'flex' ? 'none' : 'flex';
+      });
+    }
+    if (cancelDelBtn && !cancelDelBtn.dataset.wired) {
+      cancelDelBtn.dataset.wired = '1';
+      cancelDelBtn.addEventListener('click', () => {
+        if (delDrawer) delDrawer.style.display = 'none';
+      });
+    }
+    if (confirmDelBtn && !confirmDelBtn.dataset.wired) {
+      confirmDelBtn.dataset.wired = '1';
+      confirmDelBtn.addEventListener('click', async () => {
+        const password = document.getElementById('seeDeletePasswordInput')?.value || '';
+        try {
+          await apiFetch('/api/auth/account', {
+            method: 'DELETE',
+            body: JSON.stringify({ password })
+          });
+          try {
+            localStorage.removeItem('see_active_meter_v2');
+            localStorage.removeItem('see_last_screen');
+            localStorage.removeItem('see_onboarded');
+          } catch {}
+          if (delDrawer) delDrawer.style.display = 'none';
+          if (typeof window.closeFunctionalOptionModal === 'function') window.closeFunctionalOptionModal('privacy');
+          if (typeof window.toast === 'function') window.toast('Account & linked meter data permanently deleted.');
+          await apiFetch('/api/auth/session', { method: 'POST', body: '{}' }).catch(() => {});
+          await refreshAuthUI();
+          if (typeof window.navTo === 'function') window.navTo('splash');
+        } catch (err) {
+          if (typeof window.toast === 'function') window.toast(err.message || 'Account deletion failed.');
+        }
+      });
+    }
+  }
+
   async function bootBridge() {
     try {
-      // Establish signed HttpOnly SameSite=Strict session cookie before reading state
+      // Establish or reuse signed HttpOnly SameSite=Strict session cookie before reading state
       await apiFetch('/api/auth/session', { method: 'POST', body: '{}' });
       const data = await apiFetch('/api/state');
       bridgeState.connected = true;
@@ -451,6 +589,8 @@
         window.__seeVendingConfig = vCfg;
       } catch {}
       injectHardwareBridgePanel();
+      wireSecurityVaultControls();
+      refreshAuthUI();
       wrapAppMutations();
       connectTelemetryStream();
       if (data.telemetry) applyTelemetryFrame(data.telemetry);

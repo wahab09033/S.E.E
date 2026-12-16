@@ -245,3 +245,218 @@ test('Financial controls: Paystack HMAC-SHA512 gate, idempotency replay & meter 
     await stop();
   }
 });
+
+test('NIST SP 800-63B Auth, Brute-Force Lockout, Session Revocation, IDOR, RBAC & Account Deletion', async () => {
+  const { encryptAtRest, decryptAtRest, hashSecret, verifySecret } = await import('../src/security.mjs');
+
+  // 1. Verify AES-256-GCM field encryption round-trip and tamper rejection
+  const secretKey = 'unit-test-encryption-secret-key';
+  const enc = encryptAtRest('sensitive-meter-token-1234', secretKey);
+  assert.ok(enc.startsWith('enc:v1:'));
+  assert.equal(decryptAtRest(enc, secretKey), 'sensitive-meter-token-1234');
+  assert.equal(decryptAtRest(enc + 'tampered', secretKey), '');
+
+  // 2. Verify scrypt salted hashing produces unique salts & validates cleanly
+  const h1 = hashSecret('StrongPassphrase!2026');
+  const h2 = hashSecret('StrongPassphrase!2026');
+  assert.notEqual(h1, h2);
+  assert.equal(verifySecret('StrongPassphrase!2026', h1), true);
+  assert.equal(verifySecret('WrongPassphrase!2026', h1), false);
+
+  const { base, stop } = await startSecServer();
+  try {
+    // 3. Weak password blocked (NIST SP 800-63B)
+    const weakRes = await fetch(`${base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: base },
+      body: JSON.stringify({ email: 'weak@example.com', password: 'password123', role: 'owner' })
+    });
+    assert.equal(weakRes.status, 400);
+    await weakRes.text();
+
+    // 4. Register Owner A & create private meter account
+    const regOwner = await fetch(`${base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: base },
+      body: JSON.stringify({
+        email: 'owner.a@example.com',
+        password: 'SolarGrid#2026Owner',
+        fullName: 'Owner A',
+        role: 'owner',
+        ownerPin: '4829'
+      })
+    });
+    assert.equal(regOwner.status, 201);
+    const ownerCookie = (regOwner.headers.get('set-cookie') || '').split(';')[0];
+    const ownerHeaders = { 'Content-Type': 'application/json', Cookie: ownerCookie, Origin: base };
+    const regOwnerJson = await regOwner.json();
+    assert.equal(regOwnerJson.user.role, 'owner');
+    assert.equal(regOwnerJson.user.hasOwnerPin, true);
+    assert.equal('passwordHash' in regOwnerJson.user, false);
+
+    // Owner A saves private meter 45019283746
+    const putMeter = await fetch(`${base}/api/accounts/45019283746`, {
+      method: 'PUT',
+      headers: ownerHeaders,
+      body: JSON.stringify({
+        linkedMeterNumber: '4501 9283 746',
+        linkedDisCoCode: 'EKEDC',
+        currentMeterBal: 18500
+      })
+    });
+    assert.equal(putMeter.status, 200);
+    await putMeter.json();
+
+    // Owner A verifies Owner PIN (wrong -> 403, right -> 200)
+    const badPin = await fetch(`${base}/api/auth/owner-pin`, {
+      method: 'POST',
+      headers: ownerHeaders,
+      body: JSON.stringify({ action: 'verify', pin: '0000' })
+    });
+    assert.equal(badPin.status, 403);
+    await badPin.text();
+
+    const goodPin = await fetch(`${base}/api/auth/owner-pin`, {
+      method: 'POST',
+      headers: ownerHeaders,
+      body: JSON.stringify({ action: 'verify', pin: '4829' })
+    });
+    assert.equal(goodPin.status, 200);
+    await goodPin.json();
+
+    // 5. Register Tenant B -> IDOR & RBAC checks!
+    const regTenant = await fetch(`${base}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: base },
+      body: JSON.stringify({
+        email: 'tenant.b@example.com',
+        password: 'TenantPower#2026!',
+        fullName: 'Tenant B',
+        role: 'tenant'
+      })
+    });
+    assert.equal(regTenant.status, 201);
+    const tenantCookie = (regTenant.headers.get('set-cookie') || '').split(';')[0];
+    const tenantHeaders = { 'Content-Type': 'application/json', Cookie: tenantCookie, Origin: base };
+    await regTenant.json();
+
+    // IDOR: Tenant B cannot read, overwrite, or delete Owner A's meter 45019283746
+    const idorGet = await fetch(`${base}/api/accounts/45019283746`, { headers: { Cookie: tenantCookie } });
+    assert.equal(idorGet.status, 403);
+    await idorGet.text();
+
+    const idorPut = await fetch(`${base}/api/accounts/45019283746`, {
+      method: 'PUT',
+      headers: tenantHeaders,
+      body: JSON.stringify({ currentMeterBal: 999999 })
+    });
+    assert.equal(idorPut.status, 403);
+    await idorPut.text();
+
+    const idorDel = await fetch(`${base}/api/accounts/45019283746`, {
+      method: 'DELETE',
+      headers: tenantHeaders
+    });
+    assert.equal(idorDel.status, 403);
+    await idorDel.text();
+
+    // RBAC: Tenant B cannot bind hardware or change hardwareBindings in system config
+    const rbacBind = await fetch(`${base}/api/devices/dev-9/bind`, {
+      method: 'POST',
+      headers: tenantHeaders,
+      body: JSON.stringify({ tuyaDeviceId: 'bf123456' })
+    });
+    assert.equal(rbacBind.status, 403);
+    await rbacBind.text();
+
+    const rbacCfg = await fetch(`${base}/api/system/config`, {
+      method: 'PATCH',
+      headers: tenantHeaders,
+      body: JSON.stringify({ hardwareBindings: { ctClampDeviceId: 'bf999999' } })
+    });
+    assert.equal(rbacCfg.status, 403);
+    await rbacCfg.text();
+
+    // Tenant B CAN toggle normal daily appliance (dev-9)
+    const tenantToggle = await fetch(`${base}/api/devices/dev-9/toggle`, {
+      method: 'POST',
+      headers: tenantHeaders,
+      body: JSON.stringify({ state: false })
+    });
+    assert.equal(tenantToggle.status, 200);
+    await tenantToggle.json();
+
+    // 6. Session revocation: Tenant B logs out -> replaying cookie returns 401
+    const logoutRes = await fetch(`${base}/api/auth/logout`, {
+      method: 'POST',
+      headers: tenantHeaders,
+      body: '{}'
+    });
+    assert.equal(logoutRes.status, 200);
+    await logoutRes.json();
+
+    const replayed = await fetch(`${base}/api/auth/me`, { headers: { Cookie: tenantCookie } });
+    assert.equal(replayed.status, 401);
+    await replayed.text();
+
+    // 7. Brute-force account lockout after 5 wrong login attempts (423 Locked)
+    for (let i = 0; i < 4; i++) {
+      const fail = await fetch(`${base}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: base },
+        body: JSON.stringify({ email: 'tenant.b@example.com', password: 'WrongPassword!99' })
+      });
+      assert.equal(fail.status, 401);
+      await fail.text();
+    }
+    const locked = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: base },
+      body: JSON.stringify({ email: 'tenant.b@example.com', password: 'WrongPassword!99' })
+    });
+    assert.equal(locked.status, 423);
+    await locked.text();
+
+    // 8. Paginated vending history + CORS preflight + Legal & SEO routes
+    const histRes = await fetch(`${base}/api/vending/history?page=1&limit=1`, { headers: { Cookie: ownerCookie } });
+    assert.equal(histRes.status, 200);
+    const hist = await histRes.json();
+    assert.equal(hist.pagination.page, 1);
+    assert.equal(hist.pagination.limit, 1);
+    assert.ok(Array.isArray(hist.items));
+
+    const preflight = await fetch(`${base}/api/state`, {
+      method: 'OPTIONS',
+      headers: { Origin: base }
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get('access-control-allow-origin'), base);
+
+    for (const legalPath of ['/privacy', '/terms', '/robots.txt', '/sitemap.xml']) {
+      const r = await fetch(`${base}${legalPath}`);
+      assert.equal(r.status, 200, `${legalPath} must return 200`);
+      await r.text();
+    }
+
+    // 9. NDPA Account Deletion requires password confirmation & erases account + meters
+    const badDel = await fetch(`${base}/api/auth/account`, {
+      method: 'DELETE',
+      headers: ownerHeaders,
+      body: JSON.stringify({ password: 'WrongPassword!' })
+    });
+    assert.equal(badDel.status, 403);
+    await badDel.text();
+
+    const goodDel = await fetch(`${base}/api/auth/account`, {
+      method: 'DELETE',
+      headers: ownerHeaders,
+      body: JSON.stringify({ password: 'SolarGrid#2026Owner' })
+    });
+    assert.equal(goodDel.status, 200);
+    const delJson = await goodDel.json();
+    assert.equal(delJson.deleted, true);
+    assert.equal(delJson.deletedAccounts, 1);
+  } finally {
+    await stop();
+  }
+});

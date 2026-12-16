@@ -1,0 +1,42 @@
+name: S.E.E. Security & Quality CI
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main, staging]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Syntax, Tests & Dependency Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install production API dependencies (matches Vercel deploy)
+        run: npm install --workspaces=false --no-audit --no-fund
+
+      - name: Syntax check API and Web scripts
+        run: |
+          node --check api/index.mjs
+          for f in apps/api/src/*.mjs apps/api/src/*/*.mjs; do node --check "$f"; done
+          node --check apps/web/src/api-bridge.js
+          node --check apps/web/src/app-logic.js
+
+      - name: Run Unit, Integration & NIST Security Test Suite
+        run: npm test
+
+      - name: Run Lightweight Concurrency Load & Rate-Limit Smoke Test
+        run: node scripts/load-test.mjs
+
+      - name: Audit Production Dependencies (High/Critical Fail Gate)
+        run: npm audit --omit=dev --workspaces=false --audit-level=high

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { HttpError, sanitizeIdString, verifyPaystackSignature } from '../security.mjs';
+import { HttpError, sanitizeIdString, verifyPaystackSignature, emitSecurityLog } from '../security.mjs';
 import { sendJson, readJsonBody, readRawBody } from './httpUtils.mjs';
 import { getSupportedDiscos } from '../adapters/vtpass.mjs';
 
@@ -26,10 +26,11 @@ async function verifyPaystackReferenceWithApi(reference, secretKey, fetchImpl = 
 
 export async function handlePaystackWebhook(req, res, clientIp, ctx) {
   const { store, cfg, enforceRateLimit } = ctx;
-  enforceRateLimit(clientIp, 'webhook', 60, 60_000);
+  await enforceRateLimit(clientIp, 'webhook', 60, 60_000, false);
   const rawBuf = await readRawBody(req);
   const sigHeader = req.headers['x-paystack-signature'];
   if (!verifyPaystackSignature(rawBuf, sigHeader, cfg.security?.paystackSecretKey || '')) {
+    emitSecurityLog('paystack.webhook_invalid_sig', { ip: clientIp });
     throw new HttpError(401, 'Invalid Paystack webhook signature.');
   }
   const event = JSON.parse(rawBuf.toString('utf8'));
@@ -40,6 +41,12 @@ export async function handlePaystackWebhook(req, res, clientIp, ctx) {
       if (!store.state.verifiedPayments[ref]) {
         store.state.verifiedPayments[ref] = { amountNgn, verifiedAt: new Date().toISOString(), consumed: false };
         await store.save();
+        await store.writeAuditLog('paystack.webhook_verified', {
+          actorId: 'paystack-webhook',
+          actorRole: 'system',
+          ipAddress: clientIp,
+          detail: { reference: ref, amountNgn }
+        });
       }
     }
   }
@@ -47,7 +54,7 @@ export async function handlePaystackWebhook(req, res, clientIp, ctx) {
 }
 
 export async function handleVendingRoute(req, res, pathname, method, clientIp, ctx) {
-  const { store, vtpass, cfg, options, enforceRateLimit, broadcastTelemetry } = ctx;
+  const { store, vtpass, cfg, options, enforceRateLimit, broadcastTelemetry, principal, urlObj } = ctx;
   const fetchImpl = options.fetchImpl || globalThis.fetch;
 
   // GET /api/vending/config — safe public Phase 1 status (never exposes secrets)
@@ -66,9 +73,37 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
     return true;
   }
 
+  // GET /api/vending/history — paginated vending ledger (?page=1&limit=10&disco=IKEDC)
+  if (method === 'GET' && pathname === '/api/vending/history') {
+    const params = urlObj?.searchParams || new URLSearchParams();
+    const page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
+    const limit = Math.max(1, Math.min(50, parseInt(params.get('limit') || '10', 10) || 10));
+    const discoFilter = sanitizeIdString(String(params.get('disco') || '').toUpperCase(), 16);
+    const all = Array.isArray(store.state.vendingHistory) ? store.state.vendingHistory : [];
+    const filtered = discoFilter ? all.filter(tx => String(tx.discoCode || '').toUpperCase() === discoFilter) : all;
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * limit;
+    const items = filtered.slice(start, start + limit);
+    sendJson(res, 200, {
+      ok: true,
+      items,
+      pagination: {
+        page: safePage,
+        limit,
+        total,
+        totalPages,
+        hasNext: safePage < totalPages,
+        hasPrev: safePage > 1
+      }
+    });
+    return true;
+  }
+
   // POST /api/meters/verify
   if (method === 'POST' && pathname === '/api/meters/verify') {
-    enforceRateLimit(clientIp, 'meter-verify', options.meterVerifyLimit || 20, 60_000);
+    await enforceRateLimit(clientIp, 'meter-verify', options.meterVerifyLimit || 20, 60_000, true);
     const body = await readJsonBody(req);
     try {
       const verified = await vtpass.verifyMeter({
@@ -85,7 +120,7 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
 
   // POST /api/vending/paystack/initialize — initializes a real Paystack checkout transaction
   if (method === 'POST' && pathname === '/api/vending/paystack/initialize') {
-    enforceRateLimit(clientIp, 'paystack-init', 10, 60_000);
+    await enforceRateLimit(clientIp, 'paystack-init', 10, 60_000, true);
     const secret = cfg.security?.paystackSecretKey || '';
     if (!secret) {
       throw new HttpError(503, 'Paystack checkout is not configured on this server yet.');
@@ -137,7 +172,7 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
 
   // POST /api/vending/paystack/verify — server-side verification against Paystack API
   if (method === 'POST' && pathname === '/api/vending/paystack/verify') {
-    enforceRateLimit(clientIp, 'paystack-verify', 15, 60_000);
+    await enforceRateLimit(clientIp, 'paystack-verify', 15, 60_000, true);
     const secret = cfg.security?.paystackSecretKey || '';
     if (!secret) {
       throw new HttpError(503, 'Paystack verification is not configured on this server yet.');
@@ -156,6 +191,12 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
       };
       await store.save();
     }
+    await store.writeAuditLog('paystack.payment_verified', {
+      actorId: principal?.sub || '',
+      actorRole: principal?.role || '',
+      ipAddress: clientIp,
+      detail: { reference: verified.reference, amountNgn: verified.amountNgn, channel: verified.channel }
+    });
     sendJson(res, 200, {
       ok: true,
       verified: true,
@@ -168,7 +209,7 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
 
   // POST /api/vending/requery — fetch delayed 20-digit STS token by request_id
   if (method === 'POST' && pathname === '/api/vending/requery') {
-    enforceRateLimit(clientIp, 'vending-requery', 15, 60_000);
+    await enforceRateLimit(clientIp, 'vending-requery', 15, 60_000, true);
     const body = await readJsonBody(req);
     const requestId = sanitizeIdString(String(body.requestId || ''), 80);
     if (!requestId) throw new HttpError(400, 'Transaction requestId is required.');
@@ -179,7 +220,7 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
 
   // POST /api/vending/pay
   if (method === 'POST' && pathname === '/api/vending/pay') {
-    enforceRateLimit(clientIp, 'vending-pay', 6, 60_000);
+    await enforceRateLimit(clientIp, 'vending-pay', 6, 60_000, true);
     const body = await readJsonBody(req);
 
     const rawIdem = req.headers['idempotency-key'] || body.idempotencyKey || '';
@@ -250,6 +291,12 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
       `${receipt.discoCode} ${receipt.meterType === 'postpaid' ? 'Bill Paid' : 'STS Token Vended'}`,
       `₦${receipt.amountNgn.toLocaleString()} (+${receipt.kwhCredited} kWh) · ${receipt.provider}`
     );
+    await store.writeAuditLog('vending.completed', {
+      actorId: principal?.sub || '',
+      actorRole: principal?.role || '',
+      ipAddress: clientIp,
+      detail: { txId: receipt.txId, discoCode: receipt.discoCode, amountNgn: receipt.amountNgn, simulated: receipt.simulated }
+    });
     await broadcastTelemetry();
     sendJson(res, 200, { ok: true, ...payload });
     return true;

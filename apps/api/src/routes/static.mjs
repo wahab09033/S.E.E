@@ -10,6 +10,8 @@ const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -18,11 +20,16 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
+const CLEAN_HTML_ROUTES = Object.freeze({
+  '/privacy': '/privacy.html',
+  '/terms': '/terms.html'
+});
+
 export function handleStaticRoute(req, res, pathname, method, { webDir, packagesDir }) {
   if (method !== 'GET' && method !== 'HEAD') return false;
 
   let baseDir = webDir;
-  let targetPath = pathname;
+  let targetPath = CLEAN_HTML_ROUTES[pathname] || pathname;
   if (pathname.startsWith('/packages/')) {
     baseDir = packagesDir;
     targetPath = pathname.slice('/packages'.length);
@@ -36,11 +43,18 @@ export function handleStaticRoute(req, res, pathname, method, { webDir, packages
 
   if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
     const ext = path.extname(resolved).toLowerCase();
-    applySecurityHeaders(res, ext === '.html');
+    const isHttps = req.headers['x-forwarded-proto'] === 'https' || Boolean(process.env.VERCEL);
+    applySecurityHeaders(res, ext === '.html', isHttps);
     const noCacheExts = new Set(['.html', '.css', '.js', '.mjs']);
+    const isMediaAsset = pathname.startsWith('/assets/');
+    const cacheControl = noCacheExts.has(ext)
+      ? 'no-cache, must-revalidate'
+      : isMediaAsset
+        ? 'public, max-age=31536000, immutable'
+        : 'public, max-age=3600';
     res.writeHead(200, {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': noCacheExts.has(ext) ? 'no-cache, must-revalidate' : 'public, max-age=3600'
+      'Cache-Control': cacheControl
     });
     if (method === 'HEAD') {
       res.end();

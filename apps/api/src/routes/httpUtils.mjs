@@ -2,7 +2,7 @@ import { HttpError, applySecurityHeaders, containsBannedKeys } from '../security
 
 export function sendJson(res, status, data, extraHeaders = {}) {
   const payload = JSON.stringify(data);
-  applySecurityHeaders(res, false);
+  applySecurityHeaders(res, false, Boolean(process.env.VERCEL));
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
@@ -31,8 +31,8 @@ export async function readRawBody(req, maxBytes = 262_144) {
   return Buffer.concat(chunks);
 }
 
-export async function readJsonBody(req) {
-  const buf = await readRawBody(req);
+export async function readJsonBody(req, maxBytes = 262_144) {
+  const buf = await readRawBody(req, maxBytes);
   const text = buf.toString('utf8').trim();
   if (!text) return {};
   let parsed;

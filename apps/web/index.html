@@ -8,8 +8,22 @@
 <meta name="apple-mobile-web-app-title" content="S.E.E.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="S.E.E. (See Everything Energy) — Understand, control, and optimise your home energy.">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="description" content="S.E.E. (See Everything Energy) — Monitor real-time home energy, verify all 11 Nigerian DisCo meters, vend 20-digit STS tokens via Paystack, and control solar, inverter, and smart home loads.">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="canonical" href="https://myseehub.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="S.E.E. — See Everything Energy">
+<meta property="og:title" content="S.E.E. — See Everything Energy">
+<meta property="og:description" content="Understand what powers your home, verify Nigerian DisCo meters, vend STS electricity tokens, and optimize Band A–E energy usage.">
+<meta property="og:url" content="https://myseehub.vercel.app/">
+<meta property="og:image" content="https://myseehub.vercel.app/assets/media/see-villa-3d-hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="S.E.E. — See Everything Energy">
+<meta name="twitter:description" content="Real-time Nigerian home energy intelligence, DisCo STS token vending, solar & smart home control.">
+<meta name="twitter:image" content="https://myseehub.vercel.app/assets/media/see-villa-3d-hero.jpg">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"S.E.E. — See Everything Energy","url":"https://myseehub.vercel.app/","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, iOS, Android","description":"Home energy monitoring, NERC tariff analytics, smart appliance control, and Nigerian DisCo STS electricity token vending."}
+</script>
 <title>S.E.E. — See Everything Energy</title>
 <link rel="icon" type="image/svg+xml" href="/assets/media/media-046af6945ba2.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/media/media-a3bb69cb433f.png">
@@ -116,6 +130,10 @@
                   <span>BAND A–E</span><span class="trust-sep">·</span>
                   <span>LIVE STS</span>
                 </div>
+                <nav aria-label="Legal" style="display:flex; justify-content:center; gap:14px; margin-top:8px; font-size:12px;">
+                  <a href="/privacy" style="color:rgba(234,232,220,0.85); text-decoration:underline;">Privacy Policy</a>
+                  <a href="/terms" style="color:rgba(234,232,220,0.85); text-decoration:underline;">Terms of Service</a>
+                </nav>
 
                 <div class="see-home-indicator-bar" aria-hidden="true"></div>
               </section>
@@ -803,7 +821,7 @@
               <div class="rooms-grid" id="containerRoomsGrid">
                 <div class="room-photo-card" id="roomCardLiving" onclick="openRoomDetailModal('Living Room')">
                   <div class="room-media-box">
-                    <img class="room-thumb" src="/assets/media/media-38b6a5d3742e.jpg" alt="Living Room">
+                    <img class="room-thumb" src="/assets/media/media-38b6a5d3742e.jpg" alt="Living Room" loading="lazy" decoding="async">
                     <span class="room-zone-badge"><span class="room-zone-dot"></span><span id="roomBadgeLiving">4 / 4 ON</span></span>
                   </div>
                   <div class="room-info-bar">
@@ -817,7 +835,7 @@
 
                 <div class="room-photo-card" id="roomCardBedroom" onclick="openRoomDetailModal('Master Bedroom')">
                   <div class="room-media-box">
-                    <img class="room-thumb" src="/assets/media/media-97b015c58c8c.jpg" alt="Master Bedroom">
+                    <img class="room-thumb" src="/assets/media/media-97b015c58c8c.jpg" alt="Master Bedroom" loading="lazy" decoding="async">
                     <span class="room-zone-badge"><span class="room-zone-dot"></span><span id="roomBadgeBedroom">1 / 1 ON</span></span>
                   </div>
                   <div class="room-info-bar">
@@ -831,7 +849,7 @@
 
                 <div class="room-photo-card" id="roomCardKitchen" onclick="openRoomDetailModal('Kitchen')">
                   <div class="room-media-box">
-                    <img class="room-thumb" src="/assets/media/media-c8a6cb4890ac.jpg" alt="Kitchen">
+                    <img class="room-thumb" src="/assets/media/media-c8a6cb4890ac.jpg" alt="Kitchen" loading="lazy" decoding="async">
                     <span class="room-zone-badge"><span class="room-zone-dot"></span><span id="roomBadgeKitchen">3 / 3 ON</span></span>
                   </div>
                   <div class="room-info-bar">
@@ -845,7 +863,7 @@
 
                 <div class="room-photo-card" id="roomCardCompound" onclick="openRoomDetailModal('Compound')">
                   <div class="room-media-box">
-                    <img class="room-thumb" src="/assets/media/media-2cf8b796a231.jpg" alt="Compound">
+                    <img class="room-thumb" src="/assets/media/media-2cf8b796a231.jpg" alt="Compound" loading="lazy" decoding="async">
                     <span class="room-zone-badge"><span class="room-zone-dot"></span><span id="roomBadgeCompound">1 / 3 ON</span></span>
                   </div>
                   <div class="room-info-bar">
@@ -960,7 +978,7 @@
                 <label class="form-label-title">Appliance Category</label>
                 <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px; padding:10px; background:#EAE8DC; border-radius:14px;">
                   <div class="appliance-visual-container" style="width:54px; height:54px;">
-                    <img id="modalDevPreviewImg" class="appliance-product-photo" src="/assets/media/media-b671285b9a5e.png" alt="Preview">
+                    <img id="modalDevPreviewImg" class="appliance-product-photo" src="/assets/media/media-b671285b9a5e.png" alt="Preview" loading="lazy" decoding="async">
                   </div>
                   <div>
                     <div style="font-size:12px; font-weight:800; color:#17231F;">Appliance Visual Style</div>
@@ -1026,7 +1044,7 @@
               <!-- HERO PREVIEW CARD -->
               <div class="precision-hero-card">
                 <div class="appliance-visual-container" style="width:72px; height:72px; margin-bottom:6px;">
-                  <img id="tuneModalImg" class="appliance-product-photo" src="/assets/media/media-b671285b9a5e.png" alt="Device">
+                  <img id="tuneModalImg" class="appliance-product-photo" src="/assets/media/media-b671285b9a5e.png" alt="Device" loading="lazy" decoding="async">
                   <div id="tuneModalMotion" style="position:absolute; inset:0; pointer-events:none; z-index:5;"></div>
                 </div>
                 <div style="font-size:11px; font-weight:700; color:#4B5952;" id="tuneModalLabel">TARGET TEMPERATURE</div>
@@ -1576,6 +1594,36 @@
 
               </div>
 
+              <!-- Account Authentication & Session Control (NIST SP 800-63B) -->
+              <div id="seeAuthSecurityBox" style="padding:14px; border-radius:12px; background:#17231F; color:#EAE8DC; border:1px solid #303936; margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                  <div>
+                    <div style="font-size:12px; font-weight:800; color:#C6D568; text-transform:uppercase; letter-spacing:0.4px;">Account &amp; Session Security</div>
+                    <div id="seeAuthStatusText" style="font-size:12px; color:#EAE8DC; margin-top:2px;">Guest Preview Session</div>
+                  </div>
+                  <span id="seeAuthRoleBadge" style="font-size:12px; font-weight:700; padding:3px 9px; border-radius:999px; background:#202C28; border:1px solid #3FA372; color:#EAE8DC;">Demo</span>
+                </div>
+
+                <div id="seeAuthGuestForms" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+                  <input id="seeAuthEmailInput" type="email" autocomplete="email" placeholder="Email address (e.g. you@domain.com)" aria-label="Account email" style="width:100%; padding:9px 10px; border-radius:8px; border:1px solid #303936; background:#202C28; color:#EAE8DC; font-size:13px;">
+                  <input id="seeAuthPasswordInput" type="password" autocomplete="current-password" placeholder="Password (min 8 chars)" aria-label="Account password" style="width:100%; padding:9px 10px; border-radius:8px; border:1px solid #303936; background:#202C28; color:#EAE8DC; font-size:13px;">
+                  <div style="display:flex; gap:8px;">
+                    <select id="seeAuthRoleSelect" aria-label="Account role" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid #303936; background:#202C28; color:#EAE8DC; font-size:12px;">
+                      <option value="owner">Property Owner (Full Access)</option>
+                      <option value="tenant">Tenant (Daily Control Only)</option>
+                    </select>
+                  </div>
+                  <div style="display:flex; gap:8px;">
+                    <button type="button" id="btnSeeAuthLogin" style="flex:1; padding:9px 12px; border-radius:8px; border:1px solid #3FA372; background:#3FA372; color:#101916; font-size:12px; font-weight:700; cursor:pointer;">Sign In</button>
+                    <button type="button" id="btnSeeAuthRegister" style="flex:1; padding:9px 12px; border-radius:8px; border:1px solid #4A5A53; background:#202C28; color:#EAE8DC; font-size:12px; font-weight:700; cursor:pointer;">Create Account</button>
+                  </div>
+                </div>
+
+                <div id="seeAuthSignedInActions" style="display:none; gap:8px; margin-top:10px;">
+                  <button type="button" id="btnSeeAuthLogout" style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid #4A5A53; background:#202C28; color:#EAE8DC; font-size:12px; font-weight:700; cursor:pointer;">Sign Out &amp; Revoke Session</button>
+                </div>
+              </div>
+
               <!-- Data Management Actions -->
               <div style="display:flex; flex-direction:column; gap:8px;">
                 <button onclick="exportTelemetryCSV()" style="width:100%; padding:11px 14px; border-radius:10px; border:1px solid #17231F; background:#ffffff; color:#17231F; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
@@ -1584,8 +1632,24 @@
                 </button>
                 <button onclick="clearLocalCache()" style="width:100%; padding:11px 14px; border-radius:10px; border:1px solid #d4cebe; background:#f5f2eb; color:#7a3e3e; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:8px;">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7a3e3e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-                  <span>Clear Local Cache & Re-Sync Meter</span>
+                  <span>Clear Local Cache &amp; Re-Sync Meter</span>
                 </button>
+                <button type="button" id="btnToggleDeleteAccount" style="width:100%; padding:11px 14px; border-radius:10px; border:1px solid #993B3B; background:#FFF6F6; color:#8A2424; font-size:12px; font-weight:700; cursor:pointer;">
+                  Delete My Account &amp; Meter Data (NDPA)
+                </button>
+                <div id="seeDeleteAccountDrawer" style="display:none; padding:12px; border-radius:10px; border:1px solid #993B3B; background:#FFF6F6; flex-direction:column; gap:8px;">
+                  <div style="font-size:12px; font-weight:700; color:#8A2424;">Permanent Erasure Warning</div>
+                  <div style="font-size:12px; color:#4A3535; line-height:1.45;">This permanently deletes your S.E.E. user account, active sessions, and linked meter records from the server.</div>
+                  <input id="seeDeletePasswordInput" type="password" placeholder="Enter password to confirm (required for registered accounts)" aria-label="Confirm password for deletion" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #C89B9B; background:#FFFFFF; color:#17231F; font-size:12px;">
+                  <div style="display:flex; gap:8px;">
+                    <button type="button" id="btnCancelDeleteAccount" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid #C8C4B8; background:#FFFFFF; color:#17231F; font-size:12px; font-weight:700; cursor:pointer;">Cancel</button>
+                    <button type="button" id="btnConfirmDeleteAccount" style="flex:1.2; padding:8px 10px; border-radius:8px; border:none; background:#8A2424; color:#FFFFFF; font-size:12px; font-weight:700; cursor:pointer;">Confirm Delete</button>
+                  </div>
+                </div>
+                <div style="display:flex; justify-content:center; gap:16px; padding-top:8px; font-size:12px;">
+                  <a href="/privacy" target="_blank" rel="noopener" style="color:#1E6B47; font-weight:600; text-decoration:underline;">Privacy Policy</a>
+                  <a href="/terms" target="_blank" rel="noopener" style="color:#1E6B47; font-weight:600; text-decoration:underline;">Terms of Service</a>
+                </div>
               </div>
             </div>
           </div>
@@ -1717,7 +1781,7 @@
               </div>
 
               <div class="stage-product-wrap" style="width:210px; height:210px;">
-                <img id="fs4KProductImg" class="fs-4k-product-img transparent-asset" src="/assets/media/media-b671285b9a5e.png" alt="Appliance">
+                <img id="fs4KProductImg" class="fs-4k-product-img transparent-asset" src="/assets/media/media-b671285b9a5e.png" alt="Appliance" loading="lazy" decoding="async">
                 <div id="fs4KMotionOverlay" class="fs-4k-motion-overlay"></div>
               </div>
 
@@ -1780,7 +1844,7 @@
 
             <!-- AC UNIT HARDWARE BANNER (FULL-BLEED, ZERO PILLARBOX BARS) -->
             <div class="ac-unit-banner">
-              <img src="/assets/media/media-eebca59c374e.jpg" alt="Split Air Conditioner">
+              <img src="/assets/media/media-eebca59c374e.jpg" alt="Split Air Conditioner" loading="lazy" decoding="async">
               <div class="climate-banner-led" id="climateBannerLed">24°C</div>
             </div>
 

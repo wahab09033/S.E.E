@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terms of Service — S.E.E. (See Everything Energy)</title>
+  <meta name="description" content="S.E.E. (See Everything Energy) Terms of Service — Electricity vending, DisCo token delivery, smart hardware controls, and account governance.">
+  <link rel="icon" type="image/svg+xml" href="/assets/media/media-046af6945ba2.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #F6F4EE;
+      --surface: #FFFFFF;
+      --fg: #17231F;
+      --muted: #4A5752;
+      --border: #DDD8CC;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 40px 20px 72px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 32px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.04em;
+      color: var(--fg);
+      text-decoration: none;
+    }
+    .back-link {
+      color: var(--fg);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    h1 { font-size: 28px; line-height: 1.25; margin: 0 0 8px; }
+    .meta { color: var(--muted); font-size: 13px; margin-bottom: 28px; }
+    h2 { font-size: 18px; margin: 28px 0 10px; padding-top: 16px; border-top: 1px solid var(--border); }
+    ul { padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    a { color: #1E6B47; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <a class="brand" href="/">S.E.E. — SEE EVERYTHING ENERGY</a>
+      <a class="back-link" href="/">← Back to S.E.E. App</a>
+    </header>
+
+    <h1>Terms of Service</h1>
+    <p class="meta">Effective Date: December 2026 · Governing Jurisdiction: Federal Republic of Nigeria</p>
+
+    <p>By accessing or using S.E.E. (See Everything Energy) at <code>myseehub.vercel.app</code>, you agree to these Terms of Service.</p>
+
+    <h2>1. Service Scope</h2>
+    <p>S.E.E. provides household electricity monitoring, NERC tariff tracking, smart appliance/AC/inverter orchestration, and utility electricity token vending across supported Nigerian Distribution Companies (DisCos).</p>
+
+    <h2>2. Electricity Vending &amp; Utility Token Delivery</h2>
+    <ul>
+      <li><strong>Meter Verification:</strong> Always verify the displayed DisCo customer name and meter number before authorizing payment. S.E.E. is not responsible for tokens vended to an incorrect meter number confirmed by the user.</li>
+      <li><strong>Payment Settlement:</strong> Payments are settled via Paystack and verified server-side before vending. Once a 20-digit STS token is issued by a DisCo, the transaction is non-refundable under utility vending rules.</li>
+      <li><strong>Delayed Utility Responses:</strong> If a DisCo gateway is temporarily slow, S.E.E. automatically requeries your transaction using your Request Reference ID and delivers the token to your Token Vault once confirmed.</li>
+      <li><strong>Sandbox Mode Notice:</strong> When the platform is operating in Sandbox/Test mode, test transactions use Paystack Test mode and VTpass Sandbox test meters and do not debit real funds or issue live DisCo tokens.</li>
+    </ul>
+
+    <h2>3. Smart Hardware &amp; Electrical Safety</h2>
+    <p>S.E.E. includes built-in safety guards (essential circuit confirmation and 180-second AC/pump compressor anti-short-cycle cooldowns). However, physical installation of DIN-rail CT clamps, smart breakers, or inverter gateways must be performed by a qualified licensed electrician.</p>
+
+    <h2>4. Property Owner &amp; Tenant Governance</h2>
+    <p>Property Owners control hardware bindings, Owner Master PINs, and Tenant Move-Out Resets. Tenants granted operational access must only control authorized circuits and must not attempt to bypass account isolation or security controls.</p>
+
+    <h2>5. Acceptable Use &amp; Account Termination</h2>
+    <p>Automated scraping, credential stuffing, webhook spoofing, or attempts to access another household's meter profile are strictly prohibited and logged. You may delete your account at any time from the Security &amp; Privacy Vault.</p>
+
+    <h2>6. Support &amp; Contact</h2>
+    <p>Questions or transaction support requests can be sent to <a href="mailto:wahabolaniyi1@gmail.com">wahabolaniyi1@gmail.com</a> with your S.E.E. Request Reference ID.</p>
+
+    <footer>
+      <span>© 2026 S.E.E. (See Everything Energy)</span>
+      <span><a href="/privacy">Privacy Policy</a> · <a href="/">Open App</a></span>
+    </footer>
+  </main>
+</body>
+</html>

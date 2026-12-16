@@ -1,4 +1,11 @@
-import { HttpError, sanitizeHardwareBindingsPatch, sanitizeIdString } from '../security.mjs';
+import {
+  HttpError,
+  ROLES,
+  requireRole,
+  sanitizeHardwareBindingsPatch,
+  sanitizeIdString,
+  emitSecurityLog
+} from '../security.mjs';
 import { sendJson, readJsonBody } from './httpUtils.mjs';
 
 const DISCO_NAMES = Object.freeze({
@@ -64,23 +71,64 @@ function sanitizeAccountPayload(body) {
   };
 }
 
-export async function handleSystemRoute(req, res, pathname, method, ctx) {
-  const { store, broadcastTelemetry } = ctx;
+function assertAccountOwnership(existingRecord, principal, meterKey, clientIp, store) {
+  if (!existingRecord || !existingRecord.ownerUserId) return;
+  if (principal.role === ROLES.ADMIN) return;
+  if (existingRecord.ownerUserId !== principal.sub) {
+    emitSecurityLog('security.idor_blocked', {
+      actorId: principal.sub,
+      role: principal.role,
+      meterKeySuffix: meterKey.slice(-4),
+      ip: clientIp
+    });
+    store.writeAuditLog('security.idor_blocked', {
+      actorId: principal.sub,
+      actorRole: principal.role,
+      ipAddress: clientIp,
+      detail: { meterKeySuffix: meterKey.slice(-4) }
+    }).catch(() => {});
+    throw new HttpError(403, 'Access denied: this meter profile belongs to another account.');
+  }
+}
 
-  // Per-Meter Isolated Account Database: GET / PUT /api/accounts/:meterDigits
+export async function handleSystemRoute(req, res, pathname, method, ctx) {
+  const { store, broadcastTelemetry, principal, clientIp } = ctx;
+
+  // Per-Meter Isolated Account Database: GET / PUT / DELETE /api/accounts/:meterDigits
   const accMatch = pathname.match(/^\/api\/accounts\/(\d{11,13})$/);
   if (accMatch) {
     const meterKey = accMatch[1];
+    const existingRecord = await store.getAccountRecord(meterKey);
+
     if (method === 'GET') {
-      const record = await store.getAccount(meterKey);
-      sendJson(res, 200, { ok: true, found: Boolean(record), meterKey, account: record });
+      assertAccountOwnership(existingRecord, principal, meterKey, clientIp, store);
+      const safeAccount = existingRecord?.account ? { ...existingRecord.account } : null;
+      if (safeAccount) delete safeAccount.ownerUserId;
+      sendJson(res, 200, { ok: true, found: Boolean(safeAccount), meterKey, account: safeAccount });
       return true;
     }
+
     if (method === 'PUT') {
+      assertAccountOwnership(existingRecord, principal, meterKey, clientIp, store);
       const body = await readJsonBody(req, 220_000);
       const sanitized = sanitizeAccountPayload(body);
-      await store.upsertAccount(meterKey, sanitized);
+      const ownerId = existingRecord?.ownerUserId || principal.sub;
+      await store.upsertAccount(meterKey, sanitized, ownerId);
       sendJson(res, 200, { ok: true, meterKey, account: sanitized });
+      return true;
+    }
+
+    if (method === 'DELETE') {
+      requireRole(principal, [ROLES.OWNER, ROLES.ADMIN], 'Only the property owner can delete a meter account.');
+      assertAccountOwnership(existingRecord, principal, meterKey, clientIp, store);
+      const deleted = await store.deleteAccount(meterKey);
+      await store.writeAuditLog('account.meter_deleted', {
+        actorId: principal.sub,
+        actorRole: principal.role,
+        ipAddress: clientIp,
+        detail: { meterKeySuffix: meterKey.slice(-4), deleted }
+      });
+      sendJson(res, 200, { ok: true, deleted, meterKey });
       return true;
     }
   }
@@ -89,6 +137,11 @@ export async function handleSystemRoute(req, res, pathname, method, ctx) {
 
   const body = await readJsonBody(req);
   const s = store.state.system;
+
+  // Owner-only RBAC guard for hardware bindings and primary utility meter identity changes
+  if (body.hardwareBindings || typeof body.meterNumber === 'string' || typeof body.discoCode === 'string') {
+    requireRole(principal, [ROLES.OWNER, ROLES.ADMIN], 'Owner role required to modify hardware bindings or primary meter configuration.');
+  }
 
   if (body.powerSetup && typeof body.powerSetup === 'object') {
     s.powerSetup = {

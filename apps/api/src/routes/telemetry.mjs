@@ -6,7 +6,15 @@ export async function handleTelemetryRoute(req, res, pathname, method, clientIp,
 
   if (method === 'GET' && pathname === '/api/state') {
     const telemetry = await computeLiveTelemetry();
-    const { verifiedPayments, idempotencyLedger, ...safeState } = store.state;
+    const {
+      verifiedPayments,
+      idempotencyLedger,
+      users,
+      sessions,
+      accounts,
+      auditLogs,
+      ...safeState
+    } = store.state;
     sendJson(res, 200, { ok: true, adapters: getAdapterStatus(), state: safeState, telemetry });
     return true;
   }

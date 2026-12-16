@@ -1,5 +1,6 @@
 import http from 'node:http';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { getConfig, API_ROOT, MONOREPO_ROOT } from './config.mjs';
 import { StateStore } from './store/stateStore.mjs';
 import { TuyaAdapter } from './adapters/tuya.mjs';
@@ -10,9 +11,12 @@ import {
   SessionManager,
   RateLimiter,
   getClientIp,
-  verifySameOrigin
+  applyCorsHeaders,
+  verifySameOrigin,
+  emitSecurityLog
 } from './security.mjs';
 import { sendJson } from './routes/httpUtils.mjs';
+import { handlePublicAuthRoute, handleProtectedAuthRoute } from './routes/auth.mjs';
 import { handleTelemetryRoute } from './routes/telemetry.mjs';
 import { handleDevicesRoute } from './routes/devices.mjs';
 import { handleClimateRoute } from './routes/climate.mjs';
@@ -120,62 +124,108 @@ export function createSeeServer(options = {}) {
   const sseTicker = setInterval(() => { broadcastTelemetry().catch(() => {}); }, 2500);
   sseTicker.unref();
 
-  function enforceRateLimit(ip, bucket, maxReq, windowMs) {
-    const chk = rateLimiter.check(`${bucket}:${ip}`, maxReq, windowMs);
-    if (!chk.allowed) throw new HttpError(429, 'Too many requests. Please slow down.', { retryAfterSec: chk.retryAfterSec });
+  async function enforceRateLimit(ip, bucket, maxReq, windowMs, distributed = false) {
+    const key = `${bucket}:${ip}`;
+    if (distributed && store.isPostgres()) {
+      const distChk = await store.checkDistributedRateLimit(key, maxReq, windowMs);
+      if (distChk) {
+        if (!distChk.allowed) {
+          throw new HttpError(429, 'Too many requests. Please slow down.', { retryAfterSec: distChk.retryAfterSec });
+        }
+        return;
+      }
+    }
+    const chk = rateLimiter.check(key, maxReq, windowMs);
+    if (!chk.allowed) {
+      throw new HttpError(429, 'Too many requests. Please slow down.', { retryAfterSec: chk.retryAfterSec });
+    }
   }
 
-  const ctx = {
-    store, tuya, solarman, vtpass, cfg, options,
+  const baseCtx = {
+    store, sessions, tuya, solarman, vtpass, cfg, options,
     sseClients, computeLiveTelemetry, broadcastTelemetry, getAdapterStatus, enforceRateLimit
   };
 
   const server = http.createServer(async (req, res) => {
+    const startMs = Date.now();
+    const requestId = crypto.randomBytes(6).toString('hex');
     const urlObj = new URL(req.url || '/', 'http://localhost');
     const pathname = urlObj.pathname;
     const method = (req.method || 'GET').toUpperCase();
     const clientIp = getClientIp(req);
     const activePort = server.address()?.port || cfg.port;
 
+    res.setHeader('X-Request-Id', requestId);
+    const origWriteHead = res.writeHead.bind(res);
+    res.writeHead = (statusCode, ...rest) => {
+      if (!res.headersSent) {
+        res.setHeader('X-Response-Time-Ms', String(Date.now() - startMs));
+      }
+      return origWriteHead(statusCode, ...rest);
+    };
+
     try {
+      if (pathname.startsWith('/api/')) {
+        applyCorsHeaders(req, res, activePort);
+        if (method === 'OPTIONS') {
+          res.writeHead(204);
+          res.end();
+          return;
+        }
+      }
+
       if (method === 'GET' && pathname === '/api/health') {
-        enforceRateLimit(clientIp, 'health', 120, 60_000);
+        await enforceRateLimit(clientIp, 'health', 120, 60_000, false);
         return sendJson(res, 200, {
           ok: true,
           service: 'S.E.E. Monorepo API',
           database: store.getBackendName(),
           adapters: getAdapterStatus(),
-          uptimeSec: Math.round(process.uptime())
+          security: {
+            auth: 'scrypt+hmac-session-revocation',
+            rbac: true,
+            idorProtection: true,
+            distributedRateLimit: store.isPostgres()
+          },
+          uptimeSec: Math.round(process.uptime()),
+          timestamp: new Date().toISOString()
         });
       }
 
       if (method === 'POST' && pathname === '/api/webhooks/paystack') {
         await store.ensureLoaded();
-        return await handlePaystackWebhook(req, res, clientIp, ctx);
+        return await handlePaystackWebhook(req, res, clientIp, baseCtx);
       }
 
       if (pathname.startsWith('/api/') && method !== 'GET' && method !== 'HEAD') {
         verifySameOrigin(req, activePort);
       }
 
-      if (method === 'POST' && pathname === '/api/auth/session') {
-        enforceRateLimit(clientIp, 'auth', 20, 60_000);
-        const isHttps = req.headers['x-forwarded-proto'] === 'https';
-        const { cookieHeader } = sessions.createSessionCookie('primary', 24 * 60 * 60 * 1000, isHttps);
-        return sendJson(res, 200, { ok: true, authenticated: true }, { 'Set-Cookie': cookieHeader });
+      // Public auth endpoints (/api/auth/session, /api/auth/register, /api/auth/login)
+      if (pathname.startsWith('/api/auth/') && (pathname === '/api/auth/session' || pathname === '/api/auth/register' || pathname === '/api/auth/login')) {
+        await store.ensureLoaded();
+        if (await handlePublicAuthRoute(req, res, pathname, method, clientIp, baseCtx)) return;
       }
 
       if (pathname.startsWith('/api/')) {
-        enforceRateLimit(clientIp, 'api-general', 120, 60_000);
+        await enforceRateLimit(clientIp, 'api-general', 120, 60_000, false);
         const principal = sessions.authenticateRequest(req, cfg.security?.apiBearerToken || '');
         if (!principal) throw new HttpError(401, 'Authentication required.');
         await store.ensureLoaded();
 
-        if (await handleTelemetryRoute(req, res, pathname, method, clientIp, ctx)) return;
-        if (await handleDevicesRoute(req, res, pathname, method, ctx)) return;
-        if (await handleClimateRoute(req, res, pathname, method, ctx)) return;
-        if (await handleSystemRoute(req, res, pathname, method, ctx)) return;
-        if (await handleVendingRoute(req, res, pathname, method, clientIp, ctx)) return;
+        // Check server-side session revocation list (NIST SP 800-63B immediate invalidation)
+        if (principal.jti && principal.jti !== 'api-token' && (await store.isSessionRevoked(principal.jti))) {
+          throw new HttpError(401, 'Session has been revoked. Please sign in again.');
+        }
+
+        const reqCtx = { ...baseCtx, principal, clientIp, urlObj, requestId };
+
+        if (await handleProtectedAuthRoute(req, res, pathname, method, clientIp, reqCtx)) return;
+        if (await handleTelemetryRoute(req, res, pathname, method, clientIp, reqCtx)) return;
+        if (await handleDevicesRoute(req, res, pathname, method, reqCtx)) return;
+        if (await handleClimateRoute(req, res, pathname, method, reqCtx)) return;
+        if (await handleSystemRoute(req, res, pathname, method, reqCtx)) return;
+        if (await handleVendingRoute(req, res, pathname, method, clientIp, reqCtx)) return;
         return sendJson(res, 404, { ok: false, error: 'API route not found.' });
       }
 
@@ -184,10 +234,15 @@ export function createSeeServer(options = {}) {
     } catch (err) {
       if (err instanceof HttpError) {
         const headers = err.extra?.retryAfterSec ? { 'Retry-After': String(err.extra.retryAfterSec) } : {};
-        return sendJson(res, err.status, { ok: false, error: err.message, ...err.extra }, headers);
+        return sendJson(res, err.status, { ok: false, error: err.message, requestId, ...err.extra }, headers);
       }
-      console.error('[S.E.E. Internal Error]', err);
-      return sendJson(res, 500, { ok: false, error: 'Internal server error.' });
+      emitSecurityLog('server.internal_error', {
+        requestId,
+        path: pathname,
+        method,
+        message: err?.message || 'Unknown error'
+      });
+      return sendJson(res, 500, { ok: false, error: 'Internal server error.', requestId });
     }
   });
 

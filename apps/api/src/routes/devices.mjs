@@ -1,10 +1,10 @@
-import { HttpError, sanitizeIdString } from '../security.mjs';
+import { HttpError, ROLES, requireRole, sanitizeIdString } from '../security.mjs';
 import { sendJson, readJsonBody } from './httpUtils.mjs';
 
 const INDUCTIVE_CATEGORIES = new Set(['climate', 'pump']);
 
 export async function handleDevicesRoute(req, res, pathname, method, ctx) {
-  const { store, tuya, cfg, broadcastTelemetry } = ctx;
+  const { store, tuya, cfg, broadcastTelemetry, principal } = ctx;
 
   // POST /api/devices/:id/toggle
   const toggleMatch = pathname.match(/^\/api\/devices\/([^/]+)\/toggle$/);
@@ -52,9 +52,10 @@ export async function handleDevicesRoute(req, res, pathname, method, ctx) {
     return true;
   }
 
-  // POST /api/devices/:id/bind
+  // POST /api/devices/:id/bind — Owner-only RBAC
   const bindMatch = pathname.match(/^\/api\/devices\/([^/]+)\/bind$/);
   if (method === 'POST' && bindMatch) {
+    requireRole(principal, [ROLES.OWNER, ROLES.ADMIN], 'Owner role required to bind physical smart breakers.');
     const devId = sanitizeIdString(decodeURIComponent(bindMatch[1]), 40);
     const body = await readJsonBody(req);
     const dev = store.state.devices.find(d => d.id === devId);
