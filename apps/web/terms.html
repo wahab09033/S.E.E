@@ -8,23 +8,33 @@
   <link rel="icon" type="image/svg+xml" href="/assets/media/media-046af6945ba2.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #F6F4EE;
-      --surface: #FFFFFF;
-      --fg: #17231F;
-      --muted: #4A5752;
-      --border: #DDD8CC;
+      --background: #111916;
+      --surface: #17231F;
+      --foreground: #E8EFEA;
+      --muted: #A4B5AC;
+      --border: #2B3B34;
+      --primary: #3FA372;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
-      color: var(--fg);
+      font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--background);
+      color: var(--foreground);
       line-height: 1.65;
       font-size: 15px;
+    }
+    code {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: #C6D568;
     }
     .wrap {
       max-width: 760px;
@@ -43,13 +53,13 @@
     }
     .brand {
       font-weight: 700;
-      font-size: 16px;
-      letter-spacing: 0.04em;
-      color: var(--fg);
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      color: var(--foreground);
       text-decoration: none;
     }
     .back-link {
-      color: var(--fg);
+      color: var(--foreground);
       text-decoration: none;
       font-size: 13px;
       font-weight: 600;
@@ -60,9 +70,15 @@
     }
     h1 { font-size: 28px; line-height: 1.25; margin: 0 0 8px; }
     .meta { color: var(--muted); font-size: 13px; margin-bottom: 28px; }
-    h2 { font-size: 18px; margin: 28px 0 10px; padding-top: 16px; border-top: 1px solid var(--border); }
+    h2 {
+      font-size: 18px;
+      margin: 28px 0 10px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: #FFFFFF;
+    }
     ul { padding-left: 20px; }
-    li { margin-bottom: 6px; }
+    li { margin-bottom: 8px; }
     footer {
       margin-top: 48px;
       padding-top: 20px;
@@ -74,7 +90,7 @@
       flex-wrap: wrap;
       gap: 12px;
     }
-    a { color: #1E6B47; }
+    a { color: #67C995; }
   </style>
 </head>
 <body>
