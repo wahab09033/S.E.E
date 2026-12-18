@@ -3212,3 +3212,96 @@ body.fullscreen-native-app .phone-shell {
     height: 176px !important;
   }
 }
+
+/* ==========================================================================
+   NATIVE MOBILE TOUCH SCROLLING & FLOATING DOCK CLEARANCE (<= 719px)
+   Fixes iOS Safari / Chrome scroll lock and ensures bottom cards scroll
+   completely above the floating navigation dock without needing to zoom.
+   ========================================================================== */
+@media (max-width: 719px) {
+  html,
+  body,
+  body.fullscreen-native-app {
+    height: auto !important;
+    min-height: 100dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .interactive-phone-wrap,
+  body.fullscreen-native-app .interactive-phone-wrap,
+  .phone-shell,
+  body.fullscreen-native-app .phone-shell,
+  .phone-screen-viewport,
+  body.fullscreen-native-app .phone-screen-viewport,
+  .screen-deck {
+    height: auto !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: block !important;
+  }
+
+  .app-screen.active {
+    position: relative !important;
+    inset: auto !important;
+    height: auto !important;
+    min-height: 100dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: visible !important;
+    touch-action: pan-y;
+  }
+
+  #screen-home.active,
+  #screen-flow.active,
+  #screen-insights.active,
+  #screen-devices.active,
+  #screen-climate.active,
+  #screen-ai.active,
+  #screen-profile.active,
+  #screen-vending.active,
+  #screen-appliance-4k.active {
+    padding-bottom: calc(136px + env(safe-area-inset-bottom, 16px)) !important;
+  }
+
+  #screen-onboarding-meter.active {
+    padding-bottom: calc(48px + env(safe-area-inset-bottom, 16px)) !important;
+  }
+
+  .dock-nav-bar,
+  #dockNavBar,
+  body.fullscreen-native-app .dock-nav-bar,
+  body.fullscreen-native-app #dockNavBar {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: max(12px, env(safe-area-inset-bottom, 12px)) !important;
+    padding: 6px 8px !important;
+    border-radius: 999px !important;
+    border-bottom-left-radius: 999px !important;
+    border-bottom-right-radius: 999px !important;
+    z-index: 300 !important;
+  }
+
+  .app-modal-sheet,
+  .cinema-4k-overlay,
+  .see-connect-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+  }
+
+  .modal-sheet-content {
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    max-height: 88dvh !important;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 16px)) !important;
+  }
+
+  .app-toast {
+    position: fixed !important;
+    bottom: calc(96px + env(safe-area-inset-bottom, 12px)) !important;
+    z-index: 650 !important;
+  }
+}

@@ -3161,6 +3161,7 @@
       const target = document.getElementById('screen-' + screenId);
       if (target) {
         target.classList.add('active');
+        try { window.scrollTo(0, 0); target.scrollTop = 0; } catch {}
         if (screenId !== 'splash' && screenId !== 'onboarding-meter') {
           target.classList.remove('see-tab-settled');
           target.classList.add('see-tab-enter');
