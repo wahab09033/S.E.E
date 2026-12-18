@@ -13,12 +13,28 @@ import { sendJson, readJsonBody } from './httpUtils.mjs';
 
 const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes (NIST SP 800-63B throttling)
-const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+export const DEFAULT_SESSION_TTL_MS = 3 * 60 * 1000; // Strictly 3 minutes max session lifetime
+const DUMMY_SCRYPT_HASH =
+  'scrypt$16384$8$1$00112233445566778899aabbccddeeff$00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
+
+function getSessionTtlMs(ctx) {
+  const custom = Number(ctx?.options?.sessionTtlMs);
+  return Number.isFinite(custom) && custom > 0 ? custom : DEFAULT_SESSION_TTL_MS;
+}
+
+function normalizeMeterDigits(raw) {
+  const digits = String(raw || '').replace(/\D/g, '').slice(0, 13);
+  if (digits.length < 11 || digits.length > 13) {
+    throw new HttpError(400, 'Enter a valid 11 to 13 digit meter number.');
+  }
+  return digits;
+}
 
 function toPublicUser(user) {
   return {
     id: user.id,
     email: user.email,
+    meterKey: user.meterKey || '',
     fullName: user.fullName || '',
     role: user.role,
     hasOwnerPin: Boolean(user.ownerPinHash),
@@ -26,14 +42,51 @@ function toPublicUser(user) {
   };
 }
 
+async function verifyPasswordWithLockout(store, user, password, clientIp, eventPrefix) {
+  const now = Date.now();
+  if (user.lockedUntil && user.lockedUntil > now) {
+    const retryAfterSec = Math.max(1, Math.ceil((user.lockedUntil - now) / 1000));
+    emitSecurityLog(`${eventPrefix}_locked`, { actorId: user.id, ip: clientIp, retryAfterSec });
+    throw new HttpError(
+      423,
+      `Account temporarily locked after repeated failed attempts. Try again in ${Math.ceil(retryAfterSec / 60)} min.`,
+      { retryAfterSec }
+    );
+  }
+
+  const valid = verifySecret(password, user.passwordHash);
+  if (!valid) {
+    const fails = (user.failedLoginCount || 0) + 1;
+    const lockedUntil = fails >= MAX_FAILED_LOGINS ? now + LOCKOUT_MS : 0;
+    await store.updateUser(user.id, { failedLoginCount: fails, lockedUntil });
+    await store.writeAuditLog(`${eventPrefix}_failed`, {
+      actorId: user.id,
+      actorRole: user.role,
+      ipAddress: clientIp,
+      detail: { failedLoginCount: fails, locked: Boolean(lockedUntil) }
+    });
+    emitSecurityLog(`${eventPrefix}_failed`, { actorId: user.id, fails, locked: Boolean(lockedUntil), ip: clientIp });
+    if (lockedUntil) {
+      throw new HttpError(423, 'Account locked for 15 minutes after 5 failed sign-in attempts.', {
+        retryAfterSec: Math.ceil(LOCKOUT_MS / 1000)
+      });
+    }
+    throw new HttpError(401, 'Incorrect password. Please try again.');
+  }
+
+  if (user.failedLoginCount > 0 || user.lockedUntil) {
+    await store.updateUser(user.id, { failedLoginCount: 0, lockedUntil: 0 });
+  }
+}
+
 export async function handlePublicAuthRoute(req, res, pathname, method, clientIp, ctx) {
   const { store, sessions, enforceRateLimit } = ctx;
   const isHttps = req.headers['x-forwarded-proto'] === 'https' || Boolean(process.env.VERCEL);
+  const ttlMs = getSessionTtlMs(ctx);
 
-  // POST /api/auth/session — scoped interactive demo session (strictly isolated from registered users' accounts)
+  // POST /api/auth/session — scoped preview session (strictly isolated from registered users' accounts)
   if (method === 'POST' && pathname === '/api/auth/session') {
     await enforceRateLimit(clientIp, 'auth-session', 30, 60_000, false);
-    // Reuse existing valid non-revoked session if the client already holds one (prevents losing owned account on reload!)
     const existing = sessions.authenticateRequest(req, '');
     if (existing && existing.jti && !(await store.isSessionRevoked(existing.jti))) {
       sendJson(res, 200, {
@@ -41,7 +94,9 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
         authenticated: true,
         reused: true,
         role: existing.role,
-        isDemo: Boolean(existing.isDemo)
+        isDemo: Boolean(existing.isDemo),
+        sessionExpiresAt: existing.exp,
+        sessionTtlSec: Math.max(1, Math.round((existing.exp - Date.now()) / 1000))
       });
       return true;
     }
@@ -49,7 +104,7 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
       hid: 'primary',
       role: ROLES.OWNER,
       isDemo: true,
-      ttlMs: SESSION_TTL_MS,
+      ttlMs,
       isHttps
     });
     await store.createSessionRecord({
@@ -62,13 +117,154 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
     sendJson(
       res,
       200,
-      { ok: true, authenticated: true, role: payload.role, isDemo: true },
+      {
+        ok: true,
+        authenticated: true,
+        role: payload.role,
+        isDemo: true,
+        sessionExpiresAt: payload.exp,
+        sessionTtlSec: Math.round(ttlMs / 1000)
+      },
       { 'Set-Cookie': cookieHeader }
     );
     return true;
   }
 
-  // POST /api/auth/register — real NIST SP 800-63B user registration with scrypt password hashing
+  // POST /api/auth/meter-status — checks if a meter number already has a password-protected account
+  if (method === 'POST' && pathname === '/api/auth/meter-status') {
+    await enforceRateLimit(clientIp, 'auth-meter-status', 30, 60_000, true);
+    const body = await readJsonBody(req);
+    const meterKey = normalizeMeterDigits(body.meterNumber);
+    const existing = await store.getUserByMeterKey(meterKey);
+    sendJson(res, 200, { ok: true, meterKey, registered: Boolean(existing) });
+    return true;
+  }
+
+  // POST /api/auth/meter-register — creates password-protected account bound to a meter number (3-min session)
+  if (method === 'POST' && pathname === '/api/auth/meter-register') {
+    await enforceRateLimit(clientIp, 'auth-register', 10, 60_000, true);
+    const body = await readJsonBody(req);
+    const meterKey = normalizeMeterDigits(body.meterNumber);
+    const password = validatePasswordStrength(body.password);
+    const fullName = String(body.fullName || '').replace(/[<>]/g, '').trim().slice(0, 80);
+    const role = body.role === ROLES.TENANT ? ROLES.TENANT : ROLES.OWNER;
+    const ownerPinHash = body.ownerPin ? hashSecret(validatePinFormat(body.ownerPin)) : '';
+    const email = body.email
+      ? normalizeEmail(body.email)
+      : `meter_${meterKey}@meter.myseehub.app`;
+
+    const existingMeter = await store.getUserByMeterKey(meterKey);
+    if (existingMeter) {
+      throw new HttpError(409, 'This meter number is already registered. Please sign in with your password.');
+    }
+    const existingEmail = await store.getUserByEmail(email);
+    if (existingEmail) {
+      throw new HttpError(409, 'An account with this email already exists.');
+    }
+
+    const passwordHash = hashSecret(password);
+    const user = await store.createUser({ email, meterKey, fullName, passwordHash, role, ownerPinHash });
+
+    const { payload, cookieHeader } = sessions.createSessionCookie({
+      sub: user.id,
+      email: user.email,
+      meterKey: user.meterKey,
+      role: user.role,
+      hid: 'primary',
+      isDemo: false,
+      ttlMs,
+      isHttps
+    });
+    await store.createSessionRecord({
+      jti: payload.jti,
+      userId: user.id,
+      role: user.role,
+      expiresAt: payload.exp,
+      ipAddress: clientIp
+    });
+
+    await store.writeAuditLog('auth.meter_register', {
+      actorId: user.id,
+      actorRole: user.role,
+      ipAddress: clientIp,
+      detail: { meterKeySuffix: meterKey.slice(-4), role: user.role }
+    });
+    emitSecurityLog('auth.meter_register', { actorId: user.id, role: user.role, ip: clientIp });
+
+    sendJson(
+      res,
+      201,
+      {
+        ok: true,
+        authenticated: true,
+        user: toPublicUser(user),
+        sessionExpiresAt: payload.exp,
+        sessionTtlSec: Math.round(ttlMs / 1000)
+      },
+      { 'Set-Cookie': cookieHeader }
+    );
+    return true;
+  }
+
+  // POST /api/auth/meter-login — signs in / unlocks an expired 3-minute session using Meter Number + Password
+  if (method === 'POST' && pathname === '/api/auth/meter-login') {
+    await enforceRateLimit(clientIp, 'auth-login', 15, 60_000, true);
+    const body = await readJsonBody(req);
+    const meterKey = normalizeMeterDigits(body.meterNumber);
+    const password = typeof body.password === 'string' ? body.password : '';
+    if (!password) throw new HttpError(400, 'Password is required.');
+
+    const user = await store.getUserByMeterKey(meterKey);
+    if (!user) {
+      verifySecret(password, DUMMY_SCRYPT_HASH);
+      emitSecurityLog('auth.meter_login_failed', { reason: 'unknown_meter', ip: clientIp });
+      throw new HttpError(401, 'Invalid meter number or password.');
+    }
+
+    await verifyPasswordWithLockout(store, user, password, clientIp, 'auth.meter_login');
+
+    const { payload, cookieHeader } = sessions.createSessionCookie({
+      sub: user.id,
+      email: user.email,
+      meterKey: user.meterKey,
+      role: user.role,
+      hid: 'primary',
+      isDemo: false,
+      ttlMs,
+      isHttps
+    });
+    await store.createSessionRecord({
+      jti: payload.jti,
+      userId: user.id,
+      role: user.role,
+      expiresAt: payload.exp,
+      ipAddress: clientIp
+    });
+
+    await store.writeAuditLog('auth.meter_login_success', {
+      actorId: user.id,
+      actorRole: user.role,
+      ipAddress: clientIp,
+      detail: { meterKeySuffix: meterKey.slice(-4) }
+    });
+    emitSecurityLog('auth.meter_login_success', { actorId: user.id, role: user.role, ip: clientIp });
+
+    sendJson(
+      res,
+      200,
+      {
+        ok: true,
+        authenticated: true,
+        user: toPublicUser(user),
+        sessionExpiresAt: payload.exp,
+        sessionTtlSec: Math.round(ttlMs / 1000)
+      },
+      { 'Set-Cookie': cookieHeader }
+    );
+    return true;
+  }
+
+  // POST /api/auth/register — email/password NIST SP 800-63B registration (3-min session)
   if (method === 'POST' && pathname === '/api/auth/register') {
     await enforceRateLimit(clientIp, 'auth-register', 10, 60_000, true);
     const body = await readJsonBody(req);
@@ -77,22 +273,27 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
     const fullName = String(body.fullName || '').replace(/[<>]/g, '').trim().slice(0, 80);
     const role = body.role === ROLES.TENANT ? ROLES.TENANT : ROLES.OWNER;
     const ownerPinHash = body.ownerPin ? hashSecret(validatePinFormat(body.ownerPin)) : '';
+    const meterKey = body.meterNumber ? normalizeMeterDigits(body.meterNumber) : '';
 
     const existing = await store.getUserByEmail(email);
     if (existing) {
       throw new HttpError(409, 'An account with this email already exists.');
     }
+    if (meterKey && (await store.getUserByMeterKey(meterKey))) {
+      throw new HttpError(409, 'This meter number is already registered to another account.');
+    }
 
     const passwordHash = hashSecret(password);
-    const user = await store.createUser({ email, fullName, passwordHash, role, ownerPinHash });
+    const user = await store.createUser({ email, meterKey, fullName, passwordHash, role, ownerPinHash });
 
     const { payload, cookieHeader } = sessions.createSessionCookie({
       sub: user.id,
       email: user.email,
+      meterKey: user.meterKey,
       role: user.role,
       hid: 'primary',
       isDemo: false,
-      ttlMs: SESSION_TTL_MS,
+      ttlMs,
       isHttps
     });
     await store.createSessionRecord({
@@ -114,13 +315,19 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
     sendJson(
       res,
       201,
-      { ok: true, authenticated: true, user: toPublicUser(user) },
+      {
+        ok: true,
+        authenticated: true,
+        user: toPublicUser(user),
+        sessionExpiresAt: payload.exp,
+        sessionTtlSec: Math.round(ttlMs / 1000)
+      },
       { 'Set-Cookie': cookieHeader }
     );
     return true;
   }
 
-  // POST /api/auth/login — scrypt verification + brute-force lockout + revocable session issuance
+  // POST /api/auth/login — email/password verification + brute-force lockout (3-min session)
   if (method === 'POST' && pathname === '/api/auth/login') {
     await enforceRateLimit(clientIp, 'auth-login', 15, 60_000, true);
     const body = await readJsonBody(req);
@@ -130,48 +337,21 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
 
     const user = await store.getUserByEmail(email);
     if (!user) {
-      // Constant-time dummy scrypt work to avoid timing-based email enumeration
-      verifySecret(password, 'scrypt$16384$8$1$00112233445566778899aabbccddeeff$00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff');
+      verifySecret(password, DUMMY_SCRYPT_HASH);
       emitSecurityLog('auth.login_failed', { reason: 'unknown_user', ip: clientIp });
       throw new HttpError(401, 'Invalid email or password.');
     }
 
-    const now = Date.now();
-    if (user.lockedUntil && user.lockedUntil > now) {
-      const retryAfterSec = Math.max(1, Math.ceil((user.lockedUntil - now) / 1000));
-      emitSecurityLog('auth.login_locked', { actorId: user.id, ip: clientIp, retryAfterSec });
-      throw new HttpError(423, `Account temporarily locked after repeated failed attempts. Try again in ${Math.ceil(retryAfterSec / 60)} min.`, { retryAfterSec });
-    }
-
-    const valid = verifySecret(password, user.passwordHash);
-    if (!valid) {
-      const fails = (user.failedLoginCount || 0) + 1;
-      const lockedUntil = fails >= MAX_FAILED_LOGINS ? now + LOCKOUT_MS : 0;
-      await store.updateUser(user.id, { failedLoginCount: fails, lockedUntil });
-      await store.writeAuditLog('auth.login_failed', {
-        actorId: user.id,
-        actorRole: user.role,
-        ipAddress: clientIp,
-        detail: { failedLoginCount: fails, locked: Boolean(lockedUntil) }
-      });
-      emitSecurityLog('auth.login_failed', { actorId: user.id, fails, locked: Boolean(lockedUntil), ip: clientIp });
-      if (lockedUntil) {
-        throw new HttpError(423, 'Account locked for 15 minutes after 5 failed sign-in attempts.', { retryAfterSec: Math.ceil(LOCKOUT_MS / 1000) });
-      }
-      throw new HttpError(401, 'Invalid email or password.');
-    }
-
-    if (user.failedLoginCount > 0 || user.lockedUntil) {
-      await store.updateUser(user.id, { failedLoginCount: 0, lockedUntil: 0 });
-    }
+    await verifyPasswordWithLockout(store, user, password, clientIp, 'auth.login');
 
     const { payload, cookieHeader } = sessions.createSessionCookie({
       sub: user.id,
       email: user.email,
+      meterKey: user.meterKey,
       role: user.role,
       hid: 'primary',
       isDemo: false,
-      ttlMs: SESSION_TTL_MS,
+      ttlMs,
       isHttps
     });
     await store.createSessionRecord({
@@ -192,7 +372,13 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
     sendJson(
       res,
       200,
-      { ok: true, authenticated: true, user: toPublicUser(user) },
+      {
+        ok: true,
+        authenticated: true,
+        user: toPublicUser(user),
+        sessionExpiresAt: payload.exp,
+        sessionTtlSec: Math.round(ttlMs / 1000)
+      },
       { 'Set-Cookie': cookieHeader }
     );
     return true;
@@ -208,6 +394,8 @@ export async function handleProtectedAuthRoute(req, res, pathname, method, clien
   // GET /api/auth/me
   if (method === 'GET' && pathname === '/api/auth/me') {
     const ownedMeters = await store.listAccountsByOwner(principal.sub);
+    const sessionExpiresAt = principal.exp || (Date.now() + getSessionTtlMs(ctx));
+    const sessionTtlSec = Math.max(0, Math.round((sessionExpiresAt - Date.now()) / 1000));
     if (!principal.isDemo && principal.sub && principal.sub.startsWith('usr_')) {
       const user = await store.getUserById(principal.sub);
       if (user) {
@@ -216,7 +404,9 @@ export async function handleProtectedAuthRoute(req, res, pathname, method, clien
           authenticated: true,
           isDemo: false,
           user: toPublicUser(user),
-          ownedMeters
+          ownedMeters,
+          sessionExpiresAt,
+          sessionTtlSec
         });
         return true;
       }
@@ -228,11 +418,14 @@ export async function handleProtectedAuthRoute(req, res, pathname, method, clien
       user: {
         id: principal.sub,
         email: principal.email || '',
+        meterKey: principal.meterKey || '',
         fullName: principal.isDemo ? 'Guest Preview' : 'API Client',
         role: principal.role,
         hasOwnerPin: false
       },
-      ownedMeters
+      ownedMeters,
+      sessionExpiresAt,
+      sessionTtlSec
     });
     return true;
   }
@@ -305,7 +498,6 @@ export async function handleProtectedAuthRoute(req, res, pathname, method, clien
     const body = await readJsonBody(req);
 
     if (principal.isDemo || !String(principal.sub).startsWith('usr_')) {
-      // Demo session: delete any accounts created under this demo session and revoke session
       const owned = await store.listAccountsByOwner(principal.sub);
       for (const item of owned) {
         await store.deleteAccount(item.meterKey);

@@ -460,3 +460,102 @@ test('NIST SP 800-63B Auth, Brute-Force Lockout, Session Revocation, IDOR, RBAC 
     await stop();
   }
 });
+
+test('Meter-based Password Auth, 3-Minute Default Session TTL & Hard Server-Side Expiry Re-Auth', async () => {
+  // Part A: Verify default production TTL is strictly 3 minutes (180 seconds)
+  const prodLike = await startSecServer();
+  try {
+    const preStatus = await fetch(`${prodLike.base}/api/auth/meter-status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: prodLike.base },
+      body: JSON.stringify({ meterNumber: '4501 8293 10483' })
+    });
+    assert.equal(preStatus.status, 200);
+    assert.equal((await preStatus.json()).registered, false);
+
+    const reg = await fetch(`${prodLike.base}/api/auth/meter-register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: prodLike.base },
+      body: JSON.stringify({
+        meterNumber: '4501 8293 10483',
+        discoCode: 'EKEDC',
+        fullName: 'Wahab Olaniyi',
+        password: 'MyMeterVault#2026'
+      })
+    });
+    assert.equal(reg.status, 201);
+    const cookieHeader = reg.headers.get('set-cookie') || '';
+    assert.match(cookieHeader, /Max-Age=180/);
+    const regJson = await reg.json();
+    assert.equal(regJson.sessionTtlSec, 180);
+    assert.equal(regJson.user.meterKey, '4501829310483');
+
+    // Duplicate registration blocked (409)
+    const dup = await fetch(`${prodLike.base}/api/auth/meter-register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: prodLike.base },
+      body: JSON.stringify({ meterNumber: '4501829310483', password: 'AnotherPassword#9' })
+    });
+    assert.equal(dup.status, 409);
+    await dup.text();
+
+    const postStatus = await fetch(`${prodLike.base}/api/auth/meter-status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: prodLike.base },
+      body: JSON.stringify({ meterNumber: '4501829310483' })
+    });
+    assert.equal((await postStatus.json()).registered, true);
+  } finally {
+    await prodLike.stop();
+  }
+
+  // Part B: Verify expired session returns 401 SESSION_EXPIRED until unlocked with password
+  const shortTtl = await startSecServer({ sessionTtlMs: 140 });
+  try {
+    const reg = await fetch(`${shortTtl.base}/api/auth/meter-register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: shortTtl.base },
+      body: JSON.stringify({ meterNumber: '01428920412', password: 'TimeoutCheck#2026' })
+    });
+    assert.equal(reg.status, 201);
+    const expiredCookie = (reg.headers.get('set-cookie') || '').split(';')[0];
+    await reg.json();
+
+    // Immediately works before expiry
+    const okState = await fetch(`${shortTtl.base}/api/state`, { headers: { Cookie: expiredCookie } });
+    assert.equal(okState.status, 200);
+    await okState.json();
+
+    // Wait past 140ms TTL -> server rejects with 401 SESSION_EXPIRED
+    await new Promise((r) => setTimeout(r, 200));
+    const expState = await fetch(`${shortTtl.base}/api/state`, { headers: { Cookie: expiredCookie } });
+    assert.equal(expState.status, 401);
+    const expJson = await expState.json();
+    assert.equal(expJson.code, 'SESSION_EXPIRED');
+
+    // Wrong password rejected (401)
+    const badUnlock = await fetch(`${shortTtl.base}/api/auth/meter-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: shortTtl.base },
+      body: JSON.stringify({ meterNumber: '01428920412', password: 'WrongPassword#1' })
+    });
+    assert.equal(badUnlock.status, 401);
+    await badUnlock.text();
+
+    // Correct password unlocks with a fresh session cookie
+    const unlock = await fetch(`${shortTtl.base}/api/auth/meter-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: shortTtl.base },
+      body: JSON.stringify({ meterNumber: '01428920412', password: 'TimeoutCheck#2026' })
+    });
+    assert.equal(unlock.status, 200);
+    const freshCookie = (unlock.headers.get('set-cookie') || '').split(';')[0];
+    await unlock.json();
+
+    const resumed = await fetch(`${shortTtl.base}/api/state`, { headers: { Cookie: freshCookie } });
+    assert.equal(resumed.status, 200);
+    await resumed.json();
+  } finally {
+    await shortTtl.stop();
+  }
+});

@@ -2280,7 +2280,29 @@
             statusPill.innerText = liveTag ? `${liveTag} · ${typeText}` : `Verified · ${typeText}`;
           }
           if (btn) btn.disabled = false;
-          if (btnText) btnText.innerText = `Connect ${prof.first}'s Meter`;
+          if (btnText) btnText.innerText = `Create Password & Connect ${prof.first}'s Meter`;
+          window.__seeOnboardMeterRegistered = false;
+          const lblPw = document.getElementById('labelOnboardPassword');
+          const badgePw = document.getElementById('onboardPasswordBadge');
+          const inpPw = document.getElementById('inputOnboardPassword');
+          const hintPw = document.getElementById('onboardPasswordHint');
+          if (lblPw) lblPw.innerText = 'Create account password';
+          if (badgePw) badgePw.innerText = 'Min 8 chars';
+          if (inpPw) { inpPw.placeholder = 'Create password to protect meter'; inpPw.autocomplete = 'new-password'; }
+          if (hintPw) hintPw.innerText = 'Used to sign back in whenever your 3-minute security session expires.';
+          if (typeof window.__seeCheckMeterRegistered === 'function') {
+            window.__seeCheckMeterRegistered(digits).then((isReg) => {
+              if (digits !== lastFetchedMeter) return;
+              window.__seeOnboardMeterRegistered = Boolean(isReg);
+              if (isReg) {
+                if (lblPw) lblPw.innerText = 'Account password (registered meter)';
+                if (badgePw) badgePw.innerText = 'Sign in';
+                if (inpPw) { inpPw.placeholder = 'Enter your existing password'; inpPw.autocomplete = 'current-password'; }
+                if (hintPw) hintPw.innerText = 'This meter is already password-protected. Enter your password to sign in.';
+                if (btnText) btnText.innerText = `Sign In & Connect ${prof.first}'s Meter`;
+              }
+            }).catch(() => {});
+          }
         };
 
         const doResolve = async () => {
@@ -2395,7 +2417,7 @@
         }
       }
 
-      function handleOnboardPrimaryAction() {
+      async function handleOnboardPrimaryAction() {
         const input = document.getElementById('inputOnboardMeter');
         const digits = (input?.value || '').replace(/\D/g, '').slice(0, 13);
         if (digits.length < 11) {
@@ -2406,6 +2428,44 @@
           if (fetchTimer) clearTimeout(fetchTimer);
           runOnboardVerification(digits, true);
           return;
+        }
+
+        const pwEl = document.getElementById('inputOnboardPassword');
+        const password = pwEl ? pwEl.value : '';
+        if (!password || password.length < 8) {
+          showOnboardError('Enter an account password of at least 8 characters to secure this meter.');
+          pwEl?.focus();
+          return;
+        }
+
+        const btn = document.getElementById('btnOnboardSubmit');
+        const btnText = document.getElementById('btnOnboardSubmitText');
+        const prevBtnText = btnText ? btnText.innerText : '';
+        if (typeof window.__seeAuthenticateOnboardingMeter === 'function') {
+          if (btn) btn.disabled = true;
+          if (btnText) btnText.innerText = window.__seeOnboardMeterRegistered ? 'Signing in…' : 'Securing account…';
+          try {
+            const prof = resolveOnboardingProfile();
+            await window.__seeAuthenticateOnboardingMeter({
+              meterNumber: digits,
+              discoCode: prof?.disco?.code || 'IKEDC',
+              fullName: prof?.fullName || '',
+              password,
+              registered: Boolean(window.__seeOnboardMeterRegistered)
+            });
+            clearOnboardError();
+            if (pwEl) pwEl.value = '';
+          } catch (err) {
+            if (btn) btn.disabled = false;
+            if (btnText) btnText.innerText = prevBtnText || 'Continue';
+            if (err?.status === 409) {
+              window.__seeOnboardMeterRegistered = true;
+              const lblPw = document.getElementById('labelOnboardPassword');
+              if (lblPw) lblPw.innerText = 'Account password (registered meter)';
+            }
+            showOnboardError(err?.message || 'Unable to authenticate meter account.');
+            return;
+          }
         }
         submitOnboardingMeter({ animate: true });
       }
@@ -2720,6 +2780,46 @@
           }, 340));
         });
       }
+
+      window.__seePlayLogoUnlockTransition = function (behindWorkFn, targetScreen = 'home', doneToast = '') {
+        const ov = document.getElementById('seeConnectOverlay');
+        if (!ov) {
+          return Promise.resolve(typeof behindWorkFn === 'function' ? behindWorkFn() : null).then(() => {
+            if (targetScreen) navTo(targetScreen);
+            if (doneToast) toast(doneToast);
+          });
+        }
+        ov.style.zIndex = '9800';
+        ov.classList.remove('exiting', 'preview-instant');
+        ov.classList.add('active');
+        ov.setAttribute('aria-hidden', 'false');
+        startConnectLogoGlowLoop();
+        if (typeof updateDynamicIslandStatus === 'function') updateDynamicIslandStatus('connecting');
+
+        const workPromise = Promise.resolve().then(() => (typeof behindWorkFn === 'function' ? behindWorkFn() : null));
+        const floorPromise = new Promise((resolve) => setTimeout(resolve, 2200));
+
+        return Promise.all([floorPromise, workPromise]).then(() => {
+          if (targetScreen) navTo(targetScreen);
+          const screenEl = document.getElementById('screen-' + (targetScreen || currentScreen || 'home'));
+          if (screenEl) {
+            screenEl.classList.remove('see-home-reveal');
+            screenEl.classList.add('see-home-reveal');
+          }
+          if (typeof updateDynamicIslandStatus === 'function') updateDynamicIslandStatus(targetScreen || currentScreen || 'home');
+          ov.classList.add('exiting');
+          return new Promise((resolve) => {
+            setTimeout(() => {
+              stopConnectLogoGlowLoop();
+              ov.classList.remove('active', 'exiting');
+              ov.setAttribute('aria-hidden', 'true');
+              if (screenEl) screenEl.classList.remove('see-home-reveal');
+              if (doneToast) toast(doneToast);
+              resolve();
+            }, 340);
+          });
+        });
+      };
 
       function submitOnboardingMeter(opts) {
         const prof = resolveOnboardingProfile();
@@ -6673,16 +6773,34 @@
       }
 
       let persistedScreen = null;
+      let shouldLockImmediately = false;
       try {
         const isOnboarded = localStorage.getItem('see_onboarded_v2') === '1';
         const savedScreen = localStorage.getItem('see_last_screen');
         const allowedScreens = ['home', 'devices', 'flow', 'insights', 'vending', 'ai', 'profile', 'accounts', 'climate'];
         if (isOnboarded) {
           persistedScreen = allowedScreens.includes(savedScreen) ? savedScreen : 'home';
+          const authMeter = localStorage.getItem('see_auth_meter') || '';
+          const authEmail = localStorage.getItem('see_auth_email') || '';
+          const savedExp = Number(localStorage.getItem('see_session_expires_at') || '0');
+          if ((authMeter || authEmail) && (!savedExp || Date.now() >= savedExp)) {
+            shouldLockImmediately = true;
+            const ov = document.getElementById('seeSessionLockOverlay');
+            const badge = document.getElementById('seeLockIdentityBadge');
+            if (badge) {
+              badge.innerText = authMeter
+                ? `Meter: ${authMeter.replace(/(\d{4})(\d{4})(\d+)/, '$1 $2 $3').trim()}`
+                : `Account: ${authEmail}`;
+            }
+            if (ov) ov.style.display = 'flex';
+          }
         }
       } catch {}
       const initView = screenParam || persistedScreen || 'splash';
       navTo(initView);
+      if (shouldLockImmediately) {
+        setTimeout(() => document.getElementById('seeLockPasswordInput')?.focus(), 80);
+      }
 
       if (tabParam === 'devices') {
         switchDevicesView('devices');

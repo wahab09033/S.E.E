@@ -201,8 +201,16 @@ export function createSeeServer(options = {}) {
         verifySameOrigin(req, activePort);
       }
 
-      // Public auth endpoints (/api/auth/session, /api/auth/register, /api/auth/login)
-      if (pathname.startsWith('/api/auth/') && (pathname === '/api/auth/session' || pathname === '/api/auth/register' || pathname === '/api/auth/login')) {
+      // Public auth endpoints (/api/auth/session, /api/auth/register, /api/auth/login, /api/auth/meter-*)
+      const PUBLIC_AUTH_PATHS = new Set([
+        '/api/auth/session',
+        '/api/auth/register',
+        '/api/auth/login',
+        '/api/auth/meter-status',
+        '/api/auth/meter-register',
+        '/api/auth/meter-login'
+      ]);
+      if (PUBLIC_AUTH_PATHS.has(pathname)) {
         await store.ensureLoaded();
         if (await handlePublicAuthRoute(req, res, pathname, method, clientIp, baseCtx)) return;
       }
@@ -210,7 +218,14 @@ export function createSeeServer(options = {}) {
       if (pathname.startsWith('/api/')) {
         await enforceRateLimit(clientIp, 'api-general', 120, 60_000, false);
         const principal = sessions.authenticateRequest(req, cfg.security?.apiBearerToken || '');
-        if (!principal) throw new HttpError(401, 'Authentication required.');
+        if (!principal) {
+          const hadCookie = String(req.headers.cookie || '').includes('see_session=');
+          throw new HttpError(
+            401,
+            hadCookie ? 'Session expired (3 min timeout). Please enter your password to continue.' : 'Authentication required.',
+            hadCookie ? { code: 'SESSION_EXPIRED' } : {}
+          );
+        }
         await store.ensureLoaded();
 
         // Check server-side session revocation list (NIST SP 800-63B immediate invalidation)

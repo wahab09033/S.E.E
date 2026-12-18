@@ -203,6 +203,7 @@ export class SessionManager {
       sub: opts.sub || `demo:${crypto.randomBytes(8).toString('hex')}`,
       role: opts.role || ROLES.OWNER,
       email: opts.email || '',
+      meterKey: opts.meterKey || '',
       hid: opts.hid || 'primary',
       isDemo: Boolean(opts.isDemo),
       iat: now,
@@ -214,7 +215,7 @@ export class SessionManager {
       'HttpOnly',
       'SameSite=Strict',
       'Path=/',
-      `Max-Age=${Math.floor(effectiveTtl / 1000)}`
+      `Max-Age=${Math.max(1, Math.ceil(effectiveTtl / 1000))}`
     ];
     if (secureFlag || process.env.VERCEL) parts.push('Secure');
     return { token, payload, cookieHeader: parts.join('; ') };

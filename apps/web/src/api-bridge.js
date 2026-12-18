@@ -56,6 +56,11 @@
       const err = new Error(data.error || `HTTP ${res.status}`);
       err.status = res.status;
       err.data = data;
+      if (res.status === 401 && !opts.skipAutoLock && !url.startsWith('/api/auth/')) {
+        if (typeof triggerLockIfRegistered === 'function') {
+          triggerLockIfRegistered(data.error || 'Session expired (3 min timeout). Re-enter your password.');
+        }
+      }
       throw err;
     }
     return data;
@@ -206,6 +211,8 @@
   }
 
   function wrapAppMutations() {
+    if (bridgeState.mutationsWrapped) return;
+    bridgeState.mutationsWrapped = true;
     // 1. Device toggle -> real Tuya plug / 20A breaker command
     if (typeof window.toggleDeviceState === 'function') {
       const origToggle = window.toggleDeviceState;
@@ -445,9 +452,214 @@
     return true;
   };
 
+  /* ── Strict 3-Minute Session Timer & Password Lock Overlay ── */
+  const SESSION_MAX_MS = 3 * 60 * 1000;
+  let sessionCountdownTimer = null;
+  let sessionExpiresAtMs = 0;
+
+  function formatSpacedMeter(digits) {
+    const clean = String(digits || '').replace(/\D/g, '').slice(0, 13);
+    return clean.replace(/(\d{4})(\d{4})(\d+)/, '$1 $2 $3').trim();
+  }
+
+  function getStoredAuthIdentity() {
+    try {
+      const meter = localStorage.getItem('see_auth_meter') || '';
+      const email = localStorage.getItem('see_auth_email') || '';
+      return { meter, email, hasRegistered: Boolean(meter || email) };
+    } catch {
+      return { meter: '', email: '', hasRegistered: false };
+    }
+  }
+
+  function persistAuthSessionMeta(user, expiresAt) {
+    const exp = Number(expiresAt) || (Date.now() + SESSION_MAX_MS);
+    sessionExpiresAtMs = exp;
+    try {
+      if (user?.meterKey) {
+        localStorage.setItem('see_auth_meter', user.meterKey);
+        localStorage.removeItem('see_auth_email');
+      } else if (user?.email) {
+        localStorage.setItem('see_auth_email', user.email);
+        localStorage.removeItem('see_auth_meter');
+      }
+      localStorage.setItem('see_session_expires_at', String(exp));
+    } catch {}
+    startSessionCountdown(exp);
+  }
+
+  function stopSessionCountdown() {
+    if (sessionCountdownTimer) {
+      clearInterval(sessionCountdownTimer);
+      sessionCountdownTimer = null;
+    }
+    sessionExpiresAtMs = 0;
+    const cdEl = document.getElementById('profileSessionCountdown');
+    if (cdEl) {
+      cdEl.innerText = 'Signed out';
+      cdEl.style.color = '#4B5952';
+    }
+  }
+
+  function showSessionLockOverlay(reasonMsg, headingTitle) {
+    const overlay = document.getElementById('seeSessionLockOverlay');
+    if (!overlay) return;
+    const { meter, email } = getStoredAuthIdentity();
+    const badge = document.getElementById('seeLockIdentityBadge');
+    const titleEl = document.getElementById('seeLockTitle');
+    const errEl = document.getElementById('seeLockErrorText');
+    const pwEl = document.getElementById('seeLockPasswordInput');
+    if (titleEl) titleEl.innerText = headingTitle || 'Welcome Back';
+    if (badge) {
+      badge.innerText = meter
+        ? `Meter: ${formatSpacedMeter(meter)}`
+        : (email ? `Account: ${email}` : 'Protected S.E.E. Account');
+    }
+    if (errEl) {
+      if (reasonMsg) {
+        errEl.innerText = reasonMsg;
+        errEl.style.display = 'block';
+      } else {
+        errEl.style.display = 'none';
+      }
+    }
+    if (pwEl) pwEl.value = '';
+    overlay.style.display = 'flex';
+    setTimeout(() => pwEl?.focus(), 60);
+  }
+
+  function hideSessionLockOverlay() {
+    const overlay = document.getElementById('seeSessionLockOverlay');
+    if (overlay) overlay.style.display = 'none';
+    const errEl = document.getElementById('seeLockErrorText');
+    if (errEl) errEl.style.display = 'none';
+  }
+
+  function triggerLockIfRegistered(reasonMsg) {
+    const { hasRegistered } = getStoredAuthIdentity();
+    if (!hasRegistered) return;
+    stopSessionCountdown();
+    showSessionLockOverlay(reasonMsg || '');
+  }
+
+  function tickSessionCountdown() {
+    if (!sessionExpiresAtMs) return;
+    const remainingMs = sessionExpiresAtMs - Date.now();
+    const cdEl = document.getElementById('profileSessionCountdown');
+    if (remainingMs <= 0) {
+      stopSessionCountdown();
+      if (cdEl) cdEl.innerText = 'Locked';
+      const { hasRegistered } = getStoredAuthIdentity();
+      if (hasRegistered) {
+        showSessionLockOverlay('Your 3-minute session expired. Enter your password to unlock.');
+      }
+      return;
+    }
+    const secTotal = Math.ceil(remainingMs / 1000);
+    const m = Math.floor(secTotal / 60);
+    const s = secTotal % 60;
+    if (cdEl) {
+      cdEl.innerText = `${m}m ${String(s).padStart(2, '0')}s`;
+      cdEl.style.color = secTotal <= 30 ? '#993B3B' : '#2f5c3e';
+    }
+  }
+
+  function startSessionCountdown(expiresAtMs) {
+    if (sessionCountdownTimer) clearInterval(sessionCountdownTimer);
+    sessionExpiresAtMs = Number(expiresAtMs) || (Date.now() + SESSION_MAX_MS);
+    tickSessionCountdown();
+    sessionCountdownTimer = setInterval(tickSessionCountdown, 1000);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && sessionExpiresAtMs > 0) {
+      tickSessionCountdown();
+    }
+  });
+  window.addEventListener('focus', () => {
+    if (sessionExpiresAtMs > 0) tickSessionCountdown();
+  });
+
+  window.__seeCheckMeterRegistered = async function (digits) {
+    const clean = String(digits || '').replace(/\D/g, '').slice(0, 13);
+    if (clean.length < 11) return false;
+    try {
+      const resp = await apiFetch('/api/auth/meter-status', {
+        method: 'POST',
+        skipAutoLock: true,
+        body: JSON.stringify({ meterNumber: clean })
+      });
+      return Boolean(resp?.registered);
+    } catch {
+      return false;
+    }
+  };
+
+  window.__seeAuthenticateOnboardingMeter = async function ({ meterNumber, discoCode, fullName, password, registered }) {
+    const endpoint = registered ? '/api/auth/meter-login' : '/api/auth/meter-register';
+    const resp = await apiFetch(endpoint, {
+      method: 'POST',
+      skipAutoLock: true,
+      body: JSON.stringify({ meterNumber, discoCode, fullName, password })
+    });
+    persistAuthSessionMeta(resp.user, resp.sessionExpiresAt);
+    hideSessionLockOverlay();
+    await refreshAuthUI();
+    return resp;
+  };
+
+  window.__seeOpenMeterSignInModal = function () {
+    const modal = document.getElementById('modalMeterSignIn');
+    if (!modal) return;
+    const errEl = document.getElementById('signInModalError');
+    if (errEl) errEl.style.display = 'none';
+    const meterIn = document.getElementById('inputSignInMeter');
+    const pwIn = document.getElementById('inputSignInPassword');
+    const { meter } = getStoredAuthIdentity();
+    if (meterIn && !meterIn.value && meter) meterIn.value = formatSpacedMeter(meter);
+    if (pwIn) pwIn.value = '';
+    modal.classList.add('open');
+    setTimeout(() => (meterIn?.value ? pwIn : meterIn)?.focus(), 60);
+  };
+
+  // Log out (keeps onboarded meter saved so user only re-enters password next time; pass switchMeter=true to reset to Splash/Onboarding)
+  window.__seeLogoutNow = async function (switchMeter = false) {
+    stopSessionCountdown();
+    try {
+      await apiFetch('/api/auth/logout', { method: 'POST', skipAutoLock: true, body: '{}' });
+    } catch {}
+    if (typeof window.closeFunctionalOptionModal === 'function') {
+      try { window.closeFunctionalOptionModal('privacy'); } catch {}
+    }
+
+    const { hasRegistered } = getStoredAuthIdentity();
+    if (!switchMeter && hasRegistered) {
+      try { localStorage.removeItem('see_session_expires_at'); } catch {}
+      showSessionLockOverlay('You logged out. Enter your password to sign back in.', 'Signed Out');
+      if (typeof window.toast === 'function') window.toast('Logged out — session revoked.');
+      return;
+    }
+
+    hideSessionLockOverlay();
+    try {
+      localStorage.removeItem('see_onboarded');
+      localStorage.removeItem('see_onboarded_v2');
+      localStorage.removeItem('see_last_screen');
+      localStorage.removeItem('see_auth_meter');
+      localStorage.removeItem('see_auth_email');
+      localStorage.removeItem('see_session_expires_at');
+      localStorage.removeItem('see_active_meter_v2');
+    } catch {}
+    // Re-create scoped preview session so Splash/Onboarding meter verification works
+    try { await apiFetch('/api/auth/session', { method: 'POST', skipAutoLock: true, body: '{}' }); } catch {}
+    await refreshAuthUI();
+    if (typeof window.navTo === 'function') window.navTo('splash');
+    if (typeof window.toast === 'function') window.toast('Switched out — ready to link a meter.');
+  };
+
   async function refreshAuthUI() {
     try {
-      const me = await apiFetch('/api/auth/me');
+      const me = await apiFetch('/api/auth/me', { skipAutoLock: true });
       bridgeState.auth = me;
       const statusEl = document.getElementById('seeAuthStatusText');
       const badgeEl = document.getElementById('seeAuthRoleBadge');
@@ -455,21 +667,24 @@
       const signedActions = document.getElementById('seeAuthSignedInActions');
       const delPw = document.getElementById('seeDeletePasswordInput');
 
-      if (!me.isDemo && me.user?.email) {
-        if (statusEl) statusEl.innerText = me.user.email;
+      if (!me.isDemo && (me.user?.meterKey || me.user?.email)) {
+        const displayId = me.user.meterKey ? `Meter ${formatSpacedMeter(me.user.meterKey)}` : me.user.email;
+        if (statusEl) statusEl.innerText = displayId;
         if (badgeEl) badgeEl.innerText = String(me.user.role || 'owner').toUpperCase();
         if (guestForms) guestForms.style.display = 'none';
         if (signedActions) signedActions.style.display = 'flex';
         if (delPw) delPw.style.display = 'block';
+        if (me.sessionExpiresAt) persistAuthSessionMeta(me.user, me.sessionExpiresAt);
       } else {
-        if (statusEl) statusEl.innerText = 'Guest Preview Session (Sign in to sync privately)';
-        if (badgeEl) badgeEl.innerText = 'DEMO';
+        if (statusEl) statusEl.innerText = 'Not signed in (Sign in to protect your meter)';
+        if (badgeEl) badgeEl.innerText = 'GUEST';
         if (guestForms) guestForms.style.display = 'flex';
         if (signedActions) signedActions.style.display = 'none';
         if (delPw) delPw.style.display = 'none';
       }
-    } catch {
-      // Ignore if offline
+      return me;
+    } catch (err) {
+      return null;
     }
   }
 
@@ -482,6 +697,148 @@
     const confirmDelBtn = document.getElementById('btnConfirmDeleteAccount');
     const delDrawer = document.getElementById('seeDeleteAccountDrawer');
 
+    // Meter Sign-In Modal submit
+    const signInForm = document.getElementById('formMeterSignIn');
+    if (signInForm && !signInForm.dataset.wired) {
+      signInForm.dataset.wired = '1';
+      signInForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const meterRaw = (document.getElementById('inputSignInMeter')?.value || '').trim();
+        const password = document.getElementById('inputSignInPassword')?.value || '';
+        const errEl = document.getElementById('signInModalError');
+        const submitBtn = document.getElementById('btnMeterSignInSubmit');
+        if (errEl) errEl.style.display = 'none';
+        const digits = meterRaw.replace(/\D/g, '').slice(0, 13);
+        if (digits.length < 11) {
+          if (errEl) { errEl.innerText = 'Enter a valid 11 to 13 digit meter number.'; errEl.style.display = 'block'; }
+          return;
+        }
+        if (!password) {
+          if (errEl) { errEl.innerText = 'Enter your account password.'; errEl.style.display = 'block'; }
+          return;
+        }
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.innerText = 'Signing in…'; }
+        try {
+          const resp = await apiFetch('/api/auth/meter-login', {
+            method: 'POST',
+            skipAutoLock: true,
+            body: JSON.stringify({ meterNumber: digits, password })
+          });
+          persistAuthSessionMeta(resp.user, resp.sessionExpiresAt);
+          try {
+            localStorage.setItem('see_onboarded_v2', '1');
+            localStorage.setItem('see_active_meter_v2', digits);
+          } catch {}
+          if (document.getElementById('inputSignInPassword')) document.getElementById('inputSignInPassword').value = '';
+          document.getElementById('modalMeterSignIn')?.classList.remove('open');
+          hideSessionLockOverlay();
+          bridgeState.connected = true;
+          const loadBehindLogo = async () => {
+            try {
+              const stData = await apiFetch('/api/state', { skipAutoLock: true });
+              bridgeState.adapters = stData.adapters || bridgeState.adapters;
+              if (stData.telemetry) applyTelemetryFrame(stData.telemetry);
+            } catch {}
+            const serverRec = await window.__seeFetchAccountRecord(digits);
+            if (serverRec && typeof window.__seeHydrateFromCloud === 'function') {
+              window.__seeHydrateFromCloud(digits, serverRec, false);
+            }
+            await refreshAuthUI();
+            connectTelemetryStream();
+          };
+          if (typeof window.__seePlayLogoUnlockTransition === 'function') {
+            await window.__seePlayLogoUnlockTransition(loadBehindLogo, 'home', 'Signed in · Session active for 3 minutes');
+          } else {
+            await loadBehindLogo();
+            if (typeof window.navTo === 'function') window.navTo('home');
+            if (typeof window.toast === 'function') window.toast('Signed in · Session active for 3 minutes');
+          }
+        } catch (err) {
+          if (errEl) { errEl.innerText = err.message || 'Sign-in failed.'; errEl.style.display = 'block'; }
+        } finally {
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.innerText = 'Sign In'; }
+        }
+      });
+    }
+
+    // 3-Minute Lock Overlay Unlock & Logout handlers
+    const unlockForm = document.getElementById('formSessionUnlock');
+    if (unlockForm && !unlockForm.dataset.wired) {
+      unlockForm.dataset.wired = '1';
+      unlockForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const pwEl = document.getElementById('seeLockPasswordInput');
+        const errEl = document.getElementById('seeLockErrorText');
+        const btn = document.getElementById('btnSeeLockUnlock');
+        const password = pwEl ? pwEl.value : '';
+        if (errEl) errEl.style.display = 'none';
+        if (!password) {
+          if (errEl) { errEl.innerText = 'Enter your password to unlock.'; errEl.style.display = 'block'; }
+          return;
+        }
+        const { meter, email } = getStoredAuthIdentity();
+        if (btn) { btn.disabled = true; btn.innerText = 'Verifying…'; }
+        try {
+          const resp = meter
+            ? await apiFetch('/api/auth/meter-login', {
+                method: 'POST',
+                skipAutoLock: true,
+                body: JSON.stringify({ meterNumber: meter, password })
+              })
+            : await apiFetch('/api/auth/login', {
+                method: 'POST',
+                skipAutoLock: true,
+                body: JSON.stringify({ email, password })
+              });
+          if (pwEl) pwEl.value = '';
+          persistAuthSessionMeta(resp.user, resp.sessionExpiresAt);
+          bridgeState.connected = true;
+          const resumeTarget = (() => {
+            try {
+              const s = localStorage.getItem('see_last_screen');
+              const allowed = ['home', 'devices', 'flow', 'insights', 'vending', 'ai', 'profile', 'accounts', 'climate'];
+              return allowed.includes(s) ? s : 'home';
+            } catch { return 'home'; }
+          })();
+          const hydrateBehindLogo = async () => {
+            hideSessionLockOverlay();
+            try {
+              const stData = await apiFetch('/api/state', { skipAutoLock: true });
+              bridgeState.adapters = stData.adapters || bridgeState.adapters;
+              bridgeState.hardwareBindings = stData.state?.hardwareBindings || bridgeState.hardwareBindings;
+              if (stData.telemetry) applyTelemetryFrame(stData.telemetry);
+            } catch {}
+            if (meter) {
+              const serverRec = await window.__seeFetchAccountRecord(meter);
+              if (serverRec && typeof window.__seeHydrateFromCloud === 'function') {
+                window.__seeHydrateFromCloud(meter, serverRec, true);
+              }
+            }
+            injectHardwareBridgePanel();
+            wrapAppMutations();
+            connectTelemetryStream();
+            await refreshAuthUI();
+          };
+          if (typeof window.__seePlayLogoUnlockTransition === 'function') {
+            await window.__seePlayLogoUnlockTransition(hydrateBehindLogo, resumeTarget, 'Session unlocked · Active for 3 minutes');
+          } else {
+            await hydrateBehindLogo();
+            if (typeof window.toast === 'function') window.toast('Session unlocked · Active for 3 minutes');
+          }
+        } catch (err) {
+          if (errEl) { errEl.innerText = err.message || 'Incorrect password.'; errEl.style.display = 'block'; }
+        } finally {
+          if (btn) { btn.disabled = false; btn.innerText = 'Unlock Account'; }
+        }
+      });
+    }
+
+    const lockLogoutBtn = document.getElementById('btnSeeLockLogout');
+    if (lockLogoutBtn && !lockLogoutBtn.dataset.wired) {
+      lockLogoutBtn.dataset.wired = '1';
+      lockLogoutBtn.addEventListener('click', () => window.__seeLogoutNow(true));
+    }
+
     if (loginBtn && !loginBtn.dataset.wired) {
       loginBtn.dataset.wired = '1';
       loginBtn.addEventListener('click', async () => {
@@ -490,11 +847,13 @@
         try {
           const resp = await apiFetch('/api/auth/login', {
             method: 'POST',
+            skipAutoLock: true,
             body: JSON.stringify({ email, password })
           });
           if (document.getElementById('seeAuthPasswordInput')) document.getElementById('seeAuthPasswordInput').value = '';
+          persistAuthSessionMeta(resp.user, resp.sessionExpiresAt);
           await refreshAuthUI();
-          if (typeof window.toast === 'function') window.toast(`Signed in as ${resp.user.email} (${resp.user.role})`);
+          if (typeof window.toast === 'function') window.toast(`Signed in as ${resp.user.email} (3 min session)`);
         } catch (err) {
           if (typeof window.toast === 'function') window.toast(err.message || 'Sign-in failed.');
         }
@@ -510,11 +869,13 @@
         try {
           const resp = await apiFetch('/api/auth/register', {
             method: 'POST',
+            skipAutoLock: true,
             body: JSON.stringify({ email, password, role })
           });
           if (document.getElementById('seeAuthPasswordInput')) document.getElementById('seeAuthPasswordInput').value = '';
+          persistAuthSessionMeta(resp.user, resp.sessionExpiresAt);
           await refreshAuthUI();
-          if (typeof window.toast === 'function') window.toast(`Account created for ${resp.user.email}`);
+          if (typeof window.toast === 'function') window.toast(`Account created for ${resp.user.email} (3 min session)`);
         } catch (err) {
           if (typeof window.toast === 'function') window.toast(err.message || 'Registration failed.');
         }
@@ -523,17 +884,7 @@
 
     if (logoutBtn && !logoutBtn.dataset.wired) {
       logoutBtn.dataset.wired = '1';
-      logoutBtn.addEventListener('click', async () => {
-        try {
-          await apiFetch('/api/auth/logout', { method: 'POST', body: '{}' });
-          // Re-establish clean scoped demo session so app UI remains usable
-          await apiFetch('/api/auth/session', { method: 'POST', body: '{}' });
-          await refreshAuthUI();
-          if (typeof window.toast === 'function') window.toast('Signed out — session revoked on server.');
-        } catch (err) {
-          if (typeof window.toast === 'function') window.toast(err.message || 'Sign-out failed.');
-        }
-      });
+      logoutBtn.addEventListener('click', () => window.__seeLogoutNow(false));
     }
 
     if (toggleDelBtn && !toggleDelBtn.dataset.wired) {
@@ -555,18 +906,24 @@
         try {
           await apiFetch('/api/auth/account', {
             method: 'DELETE',
+            skipAutoLock: true,
             body: JSON.stringify({ password })
           });
+          stopSessionCountdown();
+          hideSessionLockOverlay();
           try {
             localStorage.removeItem('see_active_meter_v2');
             localStorage.removeItem('see_last_screen');
             localStorage.removeItem('see_onboarded');
             localStorage.removeItem('see_onboarded_v2');
+            localStorage.removeItem('see_auth_meter');
+            localStorage.removeItem('see_auth_email');
+            localStorage.removeItem('see_session_expires_at');
           } catch {}
           if (delDrawer) delDrawer.style.display = 'none';
           if (typeof window.closeFunctionalOptionModal === 'function') window.closeFunctionalOptionModal('privacy');
           if (typeof window.toast === 'function') window.toast('Account & linked meter data permanently deleted.');
-          await apiFetch('/api/auth/session', { method: 'POST', body: '{}' }).catch(() => {});
+          await apiFetch('/api/auth/session', { method: 'POST', skipAutoLock: true, body: '{}' }).catch(() => {});
           await refreshAuthUI();
           if (typeof window.navTo === 'function') window.navTo('splash');
         } catch (err) {
@@ -578,26 +935,48 @@
 
   async function bootBridge() {
     try {
-      // Establish or reuse signed HttpOnly SameSite=Strict session cookie before reading state
-      await apiFetch('/api/auth/session', { method: 'POST', body: '{}' });
-      const data = await apiFetch('/api/state');
+      wireSecurityVaultControls();
+      const { hasRegistered } = getStoredAuthIdentity();
+      let isOnboarded = false;
+      try { isOnboarded = localStorage.getItem('see_onboarded_v2') === '1'; } catch {}
+
+      // If this browser has an existing registered account inside the app, verify its 3-min session FIRST!
+      if (isOnboarded && hasRegistered) {
+        try {
+          const me = await apiFetch('/api/auth/me', { skipAutoLock: true });
+          if (me && !me.isDemo && me.sessionExpiresAt && me.sessionExpiresAt > Date.now()) {
+            persistAuthSessionMeta(me.user, me.sessionExpiresAt);
+          } else {
+            showSessionLockOverlay('Your 3-minute session expired. Enter your password to continue.');
+            return;
+          }
+        } catch (err) {
+          if (err?.status === 401) {
+            showSessionLockOverlay('Your 3-minute session expired. Enter your password to continue.');
+            return;
+          }
+        }
+      } else {
+        // Unregistered visitor on Splash / Onboarding: establish scoped preview session for DisCo verification
+        await apiFetch('/api/auth/session', { method: 'POST', skipAutoLock: true, body: '{}' });
+      }
+
+      const data = await apiFetch('/api/state', { skipAutoLock: true });
       bridgeState.connected = true;
       bridgeState.adapters = data.adapters || bridgeState.adapters;
       bridgeState.hardwareBindings = data.state?.hardwareBindings || bridgeState.hardwareBindings;
       try {
-        const vCfg = await apiFetch('/api/vending/config');
+        const vCfg = await apiFetch('/api/vending/config', { skipAutoLock: true });
         bridgeState.vendingConfig = vCfg;
         window.__seeVendingConfig = vCfg;
       } catch {}
       injectHardwareBridgePanel();
-      wireSecurityVaultControls();
-      refreshAuthUI();
+      await refreshAuthUI();
       wrapAppMutations();
       connectTelemetryStream();
       if (data.telemetry) applyTelemetryFrame(data.telemetry);
       // Sync active meter account from persistent cloud database across devices/logins (only after onboarding)
       try {
-        const isOnboarded = localStorage.getItem('see_onboarded_v2') === '1';
         const activeMeterKey = localStorage.getItem('see_active_meter_v2');
         if (isOnboarded && activeMeterKey && typeof window.__seeFetchAccountRecord === 'function') {
           const serverRec = await window.__seeFetchAccountRecord(activeMeterKey);

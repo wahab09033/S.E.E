@@ -185,6 +185,7 @@ export class StateStore {
           CREATE TABLE IF NOT EXISTS see_users (
             id VARCHAR(64) PRIMARY KEY,
             email VARCHAR(120) UNIQUE NOT NULL,
+            meter_key VARCHAR(16) NOT NULL DEFAULT '',
             full_name VARCHAR(80) NOT NULL DEFAULT '',
             password_hash TEXT NOT NULL,
             role VARCHAR(24) NOT NULL DEFAULT 'owner',
@@ -195,7 +196,9 @@ export class StateStore {
             updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
           )
         `;
+        await this.sql`ALTER TABLE see_users ADD COLUMN IF NOT EXISTS meter_key VARCHAR(16) NOT NULL DEFAULT ''`;
         await this.sql`CREATE INDEX IF NOT EXISTS idx_see_users_email ON see_users (email)`;
+        await this.sql`CREATE INDEX IF NOT EXISTS idx_see_users_meter_key ON see_users (meter_key)`;
 
         await this.sql`
           CREATE TABLE IF NOT EXISTS see_sessions (
@@ -280,7 +283,7 @@ export class StateStore {
     }
     await this.ensureSchema();
     const rows = await this.sql`
-      SELECT id, email, full_name, password_hash, role, owner_pin_hash, failed_login_count, locked_until, created_at, updated_at
+      SELECT id, email, meter_key, full_name, password_hash, role, owner_pin_hash, failed_login_count, locked_until, created_at, updated_at
       FROM see_users WHERE email = ${clean} LIMIT 1
     `;
     if (!rows.length) return null;
@@ -288,6 +291,36 @@ export class StateStore {
     return {
       id: r.id,
       email: r.email,
+      meterKey: r.meter_key || '',
+      fullName: r.full_name,
+      passwordHash: r.password_hash,
+      role: r.role,
+      ownerPinHash: r.owner_pin_hash || '',
+      failedLoginCount: Number(r.failed_login_count || 0),
+      lockedUntil: r.locked_until ? new Date(r.locked_until).getTime() : 0,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at
+    };
+  }
+
+  async getUserByMeterKey(meterKey) {
+    const clean = String(meterKey || '').replace(/\D/g, '').slice(0, 13);
+    if (clean.length < 11) return null;
+    if (!this.sql) {
+      this.state.users = this.state.users || {};
+      return Object.values(this.state.users).find(u => u.meterKey === clean) || null;
+    }
+    await this.ensureSchema();
+    const rows = await this.sql`
+      SELECT id, email, meter_key, full_name, password_hash, role, owner_pin_hash, failed_login_count, locked_until, created_at, updated_at
+      FROM see_users WHERE meter_key = ${clean} LIMIT 1
+    `;
+    if (!rows.length) return null;
+    const r = rows[0];
+    return {
+      id: r.id,
+      email: r.email,
+      meterKey: r.meter_key || '',
       fullName: r.full_name,
       passwordHash: r.password_hash,
       role: r.role,
@@ -307,7 +340,7 @@ export class StateStore {
     }
     await this.ensureSchema();
     const rows = await this.sql`
-      SELECT id, email, full_name, password_hash, role, owner_pin_hash, failed_login_count, locked_until, created_at, updated_at
+      SELECT id, email, meter_key, full_name, password_hash, role, owner_pin_hash, failed_login_count, locked_until, created_at, updated_at
       FROM see_users WHERE id = ${userId} LIMIT 1
     `;
     if (!rows.length) return null;
@@ -315,6 +348,7 @@ export class StateStore {
     return {
       id: r.id,
       email: r.email,
+      meterKey: r.meter_key || '',
       fullName: r.full_name,
       passwordHash: r.password_hash,
       role: r.role,
@@ -326,12 +360,14 @@ export class StateStore {
     };
   }
 
-  async createUser({ email, fullName, passwordHash, role = 'owner', ownerPinHash = '' }) {
+  async createUser({ email, meterKey = '', fullName, passwordHash, role = 'owner', ownerPinHash = '' }) {
     const id = `usr_${crypto.randomBytes(10).toString('hex')}`;
     const now = new Date().toISOString();
+    const cleanMeter = String(meterKey || '').replace(/\D/g, '').slice(0, 13);
     const user = {
       id,
       email: email.toLowerCase(),
+      meterKey: cleanMeter,
       fullName: fullName || '',
       passwordHash,
       role,
@@ -349,8 +385,8 @@ export class StateStore {
     }
     await this.ensureSchema();
     await this.sql`
-      INSERT INTO see_users (id, email, full_name, password_hash, role, owner_pin_hash, failed_login_count, locked_until, created_at, updated_at)
-      VALUES (${user.id}, ${user.email}, ${user.fullName}, ${user.passwordHash}, ${user.role}, ${user.ownerPinHash}, 0, NULL, NOW(), NOW())
+      INSERT INTO see_users (id, email, meter_key, full_name, password_hash, role, owner_pin_hash, failed_login_count, locked_until, created_at, updated_at)
+      VALUES (${user.id}, ${user.email}, ${user.meterKey}, ${user.fullName}, ${user.passwordHash}, ${user.role}, ${user.ownerPinHash}, 0, NULL, NOW(), NOW())
     `;
     return user;
   }
@@ -372,6 +408,7 @@ export class StateStore {
     await this.sql`
       UPDATE see_users
       SET full_name = ${next.fullName || ''},
+          meter_key = ${next.meterKey || ''},
           password_hash = ${next.passwordHash},
           role = ${next.role},
           owner_pin_hash = ${next.ownerPinHash || ''},
