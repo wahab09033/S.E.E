@@ -33,10 +33,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship38">
-<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship38">
-<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship38">
-<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship38">
+<link rel="stylesheet" href="/packages/tokens/src/tokens.css?v=flagship39">
+<link rel="stylesheet" href="/src/styles/see-design.css?v=flagship39">
+<link rel="stylesheet" href="/src/styles/prod-webapp.css?v=flagship39">
+<link rel="stylesheet" href="/src/styles/see-flagship-10.css?v=flagship39">
 </head>
 <body>
 
@@ -1607,35 +1607,55 @@
                   </div>
                 </div>
 
+                <!-- Auto-Lock Inactivity Timeout Selector (NIST SP 800-63B) -->
+                <div style="padding:12px; border-radius:12px; background:#fbfaf7; border:1px solid #e8e4d8;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <div>
+                      <div style="font-size:13px; font-weight:800; color:#17231F;">Auto-Lock Timeout</div>
+                      <div style="font-size:12px; color:#526057; margin-top:2px;">Lock session after inactivity (refreshes while active)</div>
+                    </div>
+                  </div>
+                  <div class="see-timeout-seg" id="seeTimeoutSelector" role="group" aria-label="Auto-lock timeout">
+                    <button type="button" class="see-timeout-pill active" data-timeout-min="3">3 min</button>
+                    <button type="button" class="see-timeout-pill" data-timeout-min="15">15 min</button>
+                    <button type="button" class="see-timeout-pill" data-timeout-min="60">1 hr</button>
+                    <button type="button" class="see-timeout-pill" data-timeout-min="1440">24 hr</button>
+                  </div>
+                </div>
+
               </div>
 
               <!-- Account Authentication & Session Control (NIST SP 800-63B) -->
-              <div id="seeAuthSecurityBox" style="padding:14px; border-radius:12px; background:#17231F; color:#EAE8DC; border:1px solid #303936; margin-bottom:14px;">
+              <div id="seeAuthSecurityBox" style="padding:14px; border-radius:14px; background:#fbfaf7; border:1px solid #e8e4d8; margin-bottom:14px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
                   <div>
-                    <div style="font-size:12px; font-weight:800; color:#C6D568; text-transform:uppercase; letter-spacing:0.4px;">Account &amp; Session Security</div>
-                    <div id="seeAuthStatusText" style="font-size:12px; color:#EAE8DC; margin-top:2px;">Guest Preview Session</div>
+                    <div style="font-size:12px; font-weight:800; color:#4F6958; text-transform:uppercase; letter-spacing:0.4px;">Account &amp; Session Security</div>
+                    <div id="seeAuthStatusText" style="font-size:13px; font-weight:600; color:#17231F; margin-top:2px; font-variant-numeric:tabular-nums;">Guest Preview Session</div>
                   </div>
-                  <span id="seeAuthRoleBadge" style="font-size:12px; font-weight:700; padding:3px 9px; border-radius:999px; background:#202C28; border:1px solid #3FA372; color:#EAE8DC;">Demo</span>
+                  <span id="seeAuthRoleBadge" style="font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; background:rgba(198, 213, 104, 0.22); color:#17231F;">GUEST</span>
                 </div>
 
                 <div id="seeAuthGuestForms" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
-                  <input id="seeAuthEmailInput" type="email" autocomplete="email" placeholder="Email address (e.g. you@domain.com)" aria-label="Account email" style="width:100%; padding:9px 10px; border-radius:8px; border:1px solid #303936; background:#202C28; color:#EAE8DC; font-size:13px;">
-                  <input id="seeAuthPasswordInput" type="password" autocomplete="current-password" placeholder="Password (min 8 chars)" aria-label="Account password" style="width:100%; padding:9px 10px; border-radius:8px; border:1px solid #303936; background:#202C28; color:#EAE8DC; font-size:13px;">
+                  <div class="see-auth-input-wrap">
+                    <input id="seeAuthEmailInput" class="see-auth-input" type="email" autocomplete="email" placeholder="Email address (e.g. you@domain.com)" aria-label="Account email" style="font-size:13.5px; padding:9px 0;">
+                  </div>
+                  <div class="see-auth-input-wrap">
+                    <input id="seeAuthPasswordInput" class="see-auth-input" type="password" autocomplete="current-password" placeholder="Password (min 8 chars)" aria-label="Account password" style="font-size:13.5px; padding:9px 0;">
+                  </div>
                   <div style="display:flex; gap:8px;">
-                    <select id="seeAuthRoleSelect" aria-label="Account role" style="flex:1; padding:8px 10px; border-radius:8px; border:1px solid #303936; background:#202C28; color:#EAE8DC; font-size:12px;">
+                    <select id="seeAuthRoleSelect" aria-label="Account role" class="onboard-disco-select" style="flex:1; padding:9px 12px; border-radius:12px; font-size:12.5px;">
                       <option value="owner">Property Owner (Full Access)</option>
                       <option value="tenant">Tenant (Daily Control Only)</option>
                     </select>
                   </div>
-                  <div style="display:flex; gap:8px;">
-                    <button type="button" id="btnSeeAuthLogin" style="flex:1; padding:9px 12px; border-radius:8px; border:1px solid #3FA372; background:#3FA372; color:#101916; font-size:12px; font-weight:700; cursor:pointer;">Sign In</button>
-                    <button type="button" id="btnSeeAuthRegister" style="flex:1; padding:9px 12px; border-radius:8px; border:1px solid #4A5A53; background:#202C28; color:#EAE8DC; font-size:12px; font-weight:700; cursor:pointer;">Create Account</button>
+                  <div style="display:flex; gap:8px; margin-top:2px;">
+                    <button type="button" id="btnSeeAuthLogin" class="see-auth-btn-primary" style="flex:1; min-height:40px; padding:8px 12px; font-size:13px;">Sign In</button>
+                    <button type="button" id="btnSeeAuthRegister" class="see-auth-btn-secondary" style="flex:1; min-height:40px; padding:8px 12px; font-size:13px;">Create Account</button>
                   </div>
                 </div>
 
                 <div id="seeAuthSignedInActions" style="display:none; gap:8px; margin-top:10px;">
-                  <button type="button" id="btnSeeAuthLogout" style="width:100%; padding:9px 12px; border-radius:8px; border:1px solid #4A5A53; background:#202C28; color:#EAE8DC; font-size:12px; font-weight:700; cursor:pointer;">Sign Out &amp; Revoke Session</button>
+                  <button type="button" id="btnSeeAuthLogout" class="see-auth-btn-secondary" style="min-height:40px; padding:8px 12px; font-size:13px;">Sign Out &amp; Revoke Session</button>
                 </div>
               </div>
 
@@ -2137,8 +2157,7 @@
                   </svg>
                   <span class="disco-menu-label" style="color:#993B3B;">Log Out</span>
                 </div>
-                <div class="disco-menu-row-arrow" style="display:flex; align-items:center; gap:8px;">
-                  <span id="profileSessionCountdown" style="font-size:12px; font-weight:700; color:#4B5952; font-family:'JetBrains Mono',monospace;">3m 00s</span>
+                <div class="disco-menu-row-arrow">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#993B3B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                     <polyline points="9 18 15 12 9 6"></polyline>
                   </svg>
@@ -2434,53 +2453,63 @@
           </div>
         </div>
 
-        <!-- METER SIGN-IN MODAL (FOR RETURNING USERS) -->
+        <!-- METER SIGN-IN MODAL (S.E.E. FROSTED GLASSMORPHISM) -->
         <div class="app-modal-sheet" id="modalMeterSignIn" onclick="if(event.target===this) this.classList.remove('open')" role="dialog" aria-modal="true" aria-label="Sign in to your S.E.E. meter account">
-          <div class="modal-sheet-content" style="background:#17231F; color:#EAE8DC; border:1px solid #2B3B34; padding:22px;">
-            <div class="modal-sheet-header" style="margin-bottom:14px;">
+          <div class="modal-sheet-content see-auth-glass-card">
+            <div class="see-auth-header">
               <div>
-                <div class="modal-title-main" style="color:#FFFFFF;">Sign In to S.E.E.</div>
-                <div class="modal-sub-main" style="color:#A4B5AC; font-size:12px;">Enter your linked meter number and password</div>
+                <div class="see-auth-title">Sign In to S.E.E.</div>
+                <div class="see-auth-sub">Enter your linked meter number and password</div>
               </div>
-              <button type="button" class="modal-close-btn" onclick="document.getElementById('modalMeterSignIn')?.classList.remove('open')" aria-label="Close" style="background:#202C28; color:#EAE8DC; border:1px solid #2B3B34;">×</button>
+              <button type="button" class="modal-close-btn" onclick="document.getElementById('modalMeterSignIn')?.classList.remove('open')" aria-label="Close">×</button>
             </div>
-            <form id="formMeterSignIn" style="display:flex; flex-direction:column; gap:12px;" onsubmit="return false;">
+            <form id="formMeterSignIn" style="display:flex; flex-direction:column; gap:14px;" onsubmit="return false;">
               <div>
-                <label for="inputSignInMeter" style="display:block; font-size:12px; font-weight:700; color:#C6D568; margin-bottom:5px;">Meter Number (11–13 digits)</label>
-                <input id="inputSignInMeter" type="tel" inputmode="numeric" maxlength="19" autocomplete="username" placeholder="e.g. 0142 8920 412" style="width:100%; padding:11px 12px; border-radius:10px; border:1px solid #2B3B34; background:#111916; color:#FFFFFF; font-size:15px; font-family:'JetBrains Mono',monospace;">
+                <label class="see-auth-field-label" for="inputSignInMeter">
+                  <span>Meter number</span>
+                  <span style="font-size:12px; opacity:0.75;">11–13 digits</span>
+                </label>
+                <div class="see-auth-input-wrap">
+                  <input id="inputSignInMeter" class="see-auth-input" type="tel" inputmode="numeric" maxlength="19" autocomplete="username" placeholder="0142 8920 412" oninput="this.value=this.value.replace(/\D/g,'').slice(0,13).replace(/(\d{4})(\d{4})(\d+)/,'$1 $2 $3').replace(/(\d{4})(\d{1,4})$/,'$1 $2').trim()">
+                </div>
               </div>
               <div>
-                <label for="inputSignInPassword" style="display:block; font-size:12px; font-weight:700; color:#C6D568; margin-bottom:5px;">Password</label>
-                <input id="inputSignInPassword" type="password" autocomplete="current-password" placeholder="Enter your password" style="width:100%; padding:11px 12px; border-radius:10px; border:1px solid #2B3B34; background:#111916; color:#FFFFFF; font-size:15px;">
+                <label class="see-auth-field-label" for="inputSignInPassword">
+                  <span>Password</span>
+                </label>
+                <div class="see-auth-input-wrap">
+                  <input id="inputSignInPassword" class="see-auth-input" type="password" autocomplete="current-password" placeholder="Enter your password">
+                  <button type="button" class="meter-scan-btn" id="btnToggleSignInPw" onclick="(function(){const el=document.getElementById('inputSignInPassword');const b=document.getElementById('btnToggleSignInPw');if(!el)return;const show=el.type==='password';el.type=show?'text':'password';if(b)b.innerText=show?'Hide':'Show';})()">Show</button>
+                </div>
               </div>
-              <div id="signInModalError" role="alert" style="display:none; padding:10px 12px; border-radius:8px; border:1px solid #993B3B; background:#2A1717; color:#F5C2C2; font-size:12px; line-height:1.45;"></div>
-              <button type="submit" id="btnMeterSignInSubmit" style="width:100%; padding:12px 14px; border-radius:10px; border:none; background:#3FA372; color:#0E1714; font-size:14px; font-weight:700; cursor:pointer;">Sign In</button>
-              <button type="button" onclick="document.getElementById('modalMeterSignIn')?.classList.remove('open'); navTo('onboarding-meter');" style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid #2B3B34; background:#202C28; color:#EAE8DC; font-size:12px; font-weight:600; cursor:pointer;">New meter? Link &amp; Create Password</button>
+              <div id="signInModalError" class="see-auth-error" role="alert"></div>
+              <button type="submit" id="btnMeterSignInSubmit" class="see-auth-btn-primary">Sign In</button>
+              <button type="button" class="see-auth-btn-secondary" onclick="document.getElementById('modalMeterSignIn')?.classList.remove('open'); navTo('onboarding-meter');">New meter? Link &amp; Create Password</button>
             </form>
           </div>
         </div>
 
-        <!-- 3-MINUTE SESSION TIMEOUT & RETURNING USER PASSWORD PROMPT (NON-DISMISSIBLE UNTIL VERIFIED OR SWITCHED) -->
-        <div id="seeSessionLockOverlay" role="dialog" aria-modal="true" aria-label="Enter password to unlock S.E.E." style="display:none; position:fixed; inset:0; z-index:9500; background:rgba(12, 18, 16, 0.97); align-items:center; justify-content:center; padding:20px;">
-          <div style="width:100%; max-width:380px; background:#17231F; border:1px solid #2B3B34; border-radius:18px; padding:24px; color:#EAE8DC;">
-            <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-              <div style="width:38px; height:38px; border-radius:10px; background:#111916; border:1px solid #3FA372; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3FA372" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <!-- AUTO-LOCK & RETURNING USER PASSWORD PROMPT (S.E.E. FROSTED GLASSMORPHISM) -->
+        <div id="seeSessionLockOverlay" class="see-auth-backdrop" role="dialog" aria-modal="true" aria-label="Enter password to unlock S.E.E." style="display:none;">
+          <div class="see-auth-glass-card">
+            <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+              <div class="see-auth-lock-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               </div>
               <div>
-                <div id="seeLockTitle" style="font-size:16px; font-weight:700; color:#FFFFFF;">Welcome Back</div>
-                <div id="seeLockSubtitle" style="font-size:12px; color:#A4B5AC;">Enter your password to unlock your meter</div>
+                <div id="seeLockTitle" class="see-auth-title">Welcome Back</div>
+                <div id="seeLockSubtitle" class="see-auth-sub" style="margin-top:2px;">Enter your password to unlock your meter</div>
               </div>
             </div>
-            <p id="seeLockDesc" style="font-size:13px; color:#D4DED8; line-height:1.5; margin:0 0 14px;">
-              Your meter is saved on this browser. Sessions lock every 3 minutes for security.
-            </p>
-            <div id="seeLockIdentityBadge" style="font-size:12px; font-weight:700; font-family:'JetBrains Mono',monospace; color:#C6D568; background:#111916; border:1px solid #2B3B34; border-radius:8px; padding:8px 10px; margin-bottom:12px;">Meter: --</div>
-            <form id="formSessionUnlock" style="display:flex; flex-direction:column; gap:10px;" onsubmit="return false;">
-              <input id="seeLockPasswordInput" type="password" autocomplete="current-password" placeholder="Enter account password" aria-label="Account password" style="width:100%; padding:11px 12px; border-radius:10px; border:1px solid #2B3B34; background:#111916; color:#FFFFFF; font-size:14px;">
-              <div id="seeLockErrorText" role="alert" style="display:none; padding:9px 11px; border-radius:8px; border:1px solid #993B3B; background:#2A1717; color:#F5C2C2; font-size:12px; line-height:1.4;"></div>
-              <button type="submit" id="btnSeeLockUnlock" style="width:100%; padding:12px 14px; border-radius:10px; border:none; background:#3FA372; color:#0E1714; font-size:14px; font-weight:700; cursor:pointer;">Unlock Account</button>
-              <button type="button" id="btnSeeLockLogout" style="width:100%; padding:10px 12px; border-radius:10px; border:1px solid #2B3B34; background:#202C28; color:#EAE8DC; font-size:12px; font-weight:600; cursor:pointer;">Switch Meter / New Account</button>
+            <div id="seeLockIdentityBadge" class="see-auth-identity-pill">Meter: --</div>
+            <form id="formSessionUnlock" style="display:flex; flex-direction:column; gap:12px;" onsubmit="return false;">
+              <div class="see-auth-input-wrap">
+                <input id="seeLockPasswordInput" class="see-auth-input" type="password" autocomplete="current-password" placeholder="Enter account password" aria-label="Account password">
+                <button type="button" class="meter-scan-btn" id="btnToggleLockPw" onclick="(function(){const el=document.getElementById('seeLockPasswordInput');const b=document.getElementById('btnToggleLockPw');if(!el)return;const show=el.type==='password';el.type=show?'text':'password';if(b)b.innerText=show?'Hide':'Show';})()">Show</button>
+              </div>
+              <div id="seeLockErrorText" class="see-auth-error" role="alert"></div>
+              <button type="submit" id="btnSeeLockUnlock" class="see-auth-btn-primary">Unlock Account</button>
+              <button type="button" id="btnSeeLockLogout" class="see-auth-btn-secondary">Switch Meter / New Account</button>
             </form>
           </div>
         </div>
@@ -2502,7 +2531,7 @@
   <!-- ==============================================================
        CORE APPLICATION JAVASCRIPT ENGINE
        ============================================================== -->
-  <script src="/src/app-logic.js?v=flagship38"></script>
-  <script src="/src/api-bridge.js?v=flagship38" defer></script>
+  <script src="/src/app-logic.js?v=flagship39"></script>
+  <script src="/src/api-bridge.js?v=flagship39" defer></script>
 </body>
 </html>

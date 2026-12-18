@@ -452,10 +452,59 @@
     return true;
   };
 
-  /* ── Strict 3-Minute Session Timer & Password Lock Overlay ── */
-  const SESSION_MAX_MS = 3 * 60 * 1000;
+  /* ── Selectable Auto-Lock Timeout (3m / 15m / 1h / 24h) & Inactivity Refresh ── */
+  const ALLOWED_TIMEOUT_MINS = [3, 15, 60, 1440];
   let sessionCountdownTimer = null;
   let sessionExpiresAtMs = 0;
+  let lastSlideRefreshMs = 0;
+
+  function getSelectedTimeoutMin() {
+    try {
+      const saved = parseInt(localStorage.getItem('see_session_timeout_min') || '3', 10);
+      return ALLOWED_TIMEOUT_MINS.includes(saved) ? saved : 3;
+    } catch {
+      return 3;
+    }
+  }
+
+  function formatTimeoutLabel(mins) {
+    if (mins >= 1440) return '24 hours';
+    if (mins >= 60) return '1 hour';
+    return `${mins} min`;
+  }
+
+  function syncTimeoutSelectorUI() {
+    const activeMin = getSelectedTimeoutMin();
+    document.querySelectorAll('#seeTimeoutSelector .see-timeout-pill').forEach((btn) => {
+      const val = parseInt(btn.getAttribute('data-timeout-min') || '0', 10);
+      btn.classList.toggle('active', val === activeMin);
+    });
+  }
+
+  function slideSessionOnActivity() {
+    if (!sessionExpiresAtMs || Date.now() >= sessionExpiresAtMs) return;
+    const { hasRegistered } = getStoredAuthIdentity();
+    if (!hasRegistered) return;
+    const now = Date.now();
+    // Refresh server session silently at most once every 45s while user is actively interacting
+    if (now - lastSlideRefreshMs < 45_000) return;
+    lastSlideRefreshMs = now;
+    const mins = getSelectedTimeoutMin();
+    apiFetch('/api/auth/session-timeout', {
+      method: 'POST',
+      skipAutoLock: true,
+      body: JSON.stringify({ sessionTimeoutMin: mins })
+    }).then((resp) => {
+      if (resp?.sessionExpiresAt) {
+        sessionExpiresAtMs = resp.sessionExpiresAt;
+        try { localStorage.setItem('see_session_expires_at', String(resp.sessionExpiresAt)); } catch {}
+      }
+    }).catch(() => {});
+  }
+
+  ['pointerdown', 'keydown'].forEach((evtName) => {
+    window.addEventListener(evtName, slideSessionOnActivity, { passive: true });
+  });
 
   function formatSpacedMeter(digits) {
     const clean = String(digits || '').replace(/\D/g, '').slice(0, 13);
@@ -473,8 +522,9 @@
   }
 
   function persistAuthSessionMeta(user, expiresAt) {
-    const exp = Number(expiresAt) || (Date.now() + SESSION_MAX_MS);
+    const exp = Number(expiresAt) || (Date.now() + getSelectedTimeoutMin() * 60 * 1000);
     sessionExpiresAtMs = exp;
+    lastSlideRefreshMs = Date.now();
     try {
       if (user?.meterKey) {
         localStorage.setItem('see_auth_meter', user.meterKey);
@@ -494,11 +544,6 @@
       sessionCountdownTimer = null;
     }
     sessionExpiresAtMs = 0;
-    const cdEl = document.getElementById('profileSessionCountdown');
-    if (cdEl) {
-      cdEl.innerText = 'Signed out';
-      cdEl.style.color = '#4B5952';
-    }
   }
 
   function showSessionLockOverlay(reasonMsg, headingTitle) {
@@ -544,29 +589,18 @@
 
   function tickSessionCountdown() {
     if (!sessionExpiresAtMs) return;
-    const remainingMs = sessionExpiresAtMs - Date.now();
-    const cdEl = document.getElementById('profileSessionCountdown');
-    if (remainingMs <= 0) {
+    if (Date.now() >= sessionExpiresAtMs) {
       stopSessionCountdown();
-      if (cdEl) cdEl.innerText = 'Locked';
       const { hasRegistered } = getStoredAuthIdentity();
       if (hasRegistered) {
-        showSessionLockOverlay('Your 3-minute session expired. Enter your password to unlock.');
+        showSessionLockOverlay(`Session locked after ${formatTimeoutLabel(getSelectedTimeoutMin())} of inactivity.`, 'Session Locked');
       }
-      return;
-    }
-    const secTotal = Math.ceil(remainingMs / 1000);
-    const m = Math.floor(secTotal / 60);
-    const s = secTotal % 60;
-    if (cdEl) {
-      cdEl.innerText = `${m}m ${String(s).padStart(2, '0')}s`;
-      cdEl.style.color = secTotal <= 30 ? '#993B3B' : '#2f5c3e';
     }
   }
 
   function startSessionCountdown(expiresAtMs) {
     if (sessionCountdownTimer) clearInterval(sessionCountdownTimer);
-    sessionExpiresAtMs = Number(expiresAtMs) || (Date.now() + SESSION_MAX_MS);
+    sessionExpiresAtMs = Number(expiresAtMs) || (Date.now() + getSelectedTimeoutMin() * 60 * 1000);
     tickSessionCountdown();
     sessionCountdownTimer = setInterval(tickSessionCountdown, 1000);
   }
@@ -600,7 +634,7 @@
     const resp = await apiFetch(endpoint, {
       method: 'POST',
       skipAutoLock: true,
-      body: JSON.stringify({ meterNumber, discoCode, fullName, password })
+      body: JSON.stringify({ meterNumber, discoCode, fullName, password, sessionTimeoutMin: getSelectedTimeoutMin() })
     });
     persistAuthSessionMeta(resp.user, resp.sessionExpiresAt);
     hideSessionLockOverlay();
@@ -697,6 +731,36 @@
     const confirmDelBtn = document.getElementById('btnConfirmDeleteAccount');
     const delDrawer = document.getElementById('seeDeleteAccountDrawer');
 
+    // Auto-Lock Timeout selector in Security & Privacy Vault
+    syncTimeoutSelectorUI();
+    document.querySelectorAll('#seeTimeoutSelector .see-timeout-pill').forEach((btn) => {
+      if (btn.dataset.wired) return;
+      btn.dataset.wired = '1';
+      btn.addEventListener('click', async () => {
+        const mins = parseInt(btn.getAttribute('data-timeout-min') || '3', 10);
+        if (!ALLOWED_TIMEOUT_MINS.includes(mins)) return;
+        try { localStorage.setItem('see_session_timeout_min', String(mins)); } catch {}
+        syncTimeoutSelectorUI();
+        if (bridgeState.connected && getStoredAuthIdentity().hasRegistered) {
+          try {
+            const resp = await apiFetch('/api/auth/session-timeout', {
+              method: 'POST',
+              skipAutoLock: true,
+              body: JSON.stringify({ sessionTimeoutMin: mins })
+            });
+            if (resp?.sessionExpiresAt) {
+              sessionExpiresAtMs = resp.sessionExpiresAt;
+              try { localStorage.setItem('see_session_expires_at', String(resp.sessionExpiresAt)); } catch {}
+              startSessionCountdown(resp.sessionExpiresAt);
+            }
+          } catch {}
+        }
+        if (typeof window.toast === 'function') {
+          window.toast(`Auto-lock timeout set to ${formatTimeoutLabel(mins)}`);
+        }
+      });
+    });
+
     // Meter Sign-In Modal submit
     const signInForm = document.getElementById('formMeterSignIn');
     if (signInForm && !signInForm.dataset.wired) {
@@ -722,7 +786,7 @@
           const resp = await apiFetch('/api/auth/meter-login', {
             method: 'POST',
             skipAutoLock: true,
-            body: JSON.stringify({ meterNumber: digits, password })
+            body: JSON.stringify({ meterNumber: digits, password, sessionTimeoutMin: getSelectedTimeoutMin() })
           });
           persistAuthSessionMeta(resp.user, resp.sessionExpiresAt);
           try {
@@ -783,12 +847,12 @@
             ? await apiFetch('/api/auth/meter-login', {
                 method: 'POST',
                 skipAutoLock: true,
-                body: JSON.stringify({ meterNumber: meter, password })
+                body: JSON.stringify({ meterNumber: meter, password, sessionTimeoutMin: getSelectedTimeoutMin() })
               })
             : await apiFetch('/api/auth/login', {
                 method: 'POST',
                 skipAutoLock: true,
-                body: JSON.stringify({ email, password })
+                body: JSON.stringify({ email, password, sessionTimeoutMin: getSelectedTimeoutMin() })
               });
           if (pwEl) pwEl.value = '';
           persistAuthSessionMeta(resp.user, resp.sessionExpiresAt);

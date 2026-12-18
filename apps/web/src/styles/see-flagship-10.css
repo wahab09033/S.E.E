@@ -3305,3 +3305,330 @@ body.fullscreen-native-app .phone-shell {
     z-index: 650 !important;
   }
 }
+
+/* ==========================================================================
+   S.E.E. LIQUID FROSTED GLASSMORPHISM AUTH SHEETS & LOCK OVERLAY
+   100% aligned with S.E.E. Sand Ivory / Deep Onyx palette, Inter tabular-nums,
+   frosted glass surfaces, and Lime Aura primary pill CTA.
+   ========================================================================== */
+.see-auth-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9500 !important;
+  background: rgba(23, 35, 31, 0.44) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+[data-theme="dark"] .see-auth-backdrop {
+  background: rgba(11, 17, 15, 0.72) !important;
+}
+
+#modalMeterSignIn.app-modal-sheet {
+  background: rgba(23, 35, 31, 0.40) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+}
+
+.see-auth-glass-card {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 26px !important;
+  padding: 24px 22px 22px !important;
+  background: rgba(248, 247, 242, 0.88) !important;
+  backdrop-filter: blur(28px) saturate(175%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(175%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 22px 54px rgba(23, 35, 31, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.96) !important;
+  color: #17231F !important;
+}
+
+[data-theme="dark"] .see-auth-glass-card,
+.phone-screen-viewport.splash-mode .see-auth-glass-card {
+  background: rgba(28, 39, 35, 0.84) !important;
+  border: 1px solid rgba(234, 232, 220, 0.14) !important;
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(234, 232, 220, 0.16) !important;
+  color: #EAE8DC !important;
+}
+
+.see-auth-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid rgba(23, 35, 31, 0.08);
+}
+
+[data-theme="dark"] .see-auth-header,
+.phone-screen-viewport.splash-mode .see-auth-header {
+  border-bottom-color: rgba(234, 232, 220, 0.10);
+}
+
+.see-auth-title {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #17231F;
+  line-height: 1.25;
+}
+
+.see-auth-sub {
+  font-size: 13px;
+  color: #526057;
+  margin-top: 3px;
+  line-height: 1.45;
+}
+
+[data-theme="dark"] .see-auth-title,
+.phone-screen-viewport.splash-mode .see-auth-title {
+  color: #F5F4EE;
+}
+
+[data-theme="dark"] .see-auth-sub,
+.phone-screen-viewport.splash-mode .see-auth-sub {
+  color: #A5AAA0;
+}
+
+.see-auth-field-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #3E4D45;
+  margin-bottom: 6px;
+}
+
+[data-theme="dark"] .see-auth-field-label,
+.phone-screen-viewport.splash-mode .see-auth-field-label {
+  color: #CFD6CE;
+}
+
+.see-auth-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 2px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1.5px solid rgba(23, 35, 31, 0.11);
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.see-auth-input-wrap:focus-within {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(79, 105, 88, 0.55);
+  box-shadow: 0 0 0 3px rgba(131, 153, 138, 0.18);
+}
+
+[data-theme="dark"] .see-auth-input-wrap,
+.phone-screen-viewport.splash-mode .see-auth-input-wrap {
+  background: rgba(17, 25, 22, 0.62);
+  border: 1.5px solid rgba(234, 232, 220, 0.13);
+}
+
+[data-theme="dark"] .see-auth-input-wrap:focus-within,
+.phone-screen-viewport.splash-mode .see-auth-input-wrap:focus-within {
+  background: rgba(17, 25, 22, 0.86);
+  border-color: rgba(198, 213, 104, 0.62);
+  box-shadow: 0 0 0 3px rgba(198, 213, 104, 0.14);
+}
+
+.see-auth-input {
+  width: 100%;
+  min-width: 0;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #17231F;
+  padding: 11px 0;
+}
+
+.see-auth-input::placeholder {
+  color: #7D8982;
+  font-weight: 500;
+}
+
+[data-theme="dark"] .see-auth-input,
+.phone-screen-viewport.splash-mode .see-auth-input {
+  color: #F5F4EE;
+}
+
+[data-theme="dark"] .see-auth-input::placeholder,
+.phone-screen-viewport.splash-mode .see-auth-input::placeholder {
+  color: #7A867F;
+}
+
+.see-auth-input:focus,
+.see-auth-input:focus-visible,
+.meter-number-input:focus,
+.meter-number-input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Also align Onboarding meter digits with S.E.E. Inter tabular-nums */
+.meter-number-input {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: 0.02em !important;
+}
+
+.see-auth-identity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #17231F;
+  background: rgba(131, 153, 138, 0.14);
+  border: 1px solid rgba(131, 153, 138, 0.28);
+  margin-bottom: 14px;
+}
+
+[data-theme="dark"] .see-auth-identity-pill,
+.phone-screen-viewport.splash-mode .see-auth-identity-pill {
+  color: #E7EDD0;
+  background: rgba(198, 213, 104, 0.10);
+  border-color: rgba(198, 213, 104, 0.22);
+}
+
+.see-auth-error {
+  display: none;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #8E2C2C;
+  background: rgba(196, 74, 74, 0.10);
+  border: 1px solid rgba(196, 74, 74, 0.26);
+}
+
+[data-theme="dark"] .see-auth-error,
+.phone-screen-viewport.splash-mode .see-auth-error {
+  color: #F4C4C4;
+  background: rgba(196, 74, 74, 0.18);
+  border-color: rgba(244, 150, 150, 0.28);
+}
+
+.see-auth-btn-primary {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: none;
+  background: #C6D568;
+  color: #17231F;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(23, 35, 31, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.see-auth-btn-primary:hover {
+  transform: translateY(-1px);
+}
+
+.see-auth-btn-primary:active {
+  transform: scale(0.98);
+}
+
+.see-auth-btn-secondary {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(23, 35, 31, 0.14);
+  background: rgba(255, 255, 255, 0.56);
+  color: #17231F;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+[data-theme="dark"] .see-auth-btn-secondary,
+.phone-screen-viewport.splash-mode .see-auth-btn-secondary {
+  border-color: rgba(234, 232, 220, 0.16);
+  background: rgba(234, 232, 220, 0.08);
+  color: #EAE8DC;
+}
+
+.see-auth-lock-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(131, 153, 138, 0.16);
+  border: 1px solid rgba(131, 153, 138, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #4F6958;
+}
+
+[data-theme="dark"] .see-auth-lock-icon,
+.phone-screen-viewport.splash-mode .see-auth-lock-icon {
+  background: rgba(198, 213, 104, 0.12);
+  border-color: rgba(198, 213, 104, 0.26);
+  color: #C6D568;
+}
+
+.see-timeout-seg {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.see-timeout-pill {
+  padding: 8px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(23, 35, 31, 0.12);
+  background: rgba(255, 255, 255, 0.65);
+  color: #3E4D45;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.see-timeout-pill.active {
+  background: #17231F;
+  border-color: #17231F;
+  color: #C6D568;
+}
+
+[data-theme="dark"] .see-timeout-pill {
+  background: rgba(234, 232, 220, 0.06);
+  border-color: rgba(234, 232, 220, 0.12);
+  color: #C5CEC7;
+}
+
+[data-theme="dark"] .see-timeout-pill.active {
+  background: #C6D568;
+  border-color: #C6D568;
+  color: #17231F;
+}

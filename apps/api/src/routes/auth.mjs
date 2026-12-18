@@ -17,9 +17,18 @@ export const DEFAULT_SESSION_TTL_MS = 3 * 60 * 1000; // Strictly 3 minutes max s
 const DUMMY_SCRYPT_HASH =
   'scrypt$16384$8$1$00112233445566778899aabbccddeeff$00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff';
 
-function getSessionTtlMs(ctx) {
+const ALLOWED_TIMEOUT_MINS = new Set([3, 15, 60, 1440]);
+
+function resolveSessionTtlMs(ctx, requestedMinutes) {
   const custom = Number(ctx?.options?.sessionTtlMs);
-  return Number.isFinite(custom) && custom > 0 ? custom : DEFAULT_SESSION_TTL_MS;
+  if (Number.isFinite(custom) && custom > 0) return custom;
+  const mins = parseInt(String(requestedMinutes || ''), 10);
+  if (ALLOWED_TIMEOUT_MINS.has(mins)) return mins * 60 * 1000;
+  return DEFAULT_SESSION_TTL_MS;
+}
+
+function getSessionTtlMs(ctx) {
+  return resolveSessionTtlMs(ctx, 3);
 }
 
 function normalizeMeterDigits(raw) {
@@ -164,6 +173,7 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
 
     const passwordHash = hashSecret(password);
     const user = await store.createUser({ email, meterKey, fullName, passwordHash, role, ownerPinHash });
+    const activeTtlMs = resolveSessionTtlMs(ctx, body.sessionTimeoutMin);
 
     const { payload, cookieHeader } = sessions.createSessionCookie({
       sub: user.id,
@@ -172,7 +182,7 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
       role: user.role,
       hid: 'primary',
       isDemo: false,
-      ttlMs,
+      ttlMs: activeTtlMs,
       isHttps
     });
     await store.createSessionRecord({
@@ -199,7 +209,7 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
         authenticated: true,
         user: toPublicUser(user),
         sessionExpiresAt: payload.exp,
-        sessionTtlSec: Math.round(ttlMs / 1000)
+        sessionTtlSec: Math.round(activeTtlMs / 1000)
       },
       { 'Set-Cookie': cookieHeader }
     );
@@ -222,6 +232,7 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
     }
 
     await verifyPasswordWithLockout(store, user, password, clientIp, 'auth.meter_login');
+    const activeTtlMs = resolveSessionTtlMs(ctx, body.sessionTimeoutMin);
 
     const { payload, cookieHeader } = sessions.createSessionCookie({
       sub: user.id,
@@ -230,7 +241,7 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
       role: user.role,
       hid: 'primary',
       isDemo: false,
-      ttlMs,
+      ttlMs: activeTtlMs,
       isHttps
     });
     await store.createSessionRecord({
@@ -257,7 +268,7 @@ export async function handlePublicAuthRoute(req, res, pathname, method, clientIp
         authenticated: true,
         user: toPublicUser(user),
         sessionExpiresAt: payload.exp,
-        sessionTtlSec: Math.round(ttlMs / 1000)
+        sessionTtlSec: Math.round(activeTtlMs / 1000)
       },
       { 'Set-Cookie': cookieHeader }
     );
@@ -427,6 +438,36 @@ export async function handleProtectedAuthRoute(req, res, pathname, method, clien
       sessionExpiresAt,
       sessionTtlSec
     });
+    return true;
+  }
+
+  // POST /api/auth/session-timeout — update/slide active session timeout (3, 15, 60, or 1440 min)
+  if (method === 'POST' && pathname === '/api/auth/session-timeout') {
+    const body = await readJsonBody(req);
+    const activeTtlMs = resolveSessionTtlMs(ctx, body.sessionTimeoutMin);
+    const { payload, cookieHeader } = sessions.createSessionCookie({
+      sub: principal.sub,
+      email: principal.email || '',
+      meterKey: principal.meterKey || '',
+      role: principal.role,
+      hid: principal.hid || 'primary',
+      isDemo: Boolean(principal.isDemo),
+      ttlMs: activeTtlMs,
+      isHttps
+    });
+    await store.createSessionRecord({
+      jti: payload.jti,
+      userId: principal.sub,
+      role: principal.role,
+      expiresAt: payload.exp,
+      ipAddress: clientIp
+    });
+    sendJson(
+      res,
+      200,
+      { ok: true, sessionExpiresAt: payload.exp, sessionTtlSec: Math.round(activeTtlMs / 1000) },
+      { 'Set-Cookie': cookieHeader }
+    );
     return true;
   }
 
