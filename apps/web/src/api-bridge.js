@@ -172,9 +172,20 @@
     }
   }
 
+  function pauseBackgroundSync() {
+    if (bridgeState.sse) {
+      try { bridgeState.sse.close(); } catch {}
+      bridgeState.sse = null;
+    }
+    if (bridgeState.pollTimer) {
+      clearInterval(bridgeState.pollTimer);
+      bridgeState.pollTimer = null;
+    }
+  }
+
   function connectTelemetryStream() {
     if (typeof EventSource === 'undefined') return;
-    if (bridgeState.sse) bridgeState.sse.close();
+    pauseBackgroundSync();
     let sseErrors = 0;
     const es = new EventSource('/api/telemetry/stream');
     es.addEventListener('telemetry', (evt) => {
@@ -188,8 +199,11 @@
       sseErrors++;
       if (sseErrors >= 2) {
         es.close();
+        bridgeState.sse = null;
         if (!bridgeState.pollTimer) {
           bridgeState.pollTimer = setInterval(() => {
+            const lockOv = document.getElementById('seeSessionLockOverlay');
+            if (lockOv && lockOv.style.display === 'flex') return;
             apiFetch('/api/state').then((d) => {
               if (d?.telemetry) applyTelemetryFrame(d.telemetry);
             }).catch(() => {});
@@ -549,6 +563,9 @@
   function showSessionLockOverlay(reasonMsg, headingTitle) {
     const overlay = document.getElementById('seeSessionLockOverlay');
     if (!overlay) return;
+    pauseBackgroundSync();
+    // If already open, never wipe the user's in-progress password input!
+    if (overlay.style.display === 'flex') return;
     const { meter, email } = getStoredAuthIdentity();
     const badge = document.getElementById('seeLockIdentityBadge');
     const titleEl = document.getElementById('seeLockTitle');
@@ -568,7 +585,7 @@
         errEl.style.display = 'none';
       }
     }
-    if (pwEl) pwEl.value = '';
+    if (pwEl && document.activeElement !== pwEl && !pwEl.value) pwEl.value = '';
     overlay.style.display = 'flex';
     setTimeout(() => pwEl?.focus(), 60);
   }
@@ -659,6 +676,7 @@
   // Log out (keeps onboarded meter saved so user only re-enters password next time; pass switchMeter=true to reset to Splash/Onboarding)
   window.__seeLogoutNow = async function (switchMeter = false) {
     stopSessionCountdown();
+    pauseBackgroundSync();
     try {
       await apiFetch('/api/auth/logout', { method: 'POST', skipAutoLock: true, body: '{}' });
     } catch {}
