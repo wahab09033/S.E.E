@@ -283,7 +283,7 @@
       const origOnboard = window.submitOnboardingMeter;
       window.submitOnboardingMeter = function () {
         const r = origOnboard.apply(this, arguments);
-        try { localStorage.setItem('see_onboarded', '1'); } catch {}
+        try { localStorage.setItem('see_onboarded_v2', '1'); } catch {}
         pushConfig();
         return r;
       };
@@ -561,6 +561,7 @@
             localStorage.removeItem('see_active_meter_v2');
             localStorage.removeItem('see_last_screen');
             localStorage.removeItem('see_onboarded');
+            localStorage.removeItem('see_onboarded_v2');
           } catch {}
           if (delDrawer) delDrawer.style.display = 'none';
           if (typeof window.closeFunctionalOptionModal === 'function') window.closeFunctionalOptionModal('privacy');
@@ -594,10 +595,11 @@
       wrapAppMutations();
       connectTelemetryStream();
       if (data.telemetry) applyTelemetryFrame(data.telemetry);
-      // Sync active meter account from persistent cloud database across devices/logins
+      // Sync active meter account from persistent cloud database across devices/logins (only after onboarding)
       try {
+        const isOnboarded = localStorage.getItem('see_onboarded_v2') === '1';
         const activeMeterKey = localStorage.getItem('see_active_meter_v2');
-        if (activeMeterKey && typeof window.__seeFetchAccountRecord === 'function') {
+        if (isOnboarded && activeMeterKey && typeof window.__seeFetchAccountRecord === 'function') {
           const serverRec = await window.__seeFetchAccountRecord(activeMeterKey);
           if (serverRec && typeof window.__seeHydrateFromCloud === 'function') {
             window.__seeHydrateFromCloud(activeMeterKey, serverRec, true);

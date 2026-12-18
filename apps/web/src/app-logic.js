@@ -3124,10 +3124,13 @@
         const persistable = ['home', 'devices', 'flow', 'insights', 'vending', 'ai', 'profile', 'accounts', 'climate'];
         if (persistable.includes(screenId)) {
           localStorage.setItem('see_last_screen', screenId);
-          localStorage.setItem('see_onboarded', '1');
+          localStorage.setItem('see_onboarded_v2', '1');
         } else if (screenId === 'splash' || screenId === 'onboarding' || screenId === 'onboarding-meter') {
           localStorage.removeItem('see_last_screen');
-          if (screenId === 'splash') localStorage.removeItem('see_onboarded');
+          if (screenId === 'splash') {
+            localStorage.removeItem('see_onboarded_v2');
+            localStorage.removeItem('see_onboarded');
+          }
         }
       } catch {}
 
@@ -6670,7 +6673,7 @@
 
       let persistedScreen = null;
       try {
-        const isOnboarded = localStorage.getItem('see_onboarded') === '1';
+        const isOnboarded = localStorage.getItem('see_onboarded_v2') === '1';
         const savedScreen = localStorage.getItem('see_last_screen');
         const allowedScreens = ['home', 'devices', 'flow', 'insights', 'vending', 'ai', 'profile', 'accounts', 'climate'];
         if (isOnboarded) {
