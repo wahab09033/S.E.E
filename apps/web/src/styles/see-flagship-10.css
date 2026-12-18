@@ -3457,7 +3457,7 @@ body.fullscreen-native-app .phone-shell {
 }
 
 .see-auth-input::placeholder {
-  color: #7D8982;
+  color: #526057;
   font-weight: 500;
 }
 
@@ -3468,7 +3468,7 @@ body.fullscreen-native-app .phone-shell {
 
 [data-theme="dark"] .see-auth-input::placeholder,
 .phone-screen-viewport.splash-mode .see-auth-input::placeholder {
-  color: #7A867F;
+  color: #9EB0A6;
 }
 
 .see-auth-input:focus,

@@ -2467,7 +2467,7 @@
               <div>
                 <label class="see-auth-field-label" for="inputSignInMeter">
                   <span>Meter number</span>
-                  <span style="font-size:12px; opacity:0.75;">11–13 digits</span>
+                  <span style="font-size:12px;">11–13 digits</span>
                 </label>
                 <div class="see-auth-input-wrap">
                   <input id="inputSignInMeter" class="see-auth-input" type="tel" inputmode="numeric" maxlength="19" autocomplete="username" placeholder="0142 8920 412" oninput="this.value=this.value.replace(/\D/g,'').slice(0,13).replace(/(\d{4})(\d{4})(\d+)/,'$1 $2 $3').replace(/(\d{4})(\d{1,4})$/,'$1 $2').trim()">
