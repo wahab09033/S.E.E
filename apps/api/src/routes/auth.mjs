@@ -445,6 +445,10 @@ export async function handleProtectedAuthRoute(req, res, pathname, method, clien
   if (method === 'POST' && pathname === '/api/auth/session-timeout') {
     const body = await readJsonBody(req);
     const activeTtlMs = resolveSessionTtlMs(ctx, body.sessionTimeoutMin);
+    // Revoke previous session token (jti) on rotation to prevent replay of superseded cookies
+    if (principal.jti && principal.jti !== 'api-token') {
+      await store.revokeSession(principal.jti);
+    }
     const { payload, cookieHeader } = sessions.createSessionCookie({
       sub: principal.sub,
       email: principal.email || '',

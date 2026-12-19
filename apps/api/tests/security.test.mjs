@@ -555,6 +555,25 @@ test('Meter-based Password Auth, 3-Minute Default Session TTL & Hard Server-Side
     const resumed = await fetch(`${shortTtl.base}/api/state`, { headers: { Cookie: freshCookie } });
     assert.equal(resumed.status, 200);
     await resumed.json();
+
+    // Part C: Session timeout rotation revokes old jti and vending history stays isolated per user
+    const rot = await fetch(`${shortTtl.base}/api/auth/session-timeout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: freshCookie, Origin: shortTtl.base },
+      body: JSON.stringify({ sessionTimeoutMin: 15 })
+    });
+    assert.equal(rot.status, 200);
+    const rotatedCookie = (rot.headers.get('set-cookie') || '').split(';')[0];
+    await rot.json();
+
+    const replayOld = await fetch(`${shortTtl.base}/api/state`, { headers: { Cookie: freshCookie } });
+    assert.equal(replayOld.status, 401);
+    await replayOld.text();
+
+    const histIsolated = await fetch(`${shortTtl.base}/api/vending/history`, { headers: { Cookie: rotatedCookie } });
+    assert.equal(histIsolated.status, 200);
+    const histJson = await histIsolated.json();
+    assert.equal(histJson.items.length, 0);
   } finally {
     await shortTtl.stop();
   }

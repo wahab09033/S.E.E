@@ -185,7 +185,8 @@ export function createSeeServer(options = {}) {
             auth: 'scrypt+hmac-session-revocation',
             rbac: true,
             idorProtection: true,
-            distributedRateLimit: store.isPostgres()
+            distributedRateLimit: store.isPostgres(),
+            sessionSecretConfigured: Boolean(cfg.security?.sessionSecret)
           },
           uptimeSec: Math.round(process.uptime()),
           timestamp: new Date().toISOString()

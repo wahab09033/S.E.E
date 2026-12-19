@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { HttpError, sanitizeIdString, verifyPaystackSignature, emitSecurityLog } from '../security.mjs';
+import { HttpError, ROLES, sanitizeIdString, verifyPaystackSignature, emitSecurityLog } from '../security.mjs';
 import { sendJson, readJsonBody, readRawBody } from './httpUtils.mjs';
 import { getSupportedDiscos } from '../adapters/vtpass.mjs';
 
@@ -33,7 +33,12 @@ export async function handlePaystackWebhook(req, res, clientIp, ctx) {
     emitSecurityLog('paystack.webhook_invalid_sig', { ip: clientIp });
     throw new HttpError(401, 'Invalid Paystack webhook signature.');
   }
-  const event = JSON.parse(rawBuf.toString('utf8'));
+  let event;
+  try {
+    event = JSON.parse(rawBuf.toString('utf8'));
+  } catch {
+    throw new HttpError(400, 'Malformed Paystack webhook JSON.');
+  }
   if (event?.event === 'charge.success' && event?.data?.reference) {
     const ref = sanitizeIdString(String(event.data.reference), 80);
     const amountNgn = Math.round(Number(event.data.amount || 0) / 100);
@@ -73,14 +78,20 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
     return true;
   }
 
-  // GET /api/vending/history — paginated vending ledger (?page=1&limit=10&disco=IKEDC)
+  // GET /api/vending/history — paginated vending ledger (?page=1&limit=10&disco=IKEDC), scoped per user
   if (method === 'GET' && pathname === '/api/vending/history') {
     const params = urlObj?.searchParams || new URLSearchParams();
     const page = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
     const limit = Math.max(1, Math.min(50, parseInt(params.get('limit') || '10', 10) || 10));
     const discoFilter = sanitizeIdString(String(params.get('disco') || '').toUpperCase(), 16);
     const all = Array.isArray(store.state.vendingHistory) ? store.state.vendingHistory : [];
-    const filtered = discoFilter ? all.filter(tx => String(tx.discoCode || '').toUpperCase() === discoFilter) : all;
+    const scoped = principal?.role === ROLES.ADMIN
+      ? all
+      : all.filter(tx => {
+          if (tx.ownerUserId) return tx.ownerUserId === principal?.sub;
+          return Boolean(principal?.isDemo);
+        });
+    const filtered = discoFilter ? scoped.filter(tx => String(tx.discoCode || '').toUpperCase() === discoFilter) : scoped;
     const total = filtered.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const safePage = Math.min(page, totalPages);
@@ -186,6 +197,7 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
       store.state.verifiedPayments[verified.reference] = {
         amountNgn: verified.amountNgn,
         channel: verified.channel,
+        ownerUserId: principal?.sub || '',
         verifiedAt: new Date().toISOString(),
         consumed: false
       };
@@ -248,10 +260,14 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
         verifiedPay = {
           amountNgn: direct.amountNgn,
           channel: direct.channel,
+          ownerUserId: principal?.sub || '',
           verifiedAt: new Date().toISOString(),
           consumed: false
         };
         store.state.verifiedPayments[payRef] = verifiedPay;
+      }
+      if (verifiedPay?.ownerUserId && principal?.role !== ROLES.ADMIN && verifiedPay.ownerUserId !== principal?.sub) {
+        throw new HttpError(403, 'Payment reference belongs to another account.');
       }
       if (!verifiedPay || verifiedPay.consumed || verifiedPay.amountNgn < amountNgn) {
         throw new HttpError(402, 'Verified payment confirmation required before vending electricity units.');
@@ -271,6 +287,7 @@ export async function handleVendingRoute(req, res, pathname, method, clientIp, c
 
     store.state.vendingHistory.unshift({
       id: receipt.txId,
+      ownerUserId: principal?.sub || '',
       dateLabel: 'Just now',
       discoCode: receipt.discoCode,
       meterNo: receipt.meterNumber,
